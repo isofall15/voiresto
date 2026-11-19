@@ -2,6 +2,7 @@
 
 - **Statut :** proposition de la phase 1, à valider avant la phase 5.
 - **Date :** 19 novembre 2026.
+- **Note de la phase 6 :** la table de subdivisions réalisée s'appelle `administrative_regions` (et non `administrative_units`), avec les noms traduits dans une colonne `translations` et la provenance dans les colonnes `source` et `data_version` ; les écarts sont listés dans [database.md](database.md), section 0.2. Les 24 pays sont chargés et leurs données vérifiées : section 4.3.
 - **Sources :** cahier des charges, parties 2.1, 4.2, 4.3 et 14 ; CLAUDE.md (aucune donnée officielle inventée).
 - **Documents liés :** [database.md](database.md), [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md).
 
@@ -146,6 +147,31 @@ Contrôle de fiabilité : les licences de GADM et de geoBoundaries ont été v�
 | Noms de pays et de langues dans cinq langues | Données de localisation Unicode (CLDR) | Licence Unicode, permissive | Vérifier les formes en arabe |
 
 Aucune de ces valeurs n'est saisie de mémoire dans les jeux de données : elles sont importées, contrôlées par un script, et relues par une personne.
+
+### 4.3. Données chargées en phase 6 : sources et vérification
+
+Les fichiers `supabase/seed/001_currencies.sql` et `002_countries.sql` chargent 12 devises et les **24 pays du cahier** (partie 2.1). Aucune valeur n'a été saisie de mémoire : chacune a été lue dans une source publiée, puis **recoupée avec une seconde source indépendante**. Vérification du 19 novembre 2026. Les sources sont aussi citées en tête des fichiers de seed.
+
+| Donnée | Source principale (version, date) | Recoupement | Résultat |
+| --- | --- | --- | --- |
+| Codes ISO 3166-1 alpha-2, alpha-3 et code numérique | Unicode CLDR 49 (`release-49`, 21/10/2026), `common/supplemental/supplementalData.xml`, éléments `territoryCodes` | Tableau M49 de la Division de statistique de l'ONU, colonnes « ISO-alpha3 code » et « M49 code » (https://unstats.un.org/unsd/methodology/m49/ ; la page n'affiche pas de date) | **24 pays concordants** (alpha-3 et code numérique) |
+| Noms des pays en français, anglais, espagnol, portugais et arabe | Unicode CLDR 49, `common/main/{fr,en,es,pt,ar}.xml` (noms d'affichage sans variante) | Noms anglais de l'ONU (M49) et de la liste ISO 4217 : cohérents | 24 pays × 5 langues. Les noms français de la RDC et du Congo sont les formes courtes de CLDR (« Congo-Kinshasa », « Congo-Brazzaville »), pas les noms officiels longs |
+| Indicatifs téléphoniques | UIT, annexe du bulletin d'exploitation n° 1114 : liste des indicatifs E.164 attribués, 15/12/2016 (https://www.itu.int/dms_pub/itu-t/opb/sp/T-SP-E.164D-2016-PDF-E.pdf) | Métadonnées de libphonenumber (`PhoneNumberMetadata.xml`, licence Apache-2.0), consultées le 19/11/2026 | **24 pays concordants** |
+| Devises et nombre de décimales | ISO 4217, liste « list one » publiée par l'agence de maintenance SIX Group, édition du 17/09/2026 (https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml) | CLDR 49, `currencyData` (devise en cours par pays) | **12 devises, 24 pays concordants.** Les entités de la liste ISO pour XOF sont exactement les huit pays de la zone UEMOA, et pour XAF les six de la zone CEMAC |
+| Fuseaux horaires | Base IANA tzdb 2026f, `zone.tab` (https://data.iana.org/time-zones/tzdb/zone.tab) | Chaque nom est aussi contrôlé par la base de fuseaux de PostgreSQL 17 (déclencheur de la table `countries` et test pgTAP) | 24 fuseaux valides. **La RDC en compte deux** (`Africa/Kinshasa`, ouest, et `Africa/Lubumbashi`, est) : le fuseau par défaut est celui de la capitale ; chaque restaurant portera le sien |
+| Zone UEMOA | Page « Etats membres de l'UMOA » de la BCEAO (https://www.bceao.int/fr/etats-membres) : « Les huit (8) Etats membres de l'UMOA sont : le Bénin, le Burkina, la Côte d'Ivoire, la Guinée-Bissau, le Mali, le Niger, le Sénégal et le Togo » | Entités de la devise XOF dans ISO 4217 (mêmes huit pays) | Huit pays. **Le site de l'UEMOA lui-même (uemoa.int) n'a pas pu être lu** : erreur de certificat TLS, que je n'ai pas contournée. L'UMOA (union monétaire) et l'UEMOA (union économique) ont les mêmes huit membres |
+| Zone CEMAC | Page d'accueil de la CEMAC (https://www.cemac.int/), section « États Membres » : « Les six pays qui composent la Communauté Économique et Monétaire de l'Afrique Centrale » : Cameroun, Centrafrique, Congo, Gabon, Guinée équatoriale, Tchad | Entités de la devise XAF dans ISO 4217 (mêmes six pays) | Six pays |
+| Langues officielles | Unicode CLDR 49, `supplementalData.xml`, `territoryInfo` (`languagePopulation`, statut officiel) | Aucun | Base de la langue par défaut (voir ci-dessous) |
+
+**Langue par défaut (`default_locale`).** C'est un choix de produit appuyé sur des données officielles, pas une donnée officielle. Règle appliquée : la langue officielle du pays qui fait partie des cinq langues de l'interface ; si plusieurs en font partie, celle dont la part de population (CLDR) est la plus élevée. Cas à plusieurs langues : Cameroun (fr 68 %, en 38 % : **fr**), Tchad (ar 17 %, fr 13 % : **ar**), Guinée équatoriale (es 87 %, fr 29 % : **es**), Rwanda (en 15 %, fr 5,8 % : **en**). Tous les autres pays n'ont qu'une langue officielle parmi les cinq (français, anglais ou portugais pour la Guinée-Bissau).
+
+**Ce qui n'a pas été vérifié, ou reste à décider.**
+
+- Le navigateur de la norme ISO 3166 (iso.org/obp) n'a pas été consulté : les codes ISO s'appuient sur CLDR et sur le tableau de l'ONU.
+- La liste d'indicatifs de l'UIT lisible publiquement est l'édition de 2016 ; la base E.164 à jour est réservée aux membres de l'UIT. Les indicatifs de ces pays n'ont pas changé et concordent avec libphonenumber.
+- La page des États membres de l'UEMOA n'a pas été lue (voir plus haut).
+- Décisions de produit à confirmer : la langue par défaut des quatre pays à plusieurs langues officielles (Tchad en arabe, en particulier) ; la politique du téléphone, fixée à « facultatif » partout (question ouverte 1) ; l'activation des pays, tous inactifs au chargement (pays pilote : question ouverte 13).
+- Les moyens de paiement par pays (`country_payment_methods`) et les subdivisions administratives ne sont pas chargés : les premiers dépendent des prestataires retenus, les secondes sont importées au prompt 13.
 
 ## 5. Processus de collecte et de normalisation par pays
 

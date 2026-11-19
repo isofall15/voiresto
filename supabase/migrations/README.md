@@ -1,1 +1,3 @@
-Migrations SQL versionnées et horodatées, appliquées dans l'ordre.
+Migrations SQL versionnées et horodatées (`AAAAMMJJHHMMSS_sujet.sql`), appliquées dans l'ordre. Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique son but. Uniquement vers l'avant : une erreur se corrige par une nouvelle migration, jamais par modification d'une migration déjà partagée.
+
+Règles : toute table activée pour l'API a la RLS activée **et forcée** dans la migration qui la crée (la dernière migration et un test pgTAP vérifient la règle) ; aucun privilège pour `anon` ni `authenticated` sans politique correspondante ; fonctions dans le schéma `private`, avec un `search_path` vide ; formats contrôlés par `CHECK`. Schéma décrit dans [docs/database.md](../../docs/database.md).

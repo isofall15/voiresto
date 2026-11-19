@@ -27,6 +27,7 @@
     "test:supabase": "npm run guard:env && vitest run tests/supabase",
     "test:e2e": "npm run guard:env && playwright test",
     "test:db": "npm run guard:env && node scripts/test-db.mjs",
+    "test:db:fast": "npm run guard:env && node scripts/test-db.mjs --no-reset",
     "check": "npm run scan:secrets && npm run lint && npm run typecheck && npm run check:translations && npm test && npm run build && npm run test:build-output && npm run db:types:check && npm run test:supabase && npm run test:db"
   },
   "dependencies": {

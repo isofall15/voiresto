@@ -1,1 +1,1 @@
-Données de départ : pays, géographie, tarifs.
+Données de départ chargées par `supabase db reset`, dans l'ordre alphabétique : `001_currencies.sql` (devises), `002_countries.sql` (pays). Scripts idempotents (rejouables sans doublon). Chaque valeur provient d'une source officielle vérifiée, citée en tête du fichier et dans [docs/geography-strategy.md](../../docs/geography-strategy.md), section 4.3 : aucune donnée n'est saisie de mémoire.

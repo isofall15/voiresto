@@ -8,7 +8,7 @@ Scripts d'outillage : vérification des dépendances, des traductions et de l'en
 | `scan-secrets.mjs` | `npm run scan:secrets` : cherche des secrets dans l'historique Git complet et l'arbre de travail. |
 | `check-translations.mjs` | Cohérence des fichiers de traduction. |
 | `brand/` | Génération et contrôle des ressources de marque. |
-| `test-db.mjs` | `npm run test:db` : tests pgTAP (`supabase test db`) ; rejoue au plus deux fois une erreur de connexion passagère, jamais un vrai échec. |
+| `test-db.mjs` | `npm run test:db` : recrée la base de zéro (`supabase db reset`), puis lance les tests pgTAP (`supabase test db`) ; `--no-reset` pour itérer. Rejoue au plus deux fois une erreur de connexion passagère, jamais un vrai échec. |
 | `lib/supabase-cli.mjs` | Appel de la CLI Supabase installée dans le projet, avec relance ciblée des erreurs de connexion passagères. |
 
 Voir [docs/runbooks/environments.md](../docs/runbooks/environments.md).

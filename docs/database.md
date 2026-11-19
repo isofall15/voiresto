@@ -1,18 +1,68 @@
 # Base de données
 
-- **Statut :** conception de la phase 1, à valider. Le schéma définitif (types exacts, contraintes, politiques RLS) sera écrit en phase 3 sous forme de migrations versionnées.
+- **Statut :** le schéma du périmètre « comptes, droits et géographie » est **réalisé** (phase 6, migrations de `supabase/migrations/`) ; la section 0 en donne l'état réel et les écarts avec la conception initiale. Le reste du schéma (restaurants, menus, abonnements, paiements, publicité, notifications, audit) reste à concevoir en détail au prompt 07 et suivants.
 - **Date :** 19 novembre 2026.
 - **Sources :** cahier des charges, parties 9.3 et 14 ; CLAUDE.md, sections 3 et 5.
 - **Documents liés :** [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md), [security.md](security.md), [geography-strategy.md](geography-strategy.md), [pricing-currency-policy.md](pricing-currency-policy.md).
 
 Les noms de tables et de colonnes sont en anglais, les commentaires en français (CLAUDE.md, section 1). Les noms de fonctions SQL cités sont provisoires.
 
+## 0. Schéma réel (phase 6) et écarts avec la conception initiale
+
+Les migrations ci-dessous sont **la source de vérité** du schéma ; ce document la décrit. En cas de différence entre une section de conception (sections 3 à 10) et cette section, c'est cette section qui prévaut.
+
+### 0.1. Migrations
+
+Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique son but. Elles sont rejouées depuis zéro à chaque `npm run test:db` (`supabase db reset`).
+
+| Migration | Contenu |
+| --- | --- |
+| `20261119211000_extensions_and_utilities.sql` | Extensions `postgis`, `pgcrypto`, `citext`, `pg_trgm` (schéma `extensions`) ; schéma `private` ; `private.set_updated_at()` et `private.assert_valid_timezone()` |
+| `20261119211100_revoke_default_privileges.sql` | Retire à `anon` et `authenticated` les privilèges par défaut du schéma `public` (tables, séquences, fonctions) ; retire `EXECUTE` à `PUBLIC` sur les fonctions futures |
+| `20261119211200_enums.sql` | Types `app_role`, `economic_zone`, `phone_policy`, `payment_method`, `hierarchy_level` |
+| `20261119211300_profiles.sql` | `profiles` |
+| `20261119211400_roles_and_permissions.sql` | `user_roles`, `permissions`, `role_permissions`, `user_permissions` et leurs protections |
+| `20261119211500_permissions_catalog.sql` | Catalogue de 25 permissions (dont 7 réservées) et permissions du superadministrateur |
+| `20261119211600_currencies_and_countries.sql` | `currencies`, `countries`, `country_admin_levels`, `country_payment_methods` |
+| `20261119211700_administrative_regions.sql` | `administrative_regions` et ses contrôles de hiérarchie |
+| `20261119211800_explicit_grants_and_rls_audit.sql` | Droits explicites du rôle serveur ; **fait échouer la migration** si une table de `public` n'a pas la RLS activée et forcée ou si `anon` ou `authenticated` détient un privilège |
+
+Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises) et `002_countries.sql` (24 pays). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), section 4.3.
+
+### 0.2. Écarts avec la conception de la phase 1
+
+Les prompts de réalisation précisent le schéma plus finement que la conception initiale. Chaque écart est assumé et listé ici.
+
+| Sujet | Conception initiale | Réalisé | Raison et conséquence |
+| --- | --- | --- | --- |
+| E-mail dans `profiles` | Non dupliqué : reste dans `auth.users` | Colonne `email` (`citext`, unique, obligatoire) | Exigé par le prompt (colonnes identiques aux champs d'inscription). **Donnée personnelle dupliquée** : copie de `auth.users.email`, à alimenter et resynchroniser par le déclencheur d'inscription (phase d'authentification) ; aucun client ne pourra la modifier (privilèges de colonnes, prompt 08) |
+| Téléphone du profil | `phone_country_id` et `phone_e164` | Une colonne `phone`, format E.164 contrôlé, facultative | Prompt ; le pays se déduit de l'indicatif |
+| État du compte | Énumération `account_status` | Booléen `is_active` | Prompt ; deux états suffisent aujourd'hui |
+| Langue du profil | Table `languages` | Colonne `preferred_locale` avec contrainte (`fr`, `en`, `es`, `pt`, `ar`) | Prompt ; la table `languages` n'est pas créée (la gestion des langues par l'administration relève d'une phase ultérieure) |
+| Rôles applicatifs | `app_role` : `owner`, `admin`, `superadmin` | `visitor`, `restaurateur`, `admin`, `superadmin` | Prompt. `visitor` désigne l'absence d'identité et n'est attribué à personne ; `restaurateur` remplace `owner` |
+| Modèle de permissions | `permissions` et `user_permissions` | Plus `role_permissions` (permissions détenues d'office par un rôle) | Prompt. Le superadministrateur détient d'office les 25 permissions ; un test vérifie que toute nouvelle permission lui est donnée |
+| Subdivisions | `administrative_units` avec `administrative_unit_names` et `geo_import_batches` | **`administrative_regions`**, noms traduits en `jsonb` (`translations`), provenance dans les colonnes `source` et `data_version` | Prompt (et prompts 07 et 13, qui citent `administrative_regions`). Moins de tables ; la traçabilité d'import détaillée (licence, empreinte) pourra être ajoutée par migration au prompt 13 si besoin |
+| Niveau d'une unité | `level_id` | `level_id` (clé étrangère composite avec le pays) | Identique au principe ; la clé composite garantit que le niveau est du même pays |
+| `country_admin_levels` | `slot` | `hierarchy_level` (énumération) | Même rôle, nom plus explicite |
+| Pays | `is_enabled`, `phone_required_at_signup` (booléen), `bounding_box` | `is_active`, `phone_policy` (énumération `required`/`optional`), `default_locale` ; **pas** d'`bounding_box` | Prompt. L'emprise (plausibilité des coordonnées) sera ajoutée avec les restaurants. Tous les pays sont créés inactifs |
+| Extensions | `postgis`, `pgcrypto`, `citext`, `pg_trgm` (schéma `extensions`) ; `unaccent` et `btree_gist` seront ajoutées avec les tables qui en ont besoin ; pgTAP pour les tests |
+| Fonctions d'aide | Schéma `private` | Idem : `private.set_updated_at()` et `private.assert_valid_timezone()` | Conforme |
+
+### 0.3. Garanties de la base
+
+- **RLS activée et forcée sur chaque table**, sans politique : l'accès est refusé à `anon` et `authenticated` (les politiques arrivent au prompt 08). Un test pgTAP générique échoue pour toute table de `public` sans RLS forcée, et la dernière migration vérifie la même chose à l'application.
+- **Aucun privilège par défaut** pour `anon` et `authenticated` sur le schéma `public` ; seul `service_role` (clé secrète, serveur) accède aux tables. Chaque droit sera accordé explicitement avec sa politique.
+- **Formats contrôlés par `CHECK`** : e-mail, téléphone E.164, langue, codes ISO, indicatif, fuseau (en plus d'un contrôle d'existence dans la base IANA du serveur), noms par langue, codes de niveau.
+- **Hiérarchie sans cycle** : le parent et le niveau d'une unité appartiennent au même pays (clés étrangères composites) ; le niveau du parent est strictement plus haut que celui de l'unité ; une unité sans parent est du premier niveau. Un niveau déjà utilisé ne peut plus changer de profondeur.
+- **Permissions réservées** : jamais détenues par un autre rôle que `superadmin`, jamais accordées individuellement. **Le dernier superadministrateur** ne peut être ni retiré, ni rétrogradé, ni supprimé avec son profil.
+- **Fonctions** : toutes dans `private`, sans droit d'exécution pour personne d'autre que leur propriétaire (les déclencheurs n'en ont pas besoin), avec un `search_path` vide.
+
 ## 1. Conventions
 
 | Sujet | Convention |
 | --- | --- |
 | Nommage | `snake_case`, tables au pluriel, colonnes au singulier, clés étrangères nommées `<table_au_singulier>_id` |
-| Clés primaires | `uuid` généré par la base. Exception justifiée : les tables de référence dont la clé naturelle est un code normalisé et stable (`currencies.code`, `languages.code`, `permissions.code`) utilisent ce code, plus lisible et sans jointure inutile |
+| Clés primaires | `uuid` généré par la base. Exception justifiée : les tables de référence dont la clé naturelle est un code normalisé et stable (`currencies.code`, `permissions.code` ; `languages.code` si la table `languages` est créée un jour) utilisent ce code, plus lisible et sans jointure inutile |
 | Horodatage | `timestamptz`, stocké en UTC. Colonnes `created_at` et `updated_at` (mise à jour par déclencheur). Suppression logique par `deleted_at` lorsque l'historique doit être conservé |
 | Heures de service | Type `time` sans fuseau, interprété dans le fuseau IANA du restaurant (colonne `timezone`). Un intervalle dont la fin précède le début traverse minuit |
 | Montants | Entiers (`bigint`) dans l'unité minimale de la devise, avec le code de devise ISO 4217 associé. Aucun nombre à virgule flottante. Pour le franc CFA (XOF, XAF), l'unité minimale est le franc : 3 000 FCFA sont stockés `3000` |
@@ -37,11 +87,10 @@ erDiagram
   PERMISSIONS ||--o{ USER_PERMISSIONS : "catalogue"
   PROFILES ||--o{ RESTAURANTS : "est propriétaire de"
   COUNTRIES ||--o{ COUNTRY_ADMIN_LEVELS : "définit"
-  COUNTRIES ||--o{ ADMINISTRATIVE_UNITS : "contient"
-  COUNTRY_ADMIN_LEVELS ||--o{ ADMINISTRATIVE_UNITS : "type de niveau"
-  ADMINISTRATIVE_UNITS ||--o{ ADMINISTRATIVE_UNITS : "parent de"
-  ADMINISTRATIVE_UNITS ||--o{ ADMINISTRATIVE_UNIT_NAMES : "traduit en"
-  ADMINISTRATIVE_UNITS ||--o{ RESTAURANTS : "localise"
+  COUNTRIES ||--o{ ADMINISTRATIVE_REGIONS : "contient"
+  COUNTRY_ADMIN_LEVELS ||--o{ ADMINISTRATIVE_REGIONS : "type de niveau"
+  ADMINISTRATIVE_REGIONS ||--o{ ADMINISTRATIVE_REGIONS : "parent de"
+  ADMINISTRATIVE_REGIONS ||--o{ RESTAURANTS : "localise"
   COUNTRIES ||--o{ RESTAURANTS : "accueille"
   RESTAURANTS ||--o{ RESTAURANT_PHOTOS : "possède"
   RESTAURANTS ||--|{ MENU_CATEGORIES : "organise"
@@ -50,9 +99,9 @@ erDiagram
   PROFILES {
     uuid id PK
     text full_name
-    text phone_e164
+    text phone
     text preferred_locale FK
-    account_status status
+    boolean is_active
   }
   RESTAURANTS {
     uuid id PK
@@ -82,7 +131,7 @@ erDiagram
     text name
     boolean is_active
   }
-  ADMINISTRATIVE_UNITS {
+  ADMINISTRATIVE_REGIONS {
     uuid id PK
     uuid country_id FK
     uuid level_id FK
@@ -153,14 +202,14 @@ Les relations de l'identité, de la géographie et des menus sont reprises du sc
 
 | Type | Valeurs |
 | --- | --- |
-| `app_role` | `owner`, `admin`, `superadmin` (le visiteur n'est pas un rôle stocké) |
-| `account_status` | `active`, `suspended` |
+| `app_role` | `visitor`, `restaurateur`, `admin`, `superadmin` (réalisé en phase 6 ; `visitor` n'est attribué à personne) |
+| `account_status` | `active`, `suspended` (**non créé** : remplacé par `profiles.is_active`, section 0.2) |
 | `restaurant_status` | `draft`, `active`, `inactive`, `suspended` |
 | `meal_service` | `breakfast`, `lunch`, `snack`, `dinner` |
 | `subscription_status` | `pending`, `active`, `expired`, `suspended`, `canceled`, `payment_failed` |
 | `payment_status` | `pending`, `succeeded`, `failed`, `canceled`, `refunded`, `partially_refunded` |
 | `payment_purpose` | `subscription`, `sponsorship` |
-| `payment_method` | `wave`, `orange_money`, `mtn_momo`, `other_mobile_money`, `card` |
+| `payment_method` | `wave`, `orange_money`, `mtn_momo`, `other_mobile_money`, `card` (réalisé) |
 | `transaction_type` | `charge`, `refund` |
 | `transaction_status` | `pending`, `succeeded`, `failed` |
 | `price_status` | `draft`, `validated`, `retired` |
@@ -171,7 +220,9 @@ Les relations de l'identité, de la géographie et des menus sont reprises du sc
 | `sponsorship_status` | `pending`, `active`, `ended`, `canceled` |
 | `suggestion_status` | `pending`, `approved`, `rejected` |
 | `text_direction` | `ltr`, `rtl` |
-| `economic_zone` | `uemoa`, `cemac`, `other` |
+| `phone_policy` | `required`, `optional` (réalisé en phase 6) |
+| `hierarchy_level` | `region`, `department`, `arrondissement`, `commune`, `locality` (réalisé en phase 6) |
+| `economic_zone` | `uemoa`, `cemac`, `other` (réalisé) |
 | `audit_outcome` | `success`, `denied`, `error` |
 
 Les statuts du cahier (partie 6.2) sont tous représentés : en attente (`pending`), actif (`active`), expiré (`expired`), suspendu (`suspended`), annulé (`canceled`), échec de paiement (`payment_failed`). L'ajout d'une valeur à un type énuméré est une migration simple ; la suppression ou le renommage ne l'est pas, d'où le soin apporté à ces listes.
@@ -195,48 +246,63 @@ stateDiagram-v2
 
 ## 4. Tables prévues par le cahier
 
-Le cahier (partie 9.3) en liste quinze. Une seule change de nom, avec justification : `administrative_regions` devient `administrative_units`, car la table doit représenter des niveaux de profondeur variable selon le pays, pas seulement des régions ([geography-strategy.md](geography-strategy.md)).
+Le cahier (partie 9.3) en liste quinze. Une seule change de nom, avec justification : `administrative_regions` devait devenir `administrative_units` (nom initialement proposé ; abandonné en phase 6, voir la section 0.2), car la table doit représenter des niveaux de profondeur variable selon le pays, pas seulement des régions ([geography-strategy.md](geography-strategy.md)).
 
 ### 4.1. `profiles`
 
-Un profil par compte Supabase Auth. Il porte les champs du formulaire d'inscription : l'inscription ne se fait qu'une fois et alimente directement cette table.
+Un profil par compte Supabase Auth, avec EXACTEMENT les champs du formulaire d'inscription (la confirmation du mot de passe n'est jamais stockée).
+
+| Colonne | Type et contraintes |
+| --- | --- |
+| `id` | `uuid`, clé primaire, référence `auth.users(id)` avec suppression en cascade |
+| `full_name` | `text`, obligatoire, 1 à 120 caractères, sans espace en début ou fin, sans caractère de contrôle |
+| `email` | `citext`, unique (insensible à la casse), obligatoire, 254 caractères au plus, format contrôlé |
+| `phone` | `text`, facultatif, format E.164 (`+`, puis 7 à 15 chiffres, le premier non nul) |
+| `preferred_locale` | `text`, `fr` par défaut, parmi `fr`, `en`, `es`, `pt`, `ar` |
+| `is_active` | `boolean`, vrai par défaut ; faux si le compte est suspendu |
+| `created_at`, `updated_at` | `timestamptz` ; `updated_at` est tenu par déclencheur |
+
+- Le mot de passe n'existe que dans Supabase Auth, haché. L'adresse e-mail y reste la source de vérité ; la colonne `email` en est une copie (voir la section 0.2).
+- Le déclencheur d'inscription (création du profil et du rôle `restaurateur` dans la même transaction, depuis des métadonnées traitées comme non fiables) viendra avec la phase d'authentification.
+
+### 4.2. Rôles et permissions
+
+| Table | Contenu |
+| --- | --- |
+| `user_roles` | `(user_id, role)` clé primaire composite ; `granted_by`, `granted_at`. Un utilisateur peut cumuler plusieurs rôles |
+| `permissions` | `code` (clé primaire, forme `ressource:opération`), `description`, `is_reserved` |
+| `role_permissions` | `(role, permission_code)` : permissions détenues d'office par un rôle (toutes pour `superadmin`) |
+| `user_permissions` | `(user_id, permission_code)` : permissions individuelles ; `granted_by`, `granted_at` |
+
+Les rôles ne sont jamais lus depuis les métadonnées modifiables par l'utilisateur. Voir [roles-permissions.md](roles-permissions.md).
+
+### 4.3. `currencies`, `countries`, `country_admin_levels`, `country_payment_methods`
+
+| Table | Colonnes principales |
+| --- | --- |
+| `currencies` | `code` (ISO 4217, clé primaire), `name` (anglais ISO), `decimals` (0 à 4) |
+| `countries` | `id`, `iso2`, `iso3` (uniques), `names` (`jsonb` : les cinq langues, toutes obligatoires), `dial_code` (chiffres, sans `+`), `currency_code`, `default_timezone` (IANA, vérifié), `default_locale`, `phone_policy`, `is_active` (faux par défaut), `economic_zone` |
+| `country_admin_levels` | `id`, `country_id`, `depth` (1 = niveau le plus haut), `code`, `labels` (`jsonb`, au moins une langue), `hierarchy_level` (niveau du cahier correspondant, facultatif et unique par pays), `is_required` |
+| `country_payment_methods` | `(country_id, method)` clé primaire, `is_active` (faux par défaut) |
+
+Les valeurs de `countries` et `currencies` (indicatifs, fuseaux, devises, noms) sont importées depuis des sources officielles et vérifiées, jamais saisies de mémoire ([geography-strategy.md](geography-strategy.md), section 4.3). Les 24 pays sont chargés inactifs : un pays n'est activé qu'après l'import et la relecture de ses subdivisions.
+
+### 4.4. `administrative_regions`
+
+Table hiérarchique unique pour les subdivisions de tous les pays ([geography-strategy.md](geography-strategy.md)).
 
 | Colonne | Contenu |
 | --- | --- |
-| `id` | Identique à l'identifiant du compte Auth |
-| `full_name` | Nom complet, obligatoire, longueur bornée |
-| `phone_country_id`, `phone_e164` | Téléphone facultatif ou obligatoire selon la politique du pays ; format international contrôlé |
-| `preferred_locale` | Langue de l'interface (référence `languages`) |
-| `status` | `account_status` |
-| `created_at`, `updated_at`, `anonymized_at` | Suivi ; anonymisation à la suppression du compte |
+| `id`, `country_id` | Identifiant et pays |
+| `parent_id` | Unité parente, du même pays (clé étrangère composite `(country_id, parent_id)`) ; nul pour une unité du premier niveau |
+| `level_id` | Niveau du pays (`country_admin_levels`), du même pays (clé étrangère composite) |
+| `code` | Code officiel de la source, unique par pays et par niveau lorsqu'il existe |
+| `name`, `translations` | Nom officiel ; noms par langue (`jsonb`, langues autorisées : les cinq) |
+| `source`, `data_version` | Provenance et version des données (obligatoires) |
+| `centroid` | `geography(Point, 4326)`, facultatif (aucun polygone) |
+| `is_active`, `created_at`, `updated_at` | Suivi |
 
-- L'adresse e-mail reste dans `auth.users` (source de vérité unique, donnée personnelle non dupliquée). Les administrateurs la consultent par une opération serveur contrôlée.
-- Le mot de passe n'existe que dans Supabase Auth, haché ; la confirmation du mot de passe est un contrôle de formulaire, jamais stockée.
-- Un déclencheur sur la création d'un compte Auth crée le profil et le rôle `owner` dans la même transaction. Il lit les métadonnées d'inscription comme des données non fiables : champs limités, longueurs et formats contrôlés, aucun rôle accepté. Une défaillance du déclencheur bloquerait toutes les inscriptions ; il est donc couvert par des tests pgTAP et par un test de parcours.
-
-### 4.2. `user_roles`
-
-Association (utilisateur, rôle) : clé primaire composite, `granted_by`, `granted_at`. Voir [roles-permissions.md](roles-permissions.md).
-
-### 4.3. `countries`
-
-| Colonne | Contenu |
-| --- | --- |
-| `id`, `iso2`, `iso3` | Identifiant et codes ISO 3166-1 uniques |
-| `names` | Noms par langue (JSON contrôlé : clés limitées aux langues prises en charge) |
-| `dial_code` | Indicatif téléphonique international |
-| `currency_code` | Devise par défaut (référence `currencies`) |
-| `default_timezone` | Fuseau IANA par défaut |
-| `economic_zone` | `uemoa`, `cemac` ou `other` |
-| `phone_required_at_signup` | Politique d'inscription par pays (question ouverte 1) |
-| `bounding_box` | Emprise du pays, pour contrôler la plausibilité des coordonnées |
-| `is_enabled` | Pays ouvert au lancement |
-
-Les valeurs (indicatifs, fuseaux, devises) sont importées depuis des sources officielles et vérifiées, jamais saisies de mémoire ([geography-strategy.md](geography-strategy.md)).
-
-### 4.4. `administrative_units` (ex-`administrative_regions`)
-
-Table hiérarchique unique pour toutes les subdivisions de tous les pays : voir [geography-strategy.md](geography-strategy.md) pour le modèle complet. Colonnes principales : `country_id`, `level_id` (type de niveau propre au pays), `parent_id` (auto-référence), `name`, `name_search` (forme normalisée sans accents ni majuscules), `external_ref` (code de la source officielle), `centroid`, `is_active`, `replaced_by_id`, `import_batch_id`.
+Index : `(country_id, parent_id, level_id)`, `(country_id, level_id)`, trigramme GIN sur `name`, unicité `(country_id, level_id, code)` lorsque le code existe.
 
 ### 4.5. `restaurants`
 
@@ -351,11 +417,11 @@ Chaque table ci-dessous n'est pas dans la liste du cahier ; elle est proposée 
 | `permissions` | Catalogue des permissions granulaires exigées par le cahier (partie 3.1 : permissions explicites) |
 | `user_permissions` | Attribution des permissions aux administrateurs, une par une |
 | `currencies` | Devises et leur unité minimale (0 ou 2 décimales) : base des montants entiers et de la tarification par devise (cahier, partie 6.4) |
-| `languages` | Cinq langues avec leur sens d'écriture (RTL pour l'arabe) et leur activation, pour la « gestion des langues » de l'administration (partie 7.3) |
-| `country_admin_levels` | Table de correspondance des niveaux administratifs propres à chaque pays ; évite d'imposer des subdivisions inexistantes (partie 4.2) |
-| `administrative_unit_names` | Noms des unités dans chaque langue de l'interface (cahier, partie 8) |
+| `languages` | Cinq langues avec leur sens d'écriture (RTL pour l'arabe) et leur activation, pour la « gestion des langues » de l'administration (partie 7.3). **Non créée en phase 6 : la langue du profil est une contrainte (section 0.2).** |
+| `country_admin_levels` | Table de correspondance des niveaux administratifs propres à chaque pays ; évite d'imposer des subdivisions inexistantes (partie 4.2). **Créée en phase 6, avec `country_payment_methods` (moyens de paiement par pays).** |
+| `administrative_unit_names` | Noms des unités dans chaque langue de l'interface (cahier, partie 8). **Remplacée par la colonne `translations` de `administrative_regions`.** |
 | `administrative_unit_suggestions` | Saisie contrôlée lorsqu'une localité manque dans les données, avec validation par l'administration (partie 4.2) |
-| `geo_import_batches` | Provenance, version, licence et empreinte de chaque import de données géographiques : traçabilité et mise à jour (partie 4.2) |
+| `geo_import_batches` | Provenance, version, licence et empreinte de chaque import de données géographiques : traçabilité et mise à jour (partie 4.2). **Remplacée par les colonnes `source` et `data_version` de `administrative_regions` ; table détaillée à ajouter au prompt 13 si besoin.** |
 | `plans` | Identifie le produit facturé (abonnement de base aujourd'hui, services premium demain) sans modifier le schéma |
 | `plan_prices` | Table de tarifs versionnée par devise, avec validation explicite : aucun prix hors zone CFA n'est inventé ([pricing-currency-policy.md](pricing-currency-policy.md)) |
 | `payment_providers` | Prestataires de paiement comme données : ajouter un prestataire ne modifie pas le schéma (partie 6.4, modularité) |
@@ -420,7 +486,7 @@ Deux seaux : `restaurant-photos` et `menu-photos`. Chemins `{restaurant_id}/{uu
 | `profiles` | Cahier | `public` |
 | `user_roles` | Cahier | `public` |
 | `countries` | Cahier | `public` |
-| `administrative_units` | Cahier (`administrative_regions`) | `public` |
+| `administrative_regions` | Cahier (renommage de la conception initiale annulé en phase 6, voir la section 0.2) | `public` |
 | `restaurants` | Cahier | `public` |
 | `restaurant_photos` | Cahier | `public` |
 | `restaurant_menus` | Cahier | `public` |

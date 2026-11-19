@@ -82,7 +82,8 @@ Le **premier** `db:start` télécharge les images (plusieurs Go) et initialise l
 | `npm run db:env` | Écrit `.env.local` (`--force` le remplace en gardant une copie `.env.local.bak`) |
 | `npm run db:types` | Régénère les types de la base (à faire après chaque migration) |
 | `npm run test:supabase` | Tests de connexion à Supabase local, dont le parcours du code à six chiffres |
-| `npm run test:db` | Tests pgTAP (`supabase/tests/database/`), dont « RLS activée sur toute table ». Une erreur de **connexion** passagère (poste chargé) est rejouée au plus deux fois ; un vrai échec de test ne l'est jamais |
+| `npm run test:db` | **Recrée la base de zéro** (`supabase db reset` : migrations puis données de départ), puis lance les tests pgTAP (`supabase/tests/database/`). Une erreur de **connexion** passagère (poste chargé) est rejouée au plus deux fois ; un vrai échec de test ne l'est jamais |
+| `npm run test:db:fast` | Tests pgTAP sans recréation de la base (itération rapide) |
 
 ### Ports : plage `544xx`
 

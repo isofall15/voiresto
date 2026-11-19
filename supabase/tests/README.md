@@ -1,1 +1,1 @@
-Tests pgTAP : politiques RLS, contraintes et fonctions.
+Tests pgTAP (`database/`), lancés par `npm run test:db` après une recréation de la base de zéro (`npm run test:db:fast` : sans recréation). `00` et `01` : socle et RLS ; `02` : structure ; `03` : profils ; `04` : rôles et permissions ; `05` : géographie ; `06` : privilèges ; `07` : données de départ. Un test échoué ne se corrige pas en l'affaiblissant : on corrige la migration par une nouvelle migration.
