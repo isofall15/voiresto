@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { EnvValidationError, validateEnvironment } from './src/lib/env/schema';
 import { supabaseImagePatterns } from './src/lib/utils/image-hosts';
+
+// Validation de l'environnement au démarrage (dev, build et start passent tous par ce fichier) : une variable
+// manquante ou invalide, ou des URL Supabase incohérentes avec l'environnement, arrêtent le démarrage avec un
+// message qui cite les variables en cause (jamais leurs valeurs). Voir src/lib/env et docs/runbooks/environments.md.
+try {
+  validateEnvironment(process.env);
+} catch (error) {
+  if (!(error instanceof EnvValidationError)) throw error;
+  console.error(`\n${error.message}\n`);
+  process.exit(1);
+}
 
 // Branche next-intl sur la configuration par requête de src/i18n/request.ts.
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');

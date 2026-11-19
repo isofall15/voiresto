@@ -19,6 +19,46 @@ const hardcodedTextMessage =
 const physicalClassMessage =
   'Classe Tailwind physique interdite (droite à gauche) : utiliser les propriétés logiques ms-, me-, ps-, pe-, start-, end-, text-start, text-end, border-s/e, rounded-s/e.';
 
+// Modules réservés au SERVEUR : le client Supabase administrateur (clé service_role, qui contourne la RLS) et
+// les variables d'environnement secrètes. Ils ne doivent jamais atteindre le navigateur (CLAUDE.md, section 5).
+// « server-only » fait aussi échouer le build, et un test scanne le bundle : ce sont des protections en profondeur.
+const serverOnlyImportPattern = /(^|\/)(supabase\/admin|env\/server)(\.[cm]?[jt]sx?)?$/;
+const serverOnlyImportMessage =
+  'Import interdit ici : supabase/admin (clé service_role) et env/server (secrets) sont réservés au code serveur, jamais aux composants ni aux fichiers « use client ».';
+
+// Règle locale : dans un fichier qui commence par la directive « use client », aucun import (statique,
+// dynamique ou réexport) des modules réservés au serveur. Une règle de dossier ne peut pas voir cette directive.
+const nearestoPlugin = {
+  rules: {
+    'no-server-imports-in-client': {
+      meta: { type: 'problem', schema: [], messages: { forbidden: serverOnlyImportMessage } },
+      create(context) {
+        let isClientFile = false;
+        const check = (node) => {
+          const source = node.source;
+          if (isClientFile && source && typeof source.value === 'string') {
+            if (serverOnlyImportPattern.test(source.value)) {
+              context.report({ node: source, messageId: 'forbidden' });
+            }
+          }
+        };
+        return {
+          Program(node) {
+            isClientFile = node.body.some(
+              (statement) =>
+                statement.type === 'ExpressionStatement' && statement.directive === 'use client',
+            );
+          },
+          ImportDeclaration: check,
+          ExportNamedDeclaration: check,
+          ExportAllDeclaration: check,
+          ImportExpression: check,
+        };
+      },
+    },
+  },
+};
+
 // Configuration ESLint de Nearesto : règles de Next.js, TypeScript, accessibilité (jsx-a11y),
 // internationalisation et droite à gauche.
 const eslintConfig = defineConfig([
@@ -64,6 +104,32 @@ const eslintConfig = defineConfig([
         {
           selector: `TemplateElement[value.raw=/${physicalClasses}/]`,
           message: physicalClassMessage,
+        },
+      ],
+    },
+  },
+  {
+    // Frontière client / serveur : aucun import des modules réservés au serveur depuis components/ (règle
+    // no-restricted-imports) ni depuis un fichier « use client » (règle locale).
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { nearesto: nearestoPlugin },
+    rules: {
+      'nearesto/no-server-imports-in-client': 'error',
+    },
+  },
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/supabase/admin', '**/supabase/admin.*'],
+              message: serverOnlyImportMessage,
+            },
+            { group: ['**/env/server', '**/env/server.*'], message: serverOnlyImportMessage },
+          ],
         },
       ],
     },

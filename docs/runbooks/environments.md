@@ -1,0 +1,190 @@
+# Environnements : local, préproduction, production
+
+- **Statut :** mis en place en phase 5 (Supabase et environnements).
+- **Date :** 19 novembre 2026.
+- **Documents liés :** [email.md](email.md), [../architecture.md](../architecture.md) (section 4 et ADR-002), [../security.md](../security.md) (sections 7 et 8), [../dependencies.md](../dependencies.md).
+
+## 1. Principe
+
+Nearesto fonctionne dans **trois environnements strictement séparés**. Chacun a **son propre projet Supabase** et **ses propres variables** ; aucune donnée ni aucune clé ne passe de l'un à l'autre. Les migrations (`supabase/migrations`) sont appliquées de la même façon partout.
+
+| Environnement | `APP_ENV` | Base de données | Où vivent les variables | Quand l'utiliser |
+| --- | --- | --- | --- | --- |
+| Local et tests | `local` | Pile Supabase locale (Docker, ports `544xx`) | `.env.local`, jamais versionné | Développement, tests unitaires, de base de données et de parcours |
+| Préproduction | `staging` | Projet Supabase de préproduction, distinct de la production | Variables Vercel, portée « Preview » | Branches, pull requests, essais avec de vrais services (SMTP, paiement en mode test) |
+| Production | `production` | Projet Supabase de production | Variables Vercel, portée « Production » | Le site en ligne |
+
+Ce que cela interdit, et que le code vérifie (voir la section 4) : qu'un test touche la production, que la préproduction pointe vers la production, qu'un déploiement utilise la base locale.
+
+## 2. Variables d'environnement
+
+Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variables sont validées par Zod **au démarrage** : si l'une manque ou est invalide, `npm run dev`, `npm run build` et `npm run start` s'arrêtent avec un message qui cite la variable en cause, **jamais sa valeur**.
+
+| Variable | Visibilité | Rôle | Règle de validation |
+| --- | --- | --- | --- |
+| `APP_ENV` | Serveur | Environnement déclaré (`local`, `staging`, `production`). `NODE_ENV` vaut `production` en préproduction comme en production : seule cette variable les distingue | L'une des trois valeurs |
+| `NEXT_PUBLIC_SITE_URL` | **Publique** | Adresse du site | URL http ou https |
+| `NEXT_PUBLIC_SUPABASE_URL` | **Publique** | Adresse de l'API du projet Supabase de l'environnement | URL http ou https |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Publique** | Clé publique (rôle `anon`). Sa sécurité repose sur la RLS | 20 caractères au moins ; refusée si c'est une clé secrète |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | Clé secrète qui contourne la RLS (`src/lib/supabase/admin.ts` uniquement) | 20 caractères au moins ; refusée si c'est la clé publique |
+| `PRODUCTION_SUPABASE_URLS` | Serveur | Adresses des projets Supabase de **production**, séparées par des virgules, déclarées dans **tous** les environnements : c'est la base du garde-fou | Liste d'URL (peut être vide tant que la production n'existe pas) |
+| `UPSTASH_REDIS_REST_URL` | **Secret** | Service de limitation de débit | URL https |
+| `UPSTASH_REDIS_REST_TOKEN` | **Secret** | Jeton du service de limitation de débit | 20 caractères au moins |
+| `CRON_SECRET` | **Secret** | Authentifie les appels des tâches planifiées | 32 caractères au moins |
+| `SECURITY_HMAC_KEY` | **Secret** | Clé de condensation des adresses IP et des clés de limitation | 32 caractères au moins |
+
+Règles de sécurité appliquées par le code :
+
+- **Les secrets n'ont jamais le préfixe `NEXT_PUBLIC_`** (il publierait la valeur dans le navigateur). La validation refuse toute variable `NEXT_PUBLIC_` dont le nom évoque un secret (`SECRET`, `SERVICE_ROLE`, `TOKEN`, `PASSWORD`, `HMAC`, `CRON`, `PRIVATE`, `API_KEY`, `ACCESS_KEY`) et toute variable publique qui recopie la valeur d'un secret serveur.
+- `src/lib/env/server.ts` (secrets, `import 'server-only'`) et `src/lib/supabase/admin.ts` ne peuvent être importés ni depuis `src/components/`, ni depuis un fichier `"use client"` : une règle ESLint le refuse. `server-only` fait en plus échouer le build si l'un d'eux atteint le navigateur.
+- `src/lib/env/client.ts` ne lit que les trois variables `NEXT_PUBLIC_` strictement nécessaires.
+- Un test scanne le bundle client après le build : il échoue si le mot `service_role`, le nom d'un secret, une clé secrète Supabase ou la valeur d'un secret y apparaît.
+- Aucun secret dans le dépôt : `.env*` est ignoré par Git (seul `.env.example` est versionné), et l'historique Git a été analysé (voir la section 8).
+
+### Poids dans le navigateur (mesuré le 19 novembre 2026)
+
+Nearesto vise des réseaux faibles : ce que le navigateur télécharge compte. Mesures faites sur un build de production, en octets compressés (gzip), pour une page qui importerait chaque élément :
+
+| Élément livré au navigateur | Poids (gzip) | Décision |
+| --- | --- | --- |
+| Validation de l'environnement avec Zod complet | 31 Ko | Écarté |
+| Validation avec `zod/mini` | 16,5 Ko | Écarté |
+| **Validation côté serveur seulement** (retenu) | **0 Ko** | `client.ts` valide à l'import côté serveur (rendu, actions) ; dans le navigateur, les valeurs ont déjà été validées au démarrage et au build, puis insérées dans le code. Next.js remplace `typeof window` à la compilation : la validation et Zod disparaissent du code navigateur |
+| **Client Supabase du navigateur** (`@supabase/supabase-js`, authentification, Realtime, Storage) | **environ 100 Ko** | À n'utiliser que là où l'interactivité l'exige (Realtime, par exemple). Les lectures et écritures courantes passent par des composants serveur et des actions serveur, qui n'envoient rien de cette bibliothèque au navigateur |
+
+Un test (`tests/security/client-bundle.test.ts`) échoue si la validation Zod revient dans le code du navigateur.
+
+## 3. Environnement local et tests
+
+### Prérequis
+
+- **Docker Desktop démarré.** La pile Supabase locale tourne dans des conteneurs. Sur un poste modeste, Docker n'alloue souvent que 4 Go de mémoire : c'est pourquoi Studio et pg_meta sont désactivés par défaut dans `supabase/config.toml`.
+- Node 26 (`.nvmrc`) et `npm ci`.
+
+### Premier démarrage
+
+```bash
+npm run db:start    # démarre la pile locale (Auth, base, API, Storage, Realtime, courrier de test)
+npm run db:env      # écrit .env.local à partir de la pile (refuse d'écraser un fichier existant)
+npm run db:types    # génère src/lib/supabase/database.types.ts
+npm run dev
+```
+
+Le **premier** `db:start` télécharge les images (plusieurs Go) et initialise la base : compter plusieurs minutes (le délai d'attente de la base est réglé à cinq minutes dans `config.toml`). Les démarrages suivants prennent environ une minute.
+
+### Commandes utiles
+
+| Commande | Effet |
+| --- | --- |
+| `npm run db:start` / `db:stop` | Démarre / arrête la pile locale |
+| `npm run db:status` | Affiche les adresses et l'état |
+| `npm run db:reset` | Recrée la base locale (migrations puis données de `supabase/seed/`) ; protégé par le garde-fou |
+| `npm run db:env` | Écrit `.env.local` (`--force` le remplace en gardant une copie `.env.local.bak`) |
+| `npm run db:types` | Régénère les types de la base (à faire après chaque migration) |
+| `npm run test:supabase` | Tests de connexion à Supabase local, dont le parcours du code à six chiffres |
+| `npm run test:db` | Tests pgTAP (`supabase/tests/database/`), dont « RLS activée sur toute table ». Une erreur de **connexion** passagère (poste chargé) est rejouée au plus deux fois ; un vrai échec de test ne l'est jamais |
+
+### Ports : plage `544xx`
+
+Nearesto n'utilise **pas** les ports par défaut de Supabase (`543xx`). Un autre projet Supabase local sur le même poste les occupe souvent, et deux piles ne peuvent pas les partager.
+
+| Service | Adresse locale |
+| --- | --- |
+| API (Kong) | `http://127.0.0.1:54421` |
+| Base PostgreSQL | `127.0.0.1:54422` |
+| Base fantôme (`db diff`) | `127.0.0.1:54420` |
+| Courrier de test (Mailpit) | `http://127.0.0.1:54424` |
+| Studio (désactivé par défaut) | `http://127.0.0.1:54423` |
+
+Les clés fournies par la pile locale (`supabase status`) sont des **clés de démonstration valables uniquement en local**. Elles ne sont écrites que dans `.env.local` (ignoré par Git) et ne doivent jamais être versionnées.
+
+### Garde-fou des tests
+
+Tous les scripts de test lancent d'abord `scripts/assert-safe-env.mjs` (voir la section 4). Les tests de connexion refusent en plus toute adresse qui n'est pas locale, parce qu'ils créent et suppriment des utilisateurs.
+
+### Dépannage
+
+| Symptôme | Cause et remède |
+| --- | --- |
+| `failed to connect to the docker API` | Docker Desktop n'est pas démarré : le lancer et attendre que le moteur soit prêt |
+| `port is already allocated` | Un autre programme occupe un port `544xx` : l'arrêter, ou changer les ports dans `supabase/config.toml` |
+| `ProjectLifecycleLockBusyError` | Une commande `supabase` précédente est restée en cours : fermer le processus `supabase.exe` resté ouvert, puis relancer |
+| `HealthCheckTimeoutError` au premier démarrage | Poste lent ou mémoire insuffisante : relancer `npm run db:start` (les images et la base sont alors en cache) ; fermer les autres piles Supabase |
+| Le démarrage de Next.js s'arrête sur « Configuration d'environnement invalide » | Corriger les variables citées, ou relancer `npm run db:env` |
+| `Garde-fou d'environnement : ARRÊT` | Les tests visaient une base de production : vérifier `NEXT_PUBLIC_SUPABASE_URL`, `APP_ENV` et `.env.local` |
+
+## 4. Le garde-fou : règles et exemples
+
+Les règles sont écrites une seule fois dans `src/lib/env/safety.ts`, utilisées par le démarrage de l'application (`next.config.ts`), par `scripts/assert-safe-env.mjs` et par les tests.
+
+| Règle | Exemple refusé |
+| --- | --- |
+| Les tests ne ciblent jamais une URL de la liste `PRODUCTION_SUPABASE_URLS`, ni `APP_ENV=production` | `NEXT_PUBLIC_SUPABASE_URL` identique à une URL de production, lors de `npm test` |
+| Les tests ne ciblent une base distante que si la liste de production est déclarée (sinon, impossible de prouver qu'il ne s'agit pas de la production) | URL distante et `PRODUCTION_SUPABASE_URLS` vide |
+| `NODE_ENV=production` n'utilise jamais une URL locale (seule exception : une construction locale, `APP_ENV=local`, hors de Vercel) | Déploiement Vercel avec `http://127.0.0.1:54421` |
+| `APP_ENV=local` exige une URL locale ; `staging` et `production` exigent une URL distante | `APP_ENV=local` avec une base distante |
+| La préproduction ne pointe jamais vers la production ; la production figure dans la liste | `APP_ENV=staging` avec l'URL de production |
+| Hors production, aucune autre variable ne référence un projet de production (une chaîne de connexion à la base, par exemple) | `DATABASE_URL` qui contient l'hôte de production |
+
+Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `0.0.0.0`, `host.docker.internal` et les réseaux privés (`10.x`, `172.16` à `172.31`, `192.168.x`). L'adresse de la production est comparée par **nom d'hôte** (insensible à la casse, au port et au chemin). Les messages ne citent que des noms de variables.
+
+## 5. Créer la préproduction et la production
+
+À faire **une fois par environnement**, avec un projet Supabase dédié (jamais le même pour deux environnements).
+
+1. **Créer le projet** dans le tableau de bord Supabase. Version majeure de PostgreSQL : **17**, identique au réglage `[db] major_version` de `supabase/config.toml` (à contrôler par `SHOW server_version;`). Noter l'adresse de l'API (`https://<référence>.supabase.co`) et les deux clés (publique et secrète).
+2. **Réglages d'authentification** (tableau de bord, Authentication). `supabase/config.toml` ne configure que le local, et ne doit **pas** être poussé tel quel vers un projet distant (il contient des adresses locales). Reproduire les réglages suivants :
+
+   | Réglage | Valeur | Raison |
+   | --- | --- | --- |
+   | Confirmation de l'adresse e-mail | Obligatoire | Le compte n'est actif qu'après saisie du code |
+   | Longueur du code à usage unique (`otp_length`) | 6 | Code à six chiffres (cahier des charges) |
+   | Validité du code (`otp_expiry`) | 600 secondes | Validité courte contre la force brute (menace M7 de [../security.md](../security.md)) |
+   | Durée du jeton d'accès (`jwt_expiry`) | 3 600 secondes | Un jeton court limite l'impact d'un vol |
+   | Rotation des jetons de rafraîchissement | Activée | Chaque jeton ne sert qu'une fois ; un jeton rejoué est détecté |
+   | Tolérance de réutilisation | 10 secondes | Évite les déconnexions aléatoires (onglets multiples, réseaux faibles) |
+   | Adresse du site et redirections autorisées | Adresses de l'environnement | Liste d'autorisation des redirections |
+   | Modèles d'e-mail | Voir [email.md](email.md) | Le code doit figurer dans l'e-mail |
+   | SMTP personnalisé | Voir [email.md](email.md) | **Obligatoire avant toute ouverture** |
+
+3. **Appliquer les migrations.** Se placer dans le projet (`supabase link --project-ref <référence>` ; une fois lié, la cible se désigne par `--remote`), vérifier avec `supabase db push --remote --dry-run`, puis appliquer avec `supabase db push --remote`. Dans la CLI 3.x, une commande qui modifie un projet hébergé demande une confirmation explicite ; ne jamais la contourner dans une automatisation sans l'avoir revue.
+4. **Saisir les variables dans Vercel** (jamais dans GitHub) :
+   - préproduction : portée « Preview », `APP_ENV=staging` ;
+   - production : portée « Production », `APP_ENV=production`.
+   - Les deux clés (publique et secrète) de **ce** projet, une `CRON_SECRET` et une `SECURITY_HMAC_KEY` **propres à l'environnement** (valeurs aléatoires de 32 caractères au moins, différentes d'un environnement à l'autre) et les accès Upstash de l'environnement.
+   - `PRODUCTION_SUPABASE_URLS` : l'adresse du projet de production, **dans les trois environnements**. Tant que la production n'existe pas, la préproduction exige une valeur : y mettre une adresse réservée qui ne correspond à rien, comme `https://production-pas-encore-creee.invalid`, puis la remplacer à la création du projet.
+5. **Vérifier** : déployer, puis contrôler que le démarrage passe (la validation s'exécute au build) et qu'un compte d'essai reçoit bien le code à six chiffres ([email.md](email.md)).
+
+Les secrets de production ne sont **jamais** copiés vers un autre environnement ni stockés dans le dépôt. En cas de soupçon de fuite : les remplacer immédiatement (nouvelles clés dans Supabase, mise à jour dans Vercel, redéploiement).
+
+## 6. Intégration continue
+
+Le workflow `.github/workflows/ci.yml` utilise l'environnement `local` :
+
+- la tâche de vérification (lint, types, tests, build) reçoit des **valeurs fictives** (clairement identifiables, sans aucune valeur réelle) pour que la validation du build passe ;
+- les tâches « Tests de base de données » et « Tests de parcours » démarrent Supabase local (`supabase start`), génèrent les variables avec `node scripts/write-local-env.mjs --github-env` (les secrets sont masqués dans les journaux) et lancent leurs tests.
+
+Aucun secret réel n'est nécessaire ni présent dans GitHub pour l'intégration continue.
+
+## 7. Tests qui protègent la séparation
+
+| Test | Fichier |
+| --- | --- |
+| Validation des variables (manquante, mauvais format, secret exposé par `NEXT_PUBLIC_`) | `src/lib/env/__tests__/schema.test.ts`, `modules.test.ts` |
+| Règles de séparation des environnements | `src/lib/env/__tests__/safety.test.ts` |
+| Garde-fou des scripts de test | `scripts/__tests__/assert-safe-env.test.ts` |
+| Génération de `.env.local` | `scripts/__tests__/write-local-env.test.ts` |
+| Les trois clients Supabase (clé utilisée, cookies) | `src/lib/supabase/__tests__/clients.test.ts` |
+| Frontière client / serveur (ESLint) | `tests/security/eslint-boundaries.test.ts` |
+| Scanner de secrets, et scan du bundle client après le build | `tests/security/secret-scanner.test.ts`, `tests/security/client-bundle.test.ts` |
+| Connexion à Supabase local, code à six chiffres, jeton, rotation | `tests/supabase/connection.test.ts` |
+| pgTAP : schémas, rôles, RLS sur toute table | `supabase/tests/database/*.test.sql` |
+
+## 8. Absence de clé réelle dans le dépôt
+
+La commande `npm run scan:secrets` (script `scripts/scan-secrets.mjs`) analyse **l'historique Git complet** (toutes les branches, toutes les révisions, y compris les lignes supprimées depuis) **et l'arbre de travail** (fichiers suivis et non suivis, hors fichiers ignorés). Elle cherche : les jetons JWT (clés Supabase héritées), les clés `sb_secret_`, les clés privées PEM, les clés AWS, les jetons GitHub, Stripe et Slack, et la valeur affectée à `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_TOKEN`, `CRON_SECRET` ou `SECURITY_HMAC_KEY`. Elle n'affiche jamais une valeur, seulement le type, le fichier, la ligne et la révision. Les valeurs d'essai des tests commencent par `essai` ou `placeholder` (convention du dépôt) et ne sont pas signalées.
+
+- **Résultat au 19 novembre 2026 : aucune trouvaille** sur les 7 révisions de l'historique et sur l'arbre de travail.
+- La commande fait partie de `npm run check` et de l'intégration continue (historique complet récupéré).
+- Les fichiers `.env*` sont ignorés par Git ; un test vérifie qu'aucun n'est suivi et que `.env.example` ne contient que des noms.
+- Cette analyse est à refaire, avec un outil complémentaire, avant la mise en ligne ([../security.md](../security.md), section 7.2).

@@ -13,6 +13,10 @@ const developmentSpec = /design-system-dev\.spec\.ts$/;
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // Deux navigateurs en parallèle au plus. Avec davantage (moitié des cœurs par défaut), un poste de 8 Go qui
+  // fait aussi tourner Docker sature : des tests aléatoires dépassent alors leur délai de 30 s (constaté le
+  // 19/11/2026 : 1 à 2 échecs différents à chaque exécution, aucun avec 2 processus).
+  workers: 2,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',

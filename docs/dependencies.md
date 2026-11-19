@@ -1,6 +1,6 @@
 # Dépendances
 
-- **Statut :** vérifications de la phase 2 (initialisation technique), complétées en phase 3 (installation de `next-intl`) et en phase 4 (design system : `sharp`, `axe-core`).
+- **Statut :** vérifications de la phase 2 (initialisation technique), complétées en phase 3 (installation de `next-intl`), en phase 4 (design system : `sharp`, `axe-core`) et en phase 5 (Supabase local : CLI `supabase`).
 - **Date :** 19 novembre 2026.
 - **Règle appliquée :** CLAUDE.md, section 2. Toute nouvelle dépendance exige une justification écrite, la vérification de son existence réelle (`npm view`), le contrôle de sa maintenance et de son poids.
 - **Documents liés :** [architecture.md](architecture.md), [security.md](security.md) (section 14), [scalability.md](scalability.md).
@@ -73,6 +73,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `tailwindcss` | 4.3.5 | Styles (imposé par le cahier des charges, partie 9.2). |
 | `@tailwindcss/postcss` | 4.3.5 | Module PostCSS officiel de Tailwind (`postcss.config.mjs` demandé en P02), préféré au plug-in Turbopack du modèle : indépendant du bundleur, donc compatible avec un éventuel Serwist sous webpack. |
 | `vitest` | 5.1.0 | Tests unitaires et de composants (CLAUDE.md, section 6). |
+| `supabase` | 3.1.0 | CLI Supabase (phase 5) : pile locale Docker (`supabase start`), tests pgTAP (`supabase test db`), génération des types (`supabase gen types`). Voir la décision 12 ci-dessous. Jamais embarquée dans le bundle. |
 | `jsdom` | 31.0.0 | Environnement DOM des tests de composants. |
 | `@testing-library/react` | 16.3.3 | Tests de composants React. |
 | `@testing-library/dom` | 10.4.2 | Pair obligatoire d'`@testing-library/react` (`^10.0.0`), non listé dans le prompt P02 et ajouté pour cette raison. |
@@ -106,6 +107,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
 | `sharp` | Apache-2.0 | 27/09/2026 | 16/11/2026 | 173 934 361 | 962 Ko | 3 (plus les binaires `@img/sharp-*` optionnels) |
 | `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
+| `supabase` | MIT | 09/11/2026 (3.1.0) | 19/11/2026 | 9 287 737 | 12,7 Ko (lanceur) + 143 Mo par plateforme (binaire, paquet `@supabase/cli-<plateforme>` installé automatiquement) | 2 (`jose`, `eciesjs`, tous deux MIT) |
 
 Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs. Versions de `sharp` et d'`axe-core` vérifiées par `npm view` le 19/11/2026 (publiées depuis plus de sept jours, dépôts actifs, non archivés, non dépréciés).
 
@@ -118,7 +120,7 @@ Existence et pairs vérifiés ; l'installation a lieu au prompt indiqué, avec 
 | `serwist` | 9.5.15 | Prompt 25 | Service worker (PWA). Version 9.5.15 identique à celle de `@serwist/next`. |
 | `@serwist/next` | 9.5.15 | Prompt 25 | Intégration de Serwist à Next.js (pairs `next >=14`, `react >=18`, `typescript >=5`, `@serwist/cli ^9.5.15`). Compatibilité avec Turbopack à vérifier : `@serwist/turbopack` existe aussi (ADR-010). |
 
-Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence MIT, vérifié) est nécessaire au script `test:db` et sera ajouté lors de la configuration de Supabase local, avec sa propre justification. Tant qu'il n'est pas installé, `npm run test:db` échoue : c'est attendu, et l'étape correspondante de l'intégration continue est désactivée.
+Le CLI Supabase, annoncé ici en phase 2, est installé depuis la phase 5 (voir la section 4 et la décision 12 de la section 6).
 
 | Paquet prévu | Licence | Publiée le | Activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -139,6 +141,8 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 
 10. **Phase 4 : `sharp` et `axe-core` installés ; `svgo` non installé.** Le prompt P04 prévoyait l'optimisation des SVG du logo avec `svgo`. Les fichiers sources de `docs/brand/` (`.ai`, `.pdf`) ne contiennent aucun tracé vectoriel : un seul raster de 1024 × 1024 pixels en CMJN (voir [brand/charte.md](brand/charte.md), section 1). Le logo est donc livré en WebP et `svgo` n'aurait rien à optimiser : il n'est pas ajouté. Si un fichier vectoriel est fourni plus tard, l'installer à ce moment-là, avec sa vérification (version 4.1.0, MIT, 1,5 Mo décompressé, publiée le 24/08/2026 ; relevé du 19/11/2026).
 11. **Outils utilisés hors du projet, jamais installés dans `package.json` :** PyMuPDF (licence AGPL, environnement Python temporaire hors dépôt) pour inspecter le contenu des `.ai` et `.pdf` ; `lucide-static` 1.76.0 (licence ISC) comme source des tracés des pictogrammes ; `simple-icons` 16.38.0 (licence CC0-1.0) comme source du pictogramme WhatsApp. Seuls les tracés retenus sont recopiés dans `src/components/ui/icon-data.ts` (généré par `scripts/brand/generate-icons.mjs`) ; aucun de ces paquets n'est livré. Les mentions de licence figurent dans [brand/charte.md](brand/charte.md).
+
+12. **Phase 5 : CLI `supabase` 3.1.0 (et non 3.2.0, dernière version).** Existence vérifiée par `npm view supabase` le 19/11/2026 : licence MIT, dépôt `supabase/cli` actif (dernier envoi le jour même) et non archivé, environ 9,3 millions de téléchargements par semaine, aucun script d'installation (le binaire de la plateforme est un paquet optionnel `@supabase/cli-<plateforme>`). La version 3.2.0 date du 16/11/2026 : le délai de sept jours (`min-release-age`) l'écarte, donc la 3.1.0 (09/11/2026) est installée, sans contournement. La ligne 3.x est celle qui est maintenue (`latest`) ; la ligne 2.x (`v2.stable`, 2.122.1) ne reçoit plus que des correctifs. Poids : 143 Mo décompressés par plateforme, sans conséquence puisque c'est une dépendance de développement qui n'entre jamais dans le bundle. Les 7 alertes `npm audit` (modérées) concernent `typescript-eslint` et `minimatch`, antérieures à cette installation et sans lien avec la CLI. La télémétrie de la CLI a été désactivée (`supabase telemetry disable`). Les clés de `supabase/config.toml` ont été vérifiées sur le fichier généré par `supabase init` de cette version (la section du courrier de test s'appelle `[local_smtp]`, plus `[inbucket]`).
 
 ### Pairs vérifiés
 

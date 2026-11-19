@@ -25,6 +25,11 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
+    // Délais élargis : plusieurs tests lancent des processus (git, node, ESLint) et la suite s'exécute en
+    // parallèle sur des postes qui font aussi tourner Docker. Les 5 s par défaut donnaient des échecs
+    // intermittents sans rapport avec le code testé. Aucune assertion n'est modifiée.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     // Environnement Node par défaut ; un test de composant ajoute en tête de fichier
     // le commentaire « @vitest-environment jsdom ».
     environment: 'node',
@@ -32,6 +37,8 @@ export default defineConfig({
       'src/**/*.{test,spec}.{ts,tsx}',
       'scripts/**/*.test.ts',
       'tests/security/**/*.test.ts',
+      // Nécessitent la pile Supabase locale : lancés par « npm run test:supabase », exclus de « npm test ».
+      'tests/supabase/**/*.test.ts',
     ],
   },
 });

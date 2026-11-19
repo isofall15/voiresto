@@ -1,0 +1,98 @@
+# E-mails d'authentification : Mailpit en local, SMTP personnalisé en ligne
+
+- **Statut :** mis en place en phase 5 (Supabase et environnements).
+- **Date :** 19 novembre 2026.
+- **Documents liés :** [environments.md](environments.md), [../architecture.md](../architecture.md) (ADR-002), [../security.md](../security.md) (menace M7, section 6).
+
+## 1. Ce qui est envoyé
+
+Supabase Auth envoie, à l'inscription, **un code à six chiffres** que l'utilisateur saisit pour confirmer son adresse e-mail (cahier des charges, partie 4.1). Le même mécanisme sert à la récupération du mot de passe.
+
+| Réglage | Valeur | Où |
+| --- | --- | --- |
+| Longueur du code (`otp_length`) | 6 | `supabase/config.toml`, `[auth.email]` |
+| Validité du code (`otp_expiry`) | 600 secondes (dix minutes) | idem |
+| Confirmation de l'adresse avant la première connexion | Obligatoire (`enable_confirmations = true`) | idem |
+
+**Pourquoi dix minutes.** Une validité courte limite la force brute sur un code à six chiffres (menace M7 de [../security.md](../security.md) : cinq essais par code, puis invalidation). Dix minutes laissent le temps à un e-mail lent d'arriver sur un réseau faible ; le renvoi reste possible (un par minute). Valeur modifiable dans `config.toml` (et dans le tableau de bord pour la préproduction et la production) sans toucher au code.
+
+**Le code doit figurer dans le message.** Sans modèle personnalisé, Supabase envoie un *lien* de confirmation, pas le code. Les modèles `supabase/templates/confirmation.html` et `recovery.html` contiennent la variable `{{ .Token }}` (le code) et aucun lien. Ils sont déclarés dans `config.toml` (`[auth.email.template.confirmation]` et `[auth.email.template.recovery]`). Ils sont rédigés en français ; les modèles dans les cinq langues viendront avec la phase d'authentification.
+
+## 2. En local : Mailpit
+
+En local, **aucun e-mail ne part** : la pile Supabase locale embarque un serveur de courrier de test, **Mailpit** (nom de section `[local_smtp]` dans la CLI 3.x ; l'ancien nom `[inbucket]` n'est plus accepté).
+
+| Élément | Valeur |
+| --- | --- |
+| Interface web | `http://127.0.0.1:54424` |
+| API (lecture des messages) | `http://127.0.0.1:54424/api/v1/messages` |
+| Conteneur | `supabase_inbucket_nearesto` (nom hérité de l'ancien service) |
+
+Lire un code pendant le développement : ouvrir l'interface web, ou, pour un test automatisé, interroger l'API :
+
+```bash
+# Derniers messages reçus (JSON)
+curl http://127.0.0.1:54424/api/v1/messages
+```
+
+Les tests de `tests/supabase/connection.test.ts` font ce parcours entier : inscription, lecture du message dans Mailpit, vérification que l'e-mail contient un code à six chiffres et **aucun lien**, refus d'un mauvais code, acceptation du bon, jeton d'accès d'une heure, rotation des jetons de rafraîchissement. L'utilisateur d'essai est supprimé à la fin.
+
+Pour tester l'envoi par un serveur SMTP depuis une application locale (hors Supabase Auth), décommenter `smtp_port` dans `[local_smtp]` : le port `54425` accepte alors des messages, lisibles de la même façon.
+
+## 3. Préproduction et production : SMTP personnalisé obligatoire
+
+Le service d'e-mail **intégré** de Supabase est limité à très peu de messages par heure pour tout le projet et n'est destiné qu'aux essais ([../architecture.md](../architecture.md), ADR-002). **Un service SMTP dédié est indispensable avant toute ouverture au public**, sinon les codes de vérification n'arriveront pas dès que quelques personnes s'inscrivent.
+
+### Choisir un fournisseur
+
+Un service d'envoi transactionnel avec SMTP (le choix du prestataire est à valider avec vous : coût, délivrabilité dans les pays visés, conformité). Critères : envoi par SMTP avec authentification, domaine d'expéditeur vérifiable (SPF et DKIM), bonne délivrabilité vers les messageries utilisées localement, tarif adapté au volume de codes envoyés.
+
+### Préparer le domaine d'expédition
+
+1. Utiliser une adresse d'expéditeur sur **le domaine de Nearesto** (par exemple `noreply@votre-domaine`), jamais une adresse de messagerie personnelle.
+2. Publier les enregistrements DNS demandés par le fournisseur : **SPF**, **DKIM** et, de préférence, **DMARC**. Sans eux, les messages finissent en courrier indésirable.
+3. Attendre la validation du domaine chez le fournisseur avant d'envoyer.
+
+### Configurer Supabase (une fois par environnement)
+
+Dans le tableau de bord du projet Supabase de l'environnement (**Authentication**, puis **Emails**, puis **SMTP Settings**) :
+
+| Champ | Valeur |
+| --- | --- |
+| Activer le SMTP personnalisé | Oui |
+| Adresse de l'expéditeur | L'adresse du domaine vérifié |
+| Nom de l'expéditeur | `Nearesto` |
+| Serveur (host) | Celui du fournisseur |
+| Port | 465 (TLS implicite) ou 587 (STARTTLS), selon le fournisseur |
+| Identifiant et mot de passe | Fournis par le fournisseur (voir ci-dessous) |
+
+Puis :
+
+1. **Limite d'envois** (Authentication, **Rate Limits**) : relever la limite horaire d'envoi d'e-mails, qui est très basse tant que le SMTP personnalisé n'est pas actif, à une valeur cohérente avec le trafic attendu. Les autres limites (vérifications de code, connexions) complètent celles de l'application ([../architecture.md](../architecture.md), ADR-007).
+2. **Modèles d'e-mail** (Authentication, **Email Templates**) : coller le contenu de `supabase/templates/confirmation.html` dans « Confirm signup » et de `supabase/templates/recovery.html` dans « Reset Password ». Le code `{{ .Token }}` doit y figurer ; **ne pas utiliser** `{{ .ConfirmationURL }}`. Reprendre l'objet défini dans `config.toml`.
+3. **Durée de validité du code** et **longueur** : vérifier 600 secondes et 6 (voir [environments.md](environments.md), section 5).
+4. **Tester** (voir la section 4).
+
+### Où vivent les identifiants SMTP
+
+Les identifiants SMTP sont des **secrets**. Ils sont saisis **uniquement dans le tableau de bord Supabase** (ils servent à Supabase Auth, pas à l'application Next.js), ils ne sont **jamais** dans le dépôt, dans GitHub ni dans les variables Vercel (sauf si l'application envoie un jour elle-même des messages : ils entreront alors dans le schéma de `src/lib/env` et dans l'inventaire de [../security.md](../security.md), section 7.1). Un jeu d'identifiants **distinct par environnement** ; en cas de soupçon de fuite, les révoquer chez le fournisseur et en créer de nouveaux immédiatement.
+
+Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config push`) : il contient des réglages locaux (adresses `localhost`, aucun SMTP) qui écraseraient ceux du projet hébergé. Les réglages distants se font dans le tableau de bord et sont consignés dans [environments.md](environments.md).
+
+## 4. Tester un environnement en ligne
+
+1. Créer un compte d'essai avec une adresse que vous contrôlez.
+2. Vérifier que l'e-mail arrive **en moins d'une minute**, **hors du dossier des courriers indésirables**, avec l'expéditeur attendu et un **code à six chiffres** (pas de lien).
+3. Saisir le code : le compte est confirmé. Redemander un code : un nouveau message arrive ; l'ancien code n'est plus valable.
+4. Contrôler dans l'en-tête du message (« afficher l'original ») que **SPF**, **DKIM** et **DMARC** sont à « pass ».
+5. Supprimer le compte d'essai.
+
+## 5. Dépannage
+
+| Symptôme | Cause probable et remède |
+| --- | --- |
+| Aucun e-mail en préproduction ou en production | SMTP personnalisé non activé (limite de quelques messages par heure), identifiants invalides, ou domaine d'expéditeur non vérifié chez le fournisseur |
+| Le message contient un lien et pas de code | Modèle d'e-mail non personnalisé dans le tableau de bord : coller le contenu de `supabase/templates/*.html` |
+| Le message arrive en courrier indésirable | SPF, DKIM ou DMARC manquants ou invalides sur le domaine |
+| « Code invalide ou expiré » | Plus de dix minutes écoulées, ou un renvoi a invalidé l'ancien code : demander un nouveau code |
+| Aucun message dans Mailpit (local) | La pile locale n'est pas démarrée (`npm run db:start`), ou le service `[local_smtp]` est désactivé dans `supabase/config.toml` |

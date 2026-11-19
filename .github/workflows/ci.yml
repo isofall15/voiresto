@@ -1,6 +1,8 @@
 name: CI
 
 # Intégration continue de Nearesto : le workflow échoue à la moindre erreur.
+# Environnement : « local » uniquement. Aucun secret réel n'est nécessaire ni présent dans GitHub
+# (docs/runbooks/environments.md, section 6).
 on:
   push:
     branches: [main]
@@ -19,11 +21,27 @@ jobs:
     name: Lint, types, tests et build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Valeurs FICTIVES, uniquement pour que la validation de l'environnement (src/lib/env) laisse passer le build
+    # et les tests. Aucune ne correspond à un service réel ; le préfixe « ci-placeholder » est la convention du
+    # dépôt (l'analyse des secrets le tolère). Un test vérifie que ce bloc reste valide.
+    env:
+      APP_ENV: local
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54421
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-key-0000000000
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-secret-key-00000000000
+      UPSTASH_REDIS_REST_URL: https://ci-placeholder.invalid
+      UPSTASH_REDIS_REST_TOKEN: ci-placeholder-token-0000000000
+      CRON_SECRET: ci-placeholder-cron-secret-0000000000000
+      SECURITY_HMAC_KEY: ci-placeholder-hmac-key-0000000000000
+      PRODUCTION_SUPABASE_URLS: https://ci-production-placeholder.invalid
     steps:
       # Les actions sont figées sur l'empreinte d'un commit précis (chaîne d'approvisionnement).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Historique complet : l'analyse des secrets porte sur toutes les révisions.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -33,6 +51,9 @@ jobs:
       # Installation reproductible, strictement conforme à package-lock.json.
       - name: Installation
         run: npm ci
+
+      - name: Analyse des secrets (historique complet)
+        run: npm run scan:secrets
 
       - name: Lint
         run: npm run lint
@@ -49,18 +70,16 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Vérification de la sortie du build
+      - name: Vérification de la sortie du build (marque, secrets dans le bundle client)
         run: npm run test:build-output
 
-  # --- Étapes préparées, à activer quand Supabase local sera configuré ---
-  # Pour activer une tâche : remplacer « if: ${{ false }} » par « if: ${{ true }} » (ou supprimer la ligne).
+  # --- Supabase local : base de données et parcours ---
 
   database-tests:
-    name: Tests de base de données (pgTAP)
-    if: ${{ false }} # À activer quand Supabase local sera configuré.
+    name: Supabase local, types et tests de base de données (pgTAP)
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,15 +89,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Démarre la base locale à partir des migrations, puis exécute les tests pgTAP.
+      # Démarre la pile locale (Docker est fourni par le runner) à partir de supabase/config.toml et des migrations.
       - name: Démarrage de Supabase local
-        run: npx supabase start
+        run: npm run db:start
+      # Variables de l'environnement local, dérivées de la pile qui tourne (secrets masqués dans les journaux).
+      - name: Variables d'environnement locales
+        run: node scripts/write-local-env.mjs --github-env
+      - name: Types de base de données à jour
+        run: npm run db:types:check
       - name: Tests pgTAP
         run: npm run test:db
+      - name: Tests de connexion à Supabase local
+        run: npm run test:supabase
 
   e2e-tests:
     name: Tests de parcours (Playwright)
-    if: ${{ false }} # À activer quand Supabase local sera configuré.
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -93,6 +118,10 @@ jobs:
       - run: npm ci
       - name: Installation du navigateur de test
         run: npx playwright install --with-deps chromium
+      - name: Démarrage de Supabase local
+        run: npm run db:start
+      - name: Variables d'environnement locales
+        run: node scripts/write-local-env.mjs --github-env
       - name: Build
         run: npm run build
       - name: Tests de parcours

@@ -154,7 +154,7 @@ La visibilité publique ne dépend pas uniquement de cette tâche : la date de 
 | Préproduction et prévisualisation | Branches et pull requests, déploiements de prévisualisation Vercel | Projet Supabase distinct de la production | Variables Vercel (portée « Preview ») |
 | Production | Branche principale | Projet Supabase de production | Variables Vercel (portée « Production ») |
 
-Règles : trois jeux de variables distincts ; aucune donnée de production dans les environnements de test ; migrations appliquées de la même manière partout (`supabase/migrations`) ; seul `.env.example` (noms uniquement) est versionné. Les tests pgTAP (`supabase test db`) exigent un Supabase local, donc un moteur de conteneurs : sa disponibilité sur le poste de développement sera vérifiée en phase 2.
+Règles : trois jeux de variables distincts ; aucune donnée de production dans les environnements de test ; migrations appliquées de la même manière partout (`supabase/migrations`) ; seul `.env.example` (noms uniquement) est versionné. Les tests pgTAP (`supabase test db`) exigent un Supabase local, donc un moteur de conteneurs : sa disponibilité a été vérifiée en phase 5 : Docker Desktop est installé et la pile locale fonctionne (voir [runbooks/environments.md](runbooks/environments.md)). Chaque environnement porte une variable `APP_ENV` (`local`, `staging`, `production`) et un garde-fou refuse les mélanges entre eux.
 
 ## 5. Décisions d'architecture (ADR)
 
@@ -190,7 +190,7 @@ Statut de toutes les décisions ci-dessous : **proposée**, en attente de valid
 - PostgreSQL est la source de vérité. Toute règle d'intégrité (unicité, bornes, quota de menus, cohérence géographique) est exprimée en base par des contraintes, des déclencheurs ou des fonctions, en plus de la validation Zod.
 - Extensions prévues : `postgis` (recherche de proximité), `pg_trgm` et `unaccent` (recherche par nom insensible aux accents), pgTAP pour les tests. Aucune extension de planification (`pg_cron`) : voir ADR-005.
 - Toutes les tables du schéma exposé ont la RLS activée dès leur création. Les fonctions d'aide à l'autorisation vivent dans un schéma non exposé (`private`).
-- Supabase Auth gère identités, sessions et code de vérification à six chiffres (réglage `otp_length`, six par défaut ; durée de validité `otp_expiry` à fixer, trois mille six cents secondes par défaut).
+- Supabase Auth gère identités, sessions et code de vérification à six chiffres (réglage `otp_length`, six par défaut ; durée de validité `otp_expiry` fixée à 600 secondes en phase 5, voir [runbooks/email.md](runbooks/email.md)).
 - Supabase Storage stocke les images dans deux seaux (`restaurant-photos`, `menu-photos`) protégés par des politiques RLS sur `storage.objects`.
 - Les migrations sont versionnées et horodatées dans `supabase/migrations`.
 
