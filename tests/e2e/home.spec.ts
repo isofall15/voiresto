@@ -2,6 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test.describe("page d'accueil", () => {
+  // Depuis l'internationalisation, la racine redirige selon la langue du navigateur ;
+  // Playwright envoie « en-US » par défaut. Ce parcours vérifie le cas d'un navigateur en français
+  // (les autres cas sont dans i18n.spec.ts).
+  test.use({ locale: 'fr-FR' });
+
   test('répond, redirige vers la langue par défaut et affiche le titre', async ({ page }) => {
     const response = await page.goto('/');
 

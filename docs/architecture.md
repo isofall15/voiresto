@@ -337,11 +337,25 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 
 ### ADR-011 — Internationalisation native par segment de route
 
-**Contexte.** Cinq langues dès la conception, dont l'arabe en écriture de droite à gauche, avec URL localisées et balises hreflang (cahier, parties 8 et 12).
+**Contexte.** Cinq langues dès la conception, dont l'arabe en écriture de droite à gauche, avec URL localisées et balises hreflang (cahier, parties 8 et 12). Aucun texte d'interface ne doit figurer dans les composants (CLAUDE.md, section 1).
 
-**Décision.** Segment dynamique `[locale]` (`fr`, `en`, `es`, `pt`, `ar`), messages dans `src/messages/<langue>.json`, aucun texte d'interface en dur. L'attribut `dir` est piloté par la langue ; les styles utilisent les propriétés logiques (début et fin plutôt que gauche et droite). La bibliothèque d'internationalisation sera choisie en phase 2, après vérification d'existence, de maintenance et de poids (un candidat, `next-intl`, existe en version 4.15.1 au 19 novembre 2026). Un script de CI vérifie que toutes les clés existent dans les cinq langues.
+**Décision (phase 3).**
 
-**Conséquences.** Les textes saisis par les restaurateurs restent dans une langue principale, avec une structure de traduction prévue ultérieurement ([database.md](database.md)).
+- **Bibliothèque : `next-intl` 4.15.1** (existence, licence MIT, pairs `next ^16` et `react ^19` et maintenance vérifiés ; détail dans [dependencies.md](dependencies.md)). Elle permet le rendu statique grâce à `setRequestLocale`.
+- **Routage :** segment dynamique `[locale]` (`fr`, `en`, `es`, `pt`, `ar`) avec le préfixe toujours présent ; langue par défaut : français. Le paramètre reçu est validé contre une liste blanche ; une langue inconnue renvoie une erreur 404.
+- **Racine « / » :** le proxy (`src/proxy.ts`) ne traite que cette adresse. Il choisit la langue dans cet ordre : cookie de préférence `NEXT_LOCALE` (valeur validée), langue du navigateur, français. La destination est toujours construite à partir de la liste blanche, jamais d'un paramètre de requête. Les pages `/fr`, `/en`, etc. ne passent pas par le proxy : elles ne reçoivent aucun cookie et restent mises en cache.
+- **Mémorisation du choix :** le sélecteur de langue écrit le cookie de préférence au clic (`SameSite=Lax`, un an, sans donnée personnelle).
+- **Messages :** `src/messages/<langue>.json`, organisés par espaces de noms (`common`, `nav`, `home`, `auth`, `dashboard`, `restaurant`, `menu`, `search`, `subscription`, `admin`, `errors`, `seo`). Les clés sont typées à partir de `fr.json` : une clé inexistante est refusée par TypeScript. Aucun message n'est envoyé au navigateur par défaut.
+- **Politique de traduction :** `fr` et `en` sont obligatoires pour chaque nouveau texte ; `es`, `pt` et `ar` peuvent être temporairement incomplets, avec repli sur le français, jusqu'à la traduction complète (prompt 23). Le script `scripts/check-translations.mjs` (clés manquantes, valeurs vides, clés orphelines, arguments, typographie française) est exécuté par `npm run check` et par l'intégration continue ; l'indicateur `STRICT_LOCALES` (désactivé) rendra les trois autres langues obligatoires.
+- **Direction d'écriture :** l'attribut `dir` est piloté par la langue (`rtl` pour l'arabe). Les styles n'emploient que les propriétés logiques de Tailwind (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`) : une règle ESLint refuse les classes physiques (`ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`, etc.).
+- **Aucun texte en dur :** la règle `react/jsx-no-literals` et une règle sur les attributs `aria-label`, `alt`, `title` et `placeholder` interdisent les textes littéraux hors fichiers de tests.
+
+**Conséquences.**
+
+- Les textes saisis par les restaurateurs restent dans une langue principale, avec une structure de traduction prévue ultérieurement ([database.md](database.md)).
+- Les liens d'alternative par langue (`hreflang`) sont reportés jusqu'au choix du nom de domaine (question ouverte 23).
+- Limite connue : avec un layout racine en segment dynamique, Next.js 16.4 rend la page « introuvable » localisée côté navigateur (statut 404 correct, contenu affiché après le chargement de JavaScript). C'est le cas décrit dans sa documentation, qui propose l'option expérimentale `global-not-found` ; à réévaluer à la traduction complète.
+- Le sélecteur de langue conserve le chemin de la page mais pas encore les paramètres de requête (par exemple ceux de la recherche) : à traiter avec le moteur de recherche (phase 8).
 
 ## 6. Risques techniques connus
 

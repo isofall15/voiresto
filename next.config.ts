@@ -1,4 +1,8 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+// Branche next-intl sur la configuration par requête de src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /**
  * En-têtes de sécurité de base, appliqués à toutes les routes.
@@ -23,13 +27,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
 
+  // « next dev » ne doit pas générer de fichier AGENTS.md : les règles de travail du projet
+  // sont celles de CLAUDE.md.
+  agentRules: false,
+
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
-  },
-
-  // Provisoire : la négociation de langue (proxy) arrive avec l'internationalisation.
-  async redirects() {
-    return [{ source: '/', destination: '/fr', permanent: false }];
   },
 
   // La documentation, la charte et les sources du logo ne doivent jamais être embarquées
@@ -39,4 +42,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

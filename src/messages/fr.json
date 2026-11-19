@@ -1,7 +1,49 @@
 {
+  "common": {
+    "brandName": "Nearesto",
+    "language": "Langue"
+  },
+  "nav": {
+    "main": "Navigation principale",
+    "home": "Accueil",
+    "search": "Recherche"
+  },
   "home": {
     "title": "Nearesto",
     "description": "Trouvez les restaurants les plus proches de vous.",
     "provisionalNotice": "Page provisoire : le site est en construction."
+  },
+  "auth": {
+    "title": "Authentification"
+  },
+  "dashboard": {
+    "title": "Espace restaurateur"
+  },
+  "restaurant": {
+    "title": "Restaurant"
+  },
+  "menu": {
+    "title": "Menus"
+  },
+  "search": {
+    "title": "Recherche",
+    "provisionalNotice": "Page provisoire : la recherche arrive bientôt."
+  },
+  "subscription": {
+    "title": "Abonnement"
+  },
+  "admin": {
+    "title": "Espace administrateur"
+  },
+  "errors": {
+    "notFound": {
+      "title": "Page introuvable",
+      "description": "La page demandée n'existe pas ou a été déplacée.",
+      "backHome": "Retour à l'accueil"
+    }
+  },
+  "seo": {
+    "defaultTitle": "Nearesto",
+    "defaultDescription": "Trouvez les restaurants les plus proches de vous."
   }
 }

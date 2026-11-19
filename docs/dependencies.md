@@ -1,6 +1,6 @@
 # Dépendances
 
-- **Statut :** vérifications de la phase 2 (initialisation technique).
+- **Statut :** vérifications de la phase 2 (initialisation technique), complétées en phase 3 (installation de `next-intl`).
 - **Date :** 19 novembre 2026.
 - **Règle appliquée :** CLAUDE.md, section 2. Toute nouvelle dépendance exige une justification écrite, la vérification de son existence réelle (`npm view`), le contrôle de sa maintenance et de son poids.
 - **Documents liés :** [architecture.md](architecture.md), [security.md](security.md) (section 14), [scalability.md](scalability.md).
@@ -40,6 +40,7 @@ Ces paquets sont installés et verrouillés. La colonne « Navigateur » indiq
 | `server-only` | 0.0.1 | Marqueur qui fait échouer le build si un module serveur (clé `service_role`) est importé côté navigateur (CLAUDE.md, section 5). Aucun code, sans dépendance. | Non |
 | `@upstash/ratelimit` | 2.2.0 | Limitation de débit (ADR-007), demandée en P02. Écart avec [architecture.md](architecture.md) : l'ADR-007 prévoyait d'abord un stockage PostgreSQL. Exige un compte Upstash (service externe) : voir la section 6. | Non |
 | `@upstash/redis` | 1.41.0 | Client Redis par HTTP, pair obligatoire d'`@upstash/ratelimit` (`^1.38.2`). | Non |
+| `next-intl` | 4.15.1 | Internationalisation par segment de route (/fr, /en, /es, /pt, /ar), traductions aux clés typées, détection de la langue à la racine. Installé au prompt 03 : pairs `next ^16` et `react ^19` respectés, rendu statique possible avec `setRequestLocale`. Embarque des outils d'extraction de messages que le projet n'utilise pas (voir la section 7). | Oui pour les composants clients ; aucun message n'est envoyé par défaut |
 
 ### Vérifications effectuées (production)
 
@@ -56,6 +57,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `server-only` | MIT | 03/09/2022 | dépôt non déclaré | 35 622 801 | 1 Ko | 0 |
 | `@upstash/ratelimit` | MIT | 23/09/2026 | 19/11/2026 | 3 814 673 | 435 Ko | 1 |
 | `@upstash/redis` | MIT | 02/11/2026 | 19/11/2026 | 8 776 697 | 2,1 Mo | 1 |
+| `next-intl` | MIT | 12/11/2026 | 18/11/2026 | 10 186 864 | 404 Ko | 10 |
 
 ## 4. Dépendances de développement
 
@@ -109,7 +111,6 @@ Existence et pairs vérifiés ; l'installation a lieu au prompt indiqué, avec 
 
 | Paquet | Version vérifiée | Installation | Note |
 | --- | --- | --- | --- |
-| `next-intl` | 4.15.1 | Prompt 03 | Internationalisation par segment de route. Pairs compatibles : `next ^16`, `react ^19`. Critère de choix à confirmer : rendu statique possible (voir [rendering-strategy.md](rendering-strategy.md), section 4). |
 | `serwist` | 9.5.15 | Prompt 25 | Service worker (PWA). Version 9.5.15 identique à celle de `@serwist/next`. |
 | `@serwist/next` | 9.5.15 | Prompt 25 | Intégration de Serwist à Next.js (pairs `next >=14`, `react >=18`, `typescript >=5`, `@serwist/cli ^9.5.15`). Compatibilité avec Turbopack à vérifier : `@serwist/turbopack` existe aussi (ADR-010). |
 
@@ -117,7 +118,6 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 
 | Paquet prévu | Licence | Publiée le | Activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `next-intl` | MIT | 12/11/2026 | 18/11/2026 | 10 186 864 | 404 Ko | 10 |
 | `serwist` | MIT | 17/11/2026 | 17/11/2026 | 1 105 950 | 1,0 Mo | 2 |
 | `@serwist/next` | MIT | 17/11/2026 | 17/11/2026 | 657 171 | 143 Ko | 10 |
 
@@ -129,7 +129,7 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 4. **`cacheComponents` désactivé** : le modèle de `create-next-app` active `cacheComponents` et `partialPrefetching`. Je ne les ai pas repris : [architecture.md](architecture.md) (ADR-001) les garde désactivés tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur. Vérifié par un essai le 19/11/2026 sur Next.js 16.4.6 : avec `cacheComponents: true`, le build échoue (« Route segment config "dynamic" is not compatible with `nextConfig.cacheComponents` »), y compris pour `dynamicParams`. Les deux options ne peuvent donc pas coexister avec la règle de CLAUDE.md, section 4.
 5. **`@testing-library/dom` ajouté** : pair obligatoire d'`@testing-library/react`.
 6. **`@playwright/test`** à la place de `playwright` seul (voir la section 4).
-7. **Serwist et `next-intl` non installés** : le prompt les rattache aux prompts 25 et 03.
+7. **Serwist non installé** : le prompt le rattache au prompt 25. `next-intl` a été installé au prompt 03 (version 4.15.1 vérifiée, publiée depuis plus de sept jours).
 8. **Upstash (`@upstash/ratelimit`, `@upstash/redis`)** : installés comme demandé. [architecture.md](architecture.md) (ADR-007) prévoyait un limiteur à stockage PostgreSQL et n'envisageait Upstash que si la charge l'exigeait. L'ADR sera mis à jour dans le sens de votre choix. Conséquences à connaître : un service externe à créer (compte, base Redis, deux variables secrètes `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`), et un aller-retour réseau par vérification de limite. Les clés de limitation ne contiendront aucune donnée personnelle en clair.
 9. **Versions écartées par le délai de sept jours** (`min-release-age`) : `@supabase/supabase-js` 2.119.1 et 2.119.2 (installé : 2.119.0), `@upstash/ratelimit` 2.2.1 (installé : 2.2.0), `@playwright/test` 1.65.1 (installé : 1.65.0), `vitest` 5.1.1 (installé : 5.1.0), `jsdom` 31.0.1 (installé : 31.0.0), `@testing-library/user-event` 14.6.13 (installé : 14.6.10).
 
@@ -146,6 +146,7 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 | `@axe-core/playwright` 4.14.0 | `playwright-core >=1`, Node 22.12 ou plus | playwright-core 1.65.0 |
 | `@supabase/ssr` 0.12.7 | `@supabase/supabase-js ^2.114.0` | 2.119.0 |
 | `@upstash/ratelimit` 2.2.0 | `@upstash/redis ^1.38.2` | 1.41.0 |
+| `next-intl` 4.15.1 | `next ^12 \|\| … \|\| ^16`, `react ^19` | Next 16.4.6, React 19.3.1 |
 
 ## 7. Risques et points de vigilance
 
@@ -159,6 +160,7 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 | `server-only` | Dernière publication en 2022, aucun dépôt déclaré par npm | Marqueur sans code (1 Ko), publié pour l'écosystème React/Next.js ; Next.js le prend aussi en charge nativement |
 | Poids dans le navigateur | Non mesuré à ce stade (une seule page provisoire) | Mesure à chaque ajout de dépendance côté client, contre les budgets de [scalability.md](scalability.md) |
 | Service externe Upstash | Compte et base à créer par vous ; l'application ne dépend de lui qu'à partir de la limitation de débit | Voir la section 6, point 8 |
+| Dépendances de `next-intl` | 10 dépendances directes, dont `@swc/core`, `@parcel/watcher` et des paquets `@eloqnt/*` créés en août 2026 par le même mainteneur (outils d'extraction de messages). npm 12 bloque leurs scripts d'installation | Scripts refusés explicitement (`allowScripts` dans `package.json`) : le build, les tests et les parcours passent sans eux. À revoir si l'extraction de messages est un jour utilisée |
 
 ## 8. Procédure pour toute nouvelle dépendance
 

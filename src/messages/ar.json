@@ -1,0 +1,31 @@
+{
+  "common": {
+    "brandName": "Nearesto",
+    "language": "اللغة"
+  },
+  "nav": {
+    "main": "التنقل الرئيسي",
+    "home": "الرئيسية",
+    "search": "بحث"
+  },
+  "home": {
+    "title": "Nearesto",
+    "description": "اعثر على أقرب المطاعم إليك.",
+    "provisionalNotice": "صفحة مؤقتة: الموقع قيد الإنشاء."
+  },
+  "search": {
+    "title": "بحث",
+    "provisionalNotice": "صفحة مؤقتة: البحث قادم قريبًا."
+  },
+  "errors": {
+    "notFound": {
+      "title": "الصفحة غير موجودة",
+      "description": "الصفحة المطلوبة غير موجودة أو تم نقلها.",
+      "backHome": "العودة إلى الرئيسية"
+    }
+  },
+  "seo": {
+    "defaultTitle": "Nearesto",
+    "defaultDescription": "اعثر على أقرب المطاعم إليك."
+  }
+}

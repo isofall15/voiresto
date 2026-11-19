@@ -40,6 +40,9 @@ jobs:
       - name: Vérification des types
         run: npm run typecheck
 
+      - name: Vérification des traductions
+        run: npm run check:translations
+
       - name: Tests unitaires, de composants et de sécurité
         run: npm test
 

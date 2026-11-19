@@ -1,0 +1,49 @@
+{
+  "common": {
+    "brandName": "Nearesto",
+    "language": "Language"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "home": "Home",
+    "search": "Search"
+  },
+  "home": {
+    "title": "Nearesto",
+    "description": "Find the restaurants closest to you.",
+    "provisionalNotice": "Temporary page: the site is under construction."
+  },
+  "auth": {
+    "title": "Authentication"
+  },
+  "dashboard": {
+    "title": "Restaurant owner area"
+  },
+  "restaurant": {
+    "title": "Restaurant"
+  },
+  "menu": {
+    "title": "Menus"
+  },
+  "search": {
+    "title": "Search",
+    "provisionalNotice": "Temporary page: search is coming soon."
+  },
+  "subscription": {
+    "title": "Subscription"
+  },
+  "admin": {
+    "title": "Administrator area"
+  },
+  "errors": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page you requested does not exist or has been moved.",
+      "backHome": "Back to home"
+    }
+  },
+  "seo": {
+    "defaultTitle": "Nearesto",
+    "defaultDescription": "Find the restaurants closest to you."
+  }
+}

@@ -109,6 +109,8 @@ Ces valeurs sont des propositions à ajuster après mesure sur téléphone d'ent
 
 Tout dépassement bloque la livraison de la page concernée, ou doit être justifié par écrit.
 
+**Première mesure (phase 3, page d'accueil `/fr`, build de production).** JavaScript initial : 148 Ko compressés pour les navigateurs modernes (605 Ko bruts, polyfills des navigateurs anciens compris), soit environ 132 Ko pour React et Next.js, environ 10 Ko pour le moteur de traduction `next-intl` et environ 6 Ko pour le sélecteur de langue. Les polyfills (39 Ko compressés) ne sont chargés que par les navigateurs qui ne gèrent pas les modules. **Le socle React et Next.js dépasse à lui seul l'objectif de départ de 100 Ko** : cet objectif sera à rediscuter avec vous (le relever, ou réduire le JavaScript côté client par d'autres moyens) avant la phase 12. HTML de la page : 11 Ko.
+
 ## 10. Supervision
 
 | Domaine | Indicateurs |

@@ -1,0 +1,31 @@
+{
+  "common": {
+    "brandName": "Nearesto",
+    "language": "Idioma"
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "home": "Inicio",
+    "search": "Buscar"
+  },
+  "home": {
+    "title": "Nearesto",
+    "description": "Encuentra los restaurantes más cercanos a ti.",
+    "provisionalNotice": "Página provisional: el sitio está en construcción."
+  },
+  "search": {
+    "title": "Buscar",
+    "provisionalNotice": "Página provisional: la búsqueda llegará pronto."
+  },
+  "errors": {
+    "notFound": {
+      "title": "Página no encontrada",
+      "description": "La página solicitada no existe o ha sido movida.",
+      "backHome": "Volver al inicio"
+    }
+  },
+  "seo": {
+    "defaultTitle": "Nearesto",
+    "defaultDescription": "Encuentra los restaurantes más cercanos a ti."
+  }
+}

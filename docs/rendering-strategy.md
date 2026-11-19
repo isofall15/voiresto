@@ -108,6 +108,7 @@ La procédure repose sur l'invalidation par étiquette ou par chemin de Next.js�
 7. Polices hébergées par le site, sous-ensemble de caractères nécessaire, affichage immédiat d'une police de secours.
 8. Chaque page publique définit ses métadonnées (titre, description, Open Graph, URL canonique, hreflang) ; les pages de restaurant ajoutent les données structurées de type restaurant (nom, adresse, position, téléphone, horaires, menu).
 9. Langue arabe : attribut de direction de droite à gauche posé au niveau du document, styles en propriétés logiques ; aucun effet sur le mode de rendu.
+10. Le proxy de langue (`src/proxy.ts`) ne traite que la racine « / » (cookie de préférence, puis langue du navigateur, puis français). Les pages `/fr`, `/en`, etc. n'y passent pas : elles ne reçoivent aucun cookie et restent statiques (test dans `tests/e2e/i18n.spec.ts`). Chaque page et chaque layout de `src/app/[locale]` appelle `requireLocale` pour valider la langue et activer le rendu statique.
 
 ## 5. Vérifications
 
