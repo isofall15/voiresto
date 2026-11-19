@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { supabaseImagePatterns } from './src/lib/utils/image-hosts';
 
 // Branche next-intl sur la configuration par requête de src/i18n/request.ts.
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -30,6 +31,11 @@ const nextConfig: NextConfig = {
   // « next dev » ne doit pas générer de fichier AGENTS.md : les règles de travail du projet
   // sont celles de CLAUDE.md.
   agentRules: false,
+
+  // Images distantes : liste blanche limitée au stockage public de notre projet Supabase.
+  images: {
+    remotePatterns: supabaseImagePatterns(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  },
 
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

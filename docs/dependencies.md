@@ -1,6 +1,6 @@
 # Dépendances
 
-- **Statut :** vérifications de la phase 2 (initialisation technique), complétées en phase 3 (installation de `next-intl`).
+- **Statut :** vérifications de la phase 2 (initialisation technique), complétées en phase 3 (installation de `next-intl`) et en phase 4 (design system : `sharp`, `axe-core`).
 - **Date :** 19 novembre 2026.
 - **Règle appliquée :** CLAUDE.md, section 2. Toute nouvelle dépendance exige une justification écrite, la vérification de son existence réelle (`npm view`), le contrôle de sa maintenance et de son poids.
 - **Documents liés :** [architecture.md](architecture.md), [security.md](security.md) (section 14), [scalability.md](scalability.md).
@@ -80,6 +80,8 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@playwright/test` | 1.65.0 | Tests de parcours. Le paquet « playwright » du prompt est la bibliothèque seule ; `@playwright/test` est le lanceur de tests qui l'embarque. |
 | `@axe-core/playwright` | 4.14.0 | Vérification automatique de l'accessibilité dans les parcours. Licence MPL-2.0 : usage de développement uniquement, non distribué dans le bundle. |
 | `prettier` | 3.10.1 | Mise en forme du code (`.prettierrc`). |
+| `sharp` | 0.35.5 | Phase 4 : traitement d'images des scripts `scripts/brand/` (mesure des couleurs du logo, découpe des variantes, génération des icônes de l'application et de l'image de partage) et comparaison pixel à pixel du test de non-régression visuelle du logo. Aucune alternative légère en JavaScript pur ne décode le WebP et le JPEG. Les binaires précompilés viennent de paquets `@img/sharp-*` optionnels (aucun script d'installation). Développement uniquement : le logo est servi tel quel, sans traitement à l'exécution. |
+| `axe-core` | 4.14.0 | Phase 4 : moteur d'accessibilité des tests de composants (Vitest et jsdom). `@axe-core/playwright` l'embarque déjà pour les parcours, mais les tests de composants l'appellent directement : version identique, déclarée explicitement pour ne pas dépendre d'un paquet transitif. Licence MPL-2.0 : développement uniquement, non distribué. |
 
 ### Vérifications effectuées (développement)
 
@@ -102,8 +104,10 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@playwright/test` | Apache-2.0 | 05/11/2026 | 19/11/2026 | 136 388 054 | 28 Ko | 1 |
 | `@axe-core/playwright` | MPL-2.0 | 15/10/2026 | 18/11/2026 | 25 880 193 | 47 Ko | 1 |
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
+| `sharp` | Apache-2.0 | 27/09/2026 | 16/11/2026 | 173 934 361 | 962 Ko | 3 (plus les binaires `@img/sharp-*` optionnels) |
+| `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
 
-Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs.
+Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs. Versions de `sharp` et d'`axe-core` vérifiées par `npm view` le 19/11/2026 (publiées depuis plus de sept jours, dépôts actifs, non archivés, non dépréciés).
 
 ## 5. Dépendances prévues, non installées
 
@@ -133,6 +137,9 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 8. **Upstash (`@upstash/ratelimit`, `@upstash/redis`)** : installés comme demandé. [architecture.md](architecture.md) (ADR-007) prévoyait un limiteur à stockage PostgreSQL et n'envisageait Upstash que si la charge l'exigeait. L'ADR sera mis à jour dans le sens de votre choix. Conséquences à connaître : un service externe à créer (compte, base Redis, deux variables secrètes `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`), et un aller-retour réseau par vérification de limite. Les clés de limitation ne contiendront aucune donnée personnelle en clair.
 9. **Versions écartées par le délai de sept jours** (`min-release-age`) : `@supabase/supabase-js` 2.119.1 et 2.119.2 (installé : 2.119.0), `@upstash/ratelimit` 2.2.1 (installé : 2.2.0), `@playwright/test` 1.65.1 (installé : 1.65.0), `vitest` 5.1.1 (installé : 5.1.0), `jsdom` 31.0.1 (installé : 31.0.0), `@testing-library/user-event` 14.6.13 (installé : 14.6.10).
 
+10. **Phase 4 : `sharp` et `axe-core` installés ; `svgo` non installé.** Le prompt P04 prévoyait l'optimisation des SVG du logo avec `svgo`. Les fichiers sources de `docs/brand/` (`.ai`, `.pdf`) ne contiennent aucun tracé vectoriel : un seul raster de 1024 × 1024 pixels en CMJN (voir [brand/charte.md](brand/charte.md), section 1). Le logo est donc livré en WebP et `svgo` n'aurait rien à optimiser : il n'est pas ajouté. Si un fichier vectoriel est fourni plus tard, l'installer à ce moment-là, avec sa vérification (version 4.1.0, MIT, 1,5 Mo décompressé, publiée le 24/08/2026 ; relevé du 19/11/2026).
+11. **Outils utilisés hors du projet, jamais installés dans `package.json` :** PyMuPDF (licence AGPL, environnement Python temporaire hors dépôt) pour inspecter le contenu des `.ai` et `.pdf` ; `lucide-static` 1.76.0 (licence ISC) comme source des tracés des pictogrammes ; `simple-icons` 16.38.0 (licence CC0-1.0) comme source du pictogramme WhatsApp. Seuls les tracés retenus sont recopiés dans `src/components/ui/icon-data.ts` (généré par `scripts/brand/generate-icons.mjs`) ; aucun de ces paquets n'est livré. Les mentions de licence figurent dans [brand/charte.md](brand/charte.md).
+
 ### Pairs vérifiés
 
 | Paquet | Pair déclaré | Version installée |
@@ -147,6 +154,8 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 | `@supabase/ssr` 0.12.7 | `@supabase/supabase-js ^2.114.0` | 2.119.0 |
 | `@upstash/ratelimit` 2.2.0 | `@upstash/redis ^1.38.2` | 1.41.0 |
 | `next-intl` 4.15.1 | `next ^12 \|\| … \|\| ^16`, `react ^19` | Next 16.4.6, React 19.3.1 |
+| `sharp` 0.35.5 | Node `>=20.9.0` | Node 26 |
+| `axe-core` 4.14.0 | Node `>=4` | Même version que celle embarquée par `@axe-core/playwright` |
 
 ## 7. Risques et points de vigilance
 
@@ -156,7 +165,7 @@ Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence 
 | ESLint 9 « déprécié » | npm indique que la version 9.39.5 n'est plus prise en charge | Outil de développement seulement. Migration vers ESLint 10 dès que `eslint-plugin-jsx-a11y` le permettra |
 | `eslint-plugin-jsx-a11y` peu publié | Dernière version publiée le 26/10/2024 ; le dépôt reste actif (06/01/2026) | À surveiller ; l'accessibilité est aussi contrôlée par `@axe-core/playwright` |
 | `@supabase/ssr` en version 0.x | L'API peut changer entre versions mineures | Versions exactes + tests de parcours d'authentification |
-| `@axe-core/playwright` en MPL-2.0 | Licence à copyleft faible, au niveau des fichiers | Sans effet : paquet de développement, non distribué |
+| `@axe-core/playwright` et `axe-core` en MPL-2.0 | Licence à copyleft faible, au niveau des fichiers | Sans effet : paquet de développement, non distribué |
 | `server-only` | Dernière publication en 2022, aucun dépôt déclaré par npm | Marqueur sans code (1 Ko), publié pour l'écosystème React/Next.js ; Next.js le prend aussi en charge nativement |
 | Poids dans le navigateur | Non mesuré à ce stade (une seule page provisoire) | Mesure à chaque ajout de dépendance côté client, contre les budgets de [scalability.md](scalability.md) |
 | Service externe Upstash | Compte et base à créer par vous ; l'application ne dépend de lui qu'à partir de la limitation de débit | Voir la section 6, point 8 |

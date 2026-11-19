@@ -1,0 +1,62 @@
+'use client';
+
+import { useState, type ComponentProps } from 'react';
+import { cn } from '@/lib/utils/cn';
+import { FieldError } from './FieldError';
+import { controlClasses, invalidClasses, useFieldIds, type FieldProps } from './field-utils';
+import { Icon } from './Icon';
+import { Label } from './Label';
+import { Text } from './Text';
+
+export type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> &
+  FieldProps & {
+    /** Libellé du bouton quand le mot de passe est masqué (« Afficher le mot de passe »). */
+    showLabel: string;
+    /** Libellé du bouton quand le mot de passe est visible (« Masquer le mot de passe »). */
+    hideLabel: string;
+  };
+
+/** Champ de mot de passe avec un bouton pour afficher ou masquer la saisie. */
+export function PasswordInput({
+  label,
+  hint,
+  error,
+  id,
+  showLabel,
+  hideLabel,
+  className,
+  ...rest
+}: PasswordInputProps) {
+  const [visible, setVisible] = useState(false);
+  const ids = useFieldIds(id, { hint, error });
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={ids.control}>{label}</Label>
+      {hint ? (
+        <Text tone="muted" id={ids.hintId}>
+          {hint}
+        </Text>
+      ) : null}
+      <div className="relative">
+        <input
+          id={ids.control}
+          type={visible ? 'text' : 'password'}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={ids.describedBy}
+          className={cn(controlClasses, 'pe-14', error && invalidClasses, className)}
+          {...rest}
+        />
+        <button
+          type="button"
+          aria-label={visible ? hideLabel : showLabel}
+          onClick={() => setVisible((value) => !value)}
+          className="absolute inset-y-0 end-0 flex min-w-12 items-center justify-center rounded-lg text-ink-muted hover:text-ink"
+        >
+          <Icon name={visible ? 'eyeOff' : 'eye'} />
+        </button>
+      </div>
+      {error ? <FieldError id={ids.errorId}>{error}</FieldError> : null}
+    </div>
+  );
+}

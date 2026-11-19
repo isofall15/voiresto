@@ -34,7 +34,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   return (
     <html lang={locale} dir={getDirection(locale)}>
-      <body>
+      <body className="flex min-h-screen flex-col">
         {/* Aucun message n'est envoyé au navigateur par défaut : on n'y transmet que ce dont
             un composant client a besoin, pour garder les pages légères. */}
         <NextIntlClientProvider locale={locale} messages={{}}>

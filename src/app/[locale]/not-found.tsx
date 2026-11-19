@@ -1,4 +1,8 @@
 import { getTranslations } from 'next-intl/server';
+import { Container } from '@/components/layout/Container';
+import { buttonClasses } from '@/components/ui/Button';
+import { Heading } from '@/components/ui/Heading';
+import { Text } from '@/components/ui/Text';
 import { Link } from '@/i18n/navigation';
 
 // Page « introuvable » dans la langue du visiteur (voir aussi [...rest]/page.tsx).
@@ -6,12 +10,14 @@ export default async function NotFound() {
   const t = await getTranslations('errors.notFound');
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <h1 className="text-3xl font-bold">{t('title')}</h1>
-      <p className="text-lg">{t('description')}</p>
-      <Link href="/" className="inline-flex min-h-11 items-center underline">
-        {t('backHome')}
-      </Link>
+    <main className="flex-1 py-12">
+      <Container className="flex flex-col items-start gap-4">
+        <Heading level={1}>{t('title')}</Heading>
+        <Text>{t('description')}</Text>
+        <Link href="/" className={buttonClasses({ variant: 'primary' })}>
+          {t('backHome')}
+        </Link>
+      </Container>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
+import { cn } from '@/lib/utils/cn';
 import { localeLabels, locales } from '@/i18n/config';
 import { rememberLocale } from '@/i18n/locale-cookie';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -13,6 +14,7 @@ type LanguageSwitcherProps = {
 /**
  * Sélecteur de langue : une simple liste de liens, qui fonctionne sans JavaScript.
  * Chaque langue est nommée dans sa propre langue ; le lien conserve la page courante.
+ * La langue courante est en gras, avec le filet or de 2 px de la charte.
  */
 export function LanguageSwitcher({ label }: LanguageSwitcherProps) {
   const current = useLocale();
@@ -20,24 +22,30 @@ export function LanguageSwitcher({ label }: LanguageSwitcherProps) {
 
   return (
     <nav aria-label={label}>
-      <ul className="flex flex-wrap gap-2">
-        {locales.map((code) => (
-          <li key={code}>
-            <Link
-              href={pathname}
-              locale={code}
-              lang={code}
-              hrefLang={code}
-              aria-current={code === current ? 'true' : undefined}
-              onClick={() => rememberLocale(code)}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline${
-                code === current ? ' font-bold' : ''
-              }`}
-            >
-              {localeLabels[code]}
-            </Link>
-          </li>
-        ))}
+      <ul className="flex flex-wrap gap-x-1">
+        {locales.map((code) => {
+          const isCurrent = code === current;
+          return (
+            <li key={code}>
+              <Link
+                href={pathname}
+                locale={code}
+                lang={code}
+                hrefLang={code}
+                aria-current={isCurrent ? 'true' : undefined}
+                onClick={() => rememberLocale(code)}
+                className={cn(
+                  'inline-flex min-h-12 min-w-12 items-center justify-center border-b-2 px-3 text-sm',
+                  isCurrent
+                    ? 'border-gold-500 font-bold text-ink'
+                    : 'border-transparent text-green-700 underline hover:bg-green-50',
+                )}
+              >
+                {localeLabels[code]}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

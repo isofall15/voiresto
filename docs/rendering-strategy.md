@@ -66,6 +66,12 @@ Une page de restaurant devenue inéligible peut rester visible jusqu'à la fin d
 | Espace restaurateur (`/dashboard/**`) | Dynamique privée, `force-dynamic` explicite | Non | Données propres à l'utilisateur ; garde serveur sur chaque page ([security.md](security.md), section 3) |
 | Espace administrateur (`/admin/**`) | Dynamique privée, `force-dynamic` explicite | Non | Idem ; second facteur recommandé |
 
+### 2.3 bis. Page de démonstration du design system
+
+| Page | Mode | Indexation | Justification |
+| --- | --- | --- | --- |
+| `/[locale]/design-system` | Générée au build comme les autres pages de langue, mais elle appelle `notFound()` dès que `NODE_ENV` vaut `production` : en production, l'adresse renvoie 404 (page « introuvable » de la langue). Elle ne répond 200 qu'avec `npm run dev`. Gardée à deux endroits (layout et page) | Non (`noindex`, absente du plan de site) | Outil de développement : palette, typographie, composants et logo. Aucun contenu n'en fuit en production (test Playwright sur le serveur de production) |
+
 ### 2.4. Fichiers spéciaux
 
 | Fichier | Mode | Détail |

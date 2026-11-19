@@ -1,12 +1,17 @@
 {
   "common": {
     "brandName": "Nearesto",
-    "language": "اللغة"
+    "language": "اللغة",
+    "copyright": "© {year} Nearesto. جميع الحقوق محفوظة."
   },
   "nav": {
     "main": "التنقل الرئيسي",
     "home": "الرئيسية",
-    "search": "بحث"
+    "search": "بحث",
+    "professionalSpace": "الفضاء المهني",
+    "openMenu": "فتح القائمة",
+    "mobile": "تنقل القائمة",
+    "footer": "روابط التذييل"
   },
   "home": {
     "title": "Nearesto",

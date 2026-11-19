@@ -1,7 +1,139 @@
 @import 'tailwindcss';
 
 /*
- * Les jetons du design system (couleurs, tailles de texte, rayons) seront définis ici
- * à partir de docs/brand/charte.md. Aucune valeur arbitraire dans les composants.
- * Pas de thème sombre dans cette version.
+ * Jetons du design system de Nearesto.
+ * Source de vérité des valeurs : docs/brand/charte.md (un test vérifie que ce fichier et la charte
+ * restent identiques). Aucune valeur arbitraire dans les composants : couleurs, tailles de texte,
+ * rayons et ombres viennent uniquement d'ici. Pas de thème sombre dans cette version.
  */
+@theme {
+  /* On repart de zéro : seuls les jetons ci-dessous existent (bg-red-500, text-3xl, etc. sont absents). */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-weight-*: initial;
+  --font-*: initial;
+
+  /* Vert primaire. 600 = couleur de base du logo (contour et corps du repère, mesurée),
+     800 = logotype (mesuré), 500 = ton clair du dégradé du repère. */
+  --color-green-50: #ebf5f0;
+  --color-green-100: #d1e8dd;
+  --color-green-200: #a5d1bc;
+  --color-green-300: #74b598;
+  --color-green-400: #2a7f5e;
+  --color-green-500: #0f6b4a;
+  --color-green-600: #0b4d3b;
+  --color-green-700: #094435;
+  --color-green-800: #073c2f;
+  --color-green-900: #052f25;
+  --color-green-950: #03231a;
+
+  /* Or secondaire. 500 = anneau du repère (mesuré), 300 = or clair (reflets), 600 = signature (mesurée).
+     900 est la seule nuance autorisée pour du texte doré. */
+  --color-gold-50: #fbf7ea;
+  --color-gold-100: #f5ebc9;
+  --color-gold-200: #ebd998;
+  --color-gold-300: #e0c676;
+  --color-gold-400: #d8bf7a;
+  --color-gold-500: #d1b87d;
+  --color-gold-600: #a88d5a;
+  --color-gold-700: #9a7a2c;
+  --color-gold-800: #7a5b12;
+  --color-gold-900: #5c440d;
+
+  /* Neutres à légère teinte verte. */
+  --color-white: #ffffff;
+  --color-surface: #f6f8f7;
+  --color-ink: #14201b;
+  --color-ink-muted: #46564e;
+  --color-line: #d9e2dd;
+  --color-field: #6b7c73;
+
+  /* Sémantiques : toujours accompagnées d'une icône (le succès est proche du vert de marque,
+     l'avertissement proche de l'or). */
+  --color-success-text: #2a5f12;
+  --color-success-bg: #f2faeb;
+  --color-success-border: #8fcb6a;
+  --color-warning-text: #93370d;
+  --color-warning-bg: #fffaeb;
+  --color-warning-border: #fec84b;
+  --color-error-text: #912018;
+  --color-error-bg: #fef3f2;
+  --color-error-border: #fda29b;
+  --color-info-text: #1849a9;
+  --color-info-bg: #eff8ff;
+  --color-info-border: #84caff;
+
+  /* Bouton de danger (fond) et ses états. */
+  --color-danger: #912018;
+  --color-danger-hover: #7a1a13;
+  --color-danger-active: #64150f;
+
+  /* Typographie : pile de polices système, aucun téléchargement. Deux graisses seulement (400 et 700) :
+     « semibold » est donc alignée sur 700. La police arabe est traitée avec la traduction complète. */
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 700;
+
+  /* Échelle de texte : jamais sous 14 px, paragraphe à 16 px au moins. */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.25;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.15;
+
+  /* Rayons : trois valeurs pour toute l'application. */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Ombre : une seule, légère. */
+  --shadow-sm: 0 1px 2px 0 rgb(20 32 27 / 0.08);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* Évite l'agrandissement automatique du texte sur mobile en paysage. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-width: 20rem;
+  }
+
+  /* Menu déroulant natif (<details>) : retire la flèche par défaut de Safari. */
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Anneau de focus visible pour tous les éléments interactifs (vert 700 sur fond clair). */
+  :focus-visible {
+    outline: 2px solid var(--color-green-700);
+    outline-offset: 2px;
+  }
+}
+
+/* Respect de prefers-reduced-motion : plus d'animation ni de défilement animé. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

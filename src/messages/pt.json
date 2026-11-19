@@ -1,12 +1,17 @@
 {
   "common": {
     "brandName": "Nearesto",
-    "language": "Idioma"
+    "language": "Idioma",
+    "copyright": "© {year} Nearesto. Todos os direitos reservados."
   },
   "nav": {
     "main": "Navegação principal",
     "home": "Início",
-    "search": "Pesquisar"
+    "search": "Pesquisar",
+    "professionalSpace": "Espaço profissional",
+    "openMenu": "Abrir o menu",
+    "mobile": "Navegação do menu",
+    "footer": "Links do rodapé"
   },
   "home": {
     "title": "Nearesto",
