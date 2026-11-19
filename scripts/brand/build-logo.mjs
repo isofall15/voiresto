@@ -3,7 +3,7 @@
  * Génère, de façon reproductible, les variantes du logo et les icônes de l'application à partir de
  * docs/brand/charte-graphique.jpg.
  *
- * Les fichiers .ai et .pdf de docs/brand/source/ ne contiennent aucun tracé vectoriel : leur seul
+ * Les fichiers .ai, .pdf et .svg de docs/brand/source/ ne contiennent aucun tracé vectoriel : leur seul
  * contenu est la même image raster de 1 024 × 1 024 px. Les variantes sont donc des WebP raster
  * recadrés (repli prévu par la charte) : voir docs/brand/charte.md.
  *

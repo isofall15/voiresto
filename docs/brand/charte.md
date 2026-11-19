@@ -2,7 +2,7 @@
 
 - **Statut :** charte appliquée en phase 4. Ce document fait foi pour les valeurs de couleur : `src/app/globals.css` doit lui rester identique (un test échoue en cas de dérive).
 - **Date :** 19 novembre 2026.
-- **Sources :** `docs/brand/charte-graphique.jpg` (référence visuelle) et `docs/brand/source/` (fichiers .ai et .pdf d'origine).
+- **Sources :** `docs/brand/charte-graphique.jpg` (référence visuelle) et `docs/brand/source/` (fichiers .ai, .pdf et .svg d'origine).
 - **Documents liés :** [dependencies.md](../dependencies.md), [security.md](../security.md).
 
 ## 1. Ce que montre la charte
@@ -11,20 +11,25 @@ Un contour de l'Afrique en vert foncé ; un repère de géolocalisation vert av
 
 ## 2. À retenir avant tout : le « vectoriel » ne contient aucun tracé
 
-**Les fichiers .ai et .pdf de `docs/brand/source/` ne contiennent aucune courbe vectorielle.** Vérification faite avec PyMuPDF 1.28 (outil d'inspection installé dans un environnement isolé, hors du projet ; licence AGPL-3.0, publié sur PyPI) :
+**Aucun des trois fichiers de `docs/brand/source/` (.ai, .pdf, .svg) ne contient de courbe vectorielle.** Vérification des fichiers .ai et .pdf faite avec PyMuPDF 1.28 (outil d'inspection installé dans un environnement isolé, hors du projet ; licence AGPL-3.0, publié sur PyPI), recoupée par un décompte des opérateurs de tracé du flux de contenu du .pdf (aucun `m`, `l` ni `c`, aucun dégradé, un seul appel d'image). Vérification du fichier .svg par lecture directe de son code, comme l'exige la phase 4 (lire les valeurs de remplissage, de contour et les arrêts de dégradé) :
 
 | Fichier | Format | Page | Tracés vectoriels | Texte | Image intégrée |
 | --- | --- | --- | --- | --- | --- |
 | `charte-graphique.ai` | PDF 1.6 d'Adobe Illustrator 26.0 | 387 × 388 pt | 0 | aucun | une image de 1 024 × 1 024 px (CMYK, profil U.S. Web Coated SWOP v2) |
 | `charte-graphique.pdf` | PDF 1.6 d'Adobe Illustrator 26.0 | 387 × 388 pt | 0 | aucun | une image de 1 024 × 1 024 px (CMYK) |
+| `charte-graphique.svg` | SVG 1.1 exporté par Adobe Illustrator 26.0.3 (551 Ko) | `viewBox` 387 × 388 | 0 | aucun | une seule balise `<image>` : un JPEG de 1 024 × 1 024 px (sRVB) encodé en base64 |
+
+Le fichier .svg ne comporte que deux éléments : la balise `<svg>` et cette balise `<image>`. Il n'y a aucun `path`, aucun remplissage (`fill`), aucun contour (`stroke`), aucun arrêt de dégradé, aucun script et aucun lien externe : **il n'y a donc aucune valeur de couleur exacte à y lire.** Le JPEG qu'il embarque, extrait puis comparé à `charte-graphique.jpg`, est **identique pixel pour pixel** (écart moyen de 0,000 sur 255, écart maximal de 0) : c'est le même fichier dans une enveloppe SVG.
 
 Conséquences :
 
-1. **La conversion en SVG est impossible** : il n'y a rien à convertir (aucun outil ne peut extraire des courbes qui n'existent pas). Les valeurs des couleurs sont donc **mesurées par échantillonnage** (section 3).
-2. **Les variantes du logo sont des images raster** (WebP) recadrées dans la charte, comme le prévoit le repli de la phase 4. Elles ne sont pas des SVG et ne sont pas redimensionnables sans perte : leur définition est celle de l'image d'origine (1 024 px de côté pour tout le logo).
-3. **Les deux images intégrées donnent les mêmes valeurs que le JPEG** : l'écart moyen entre le JPEG et l'image du .ai est de 0,98 sur 255 par canal, et chaque zone mesurée diffère de deux niveaux au plus. Le JPEG est donc bien le même dessin, et il sert de source (il est en sRVB, sans conversion de couleurs à deviner).
+1. **Il n'y a rien à convertir ni à lire dans le vectoriel** : aucun outil ne peut extraire des courbes qui n'existent pas, et le fichier .svg ne change donc ni les couleurs, ni les variantes du logo. Les valeurs des couleurs restent **mesurées par échantillonnage** (section 3).
+2. **Les variantes du logo sont des images raster** (WebP) recadrées dans la charte, comme le prévoit le repli de la phase 4. Elles ne sont pas des SVG et ne sont pas redimensionnables sans perte : leur définition est celle de l'image d'origine (1 024 px de côté pour tout le logo). `svgo` n'a pas été installé : il n'aurait rien à optimiser.
+3. **Les images intégrées donnent les mêmes valeurs que le JPEG** : celle du .svg est identique au JPEG ; celles du .ai et du .pdf en diffèrent de 0,98 sur 255 par canal en moyenne (conversion depuis le CMYK), et chaque zone mesurée diffère de deux niveaux au plus. Le JPEG est donc bien le même dessin, et il sert de source (il est en sRVB, sans conversion de couleurs à deviner).
 
-Pour obtenir un vrai logo vectoriel, il faudrait le fichier d'origine du dessinateur (SVG ou AI avec tracés), ou faire redessiner le logo.
+Pour obtenir un vrai logo vectoriel, il faudrait le fichier d'origine du dessinateur (SVG ou AI contenant des tracés, et non une image placée dans Illustrator), faire redessiner le logo, ou en faire une vectorisation automatique (une approximation, sans les dégradés exacts, à faire valider avant tout usage).
+
+**Décision validée (19 novembre 2026) :** le logo reste en WebP tant qu'aucun véritable fichier vectoriel n'est fourni. Si un tel fichier arrive, les variantes seront régénérées en SVG optimisé avec `svgo` (après vérification du paquet par `npm view`), puis comparées au WebP actuel.
 
 ## 3. Méthode de mesure des couleurs
 

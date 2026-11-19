@@ -2,7 +2,7 @@
 /**
  * Mesure par échantillonnage les couleurs de la charte (docs/brand/charte-graphique.jpg).
  *
- * Les fichiers .ai et .pdf de docs/brand/source/ ne contiennent aucun tracé vectoriel (une seule
+ * Les fichiers .ai, .pdf et .svg de docs/brand/source/ ne contiennent aucun tracé vectoriel (une seule
  * image raster intégrée) : cette mesure est donc la source des couleurs (voir docs/brand/charte.md).
  *
  * Pour chaque zone, on retient la couleur médiane des pixels « plats » (hors anti-crénelage) :
