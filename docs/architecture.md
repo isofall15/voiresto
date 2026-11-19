@@ -172,7 +172,7 @@ Statut de toutes les décisions ci-dessous : **proposée**, en attente de valid
 - Route Handlers (`src/app/api`) uniquement pour les webhooks, les tâches planifiées et les API publiques en lecture.
 - Le fichier `proxy.ts` (ou `middleware.ts` selon la version installée) ne sert qu'au routage de la langue et au rafraîchissement de la session. Il ne constitue jamais l'unique protection d'une route.
 - La version exacte de Next.js, de React et de Node.js (version LTS compatible avec Vercel) est arrêtée en phase 2, avec contrôle des dépendances croisées (`npm view`, dépendances homologues).
-- La fonctionnalité « Cache Components » de Next.js 16 reste désactivée tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur : leur compatibilité sera vérifiée dans la documentation de la version installée avant toute activation.
+- La fonctionnalité « Cache Components » de Next.js 16 reste désactivée tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur. Vérifié en phase 2 sur Next.js 16.4.6 : avec cette fonctionnalité activée, le build échoue dès qu'une route déclare `dynamic` ou `dynamicParams` (« Route segment config "dynamic" is not compatible with `nextConfig.cacheComponents` »). Le modèle de `create-next-app` l'active par défaut ; elle n'a donc pas été reprise.
 
 **Conséquences.**
 
@@ -290,7 +290,7 @@ limit 10;
 **Décision.** Trois couches complémentaires :
 
 1. **Périmètre (Vercel Firewall).** Règles de limitation par adresse IP sur `/api/*` et sur les routes d'authentification. Selon la documentation consultée, la limitation de débit du pare-feu est disponible sur tous les plans avec un nombre de règles et des options de comptage variables selon le plan. Cette couche arrête le gros du trafic abusif avant l'application.
-2. **Application (`src/lib/security/rate-limit`).** Limiteur à clés composables (action, adresse IP, identifiant normalisé puis condensé par HMAC) avec un stockage interchangeable. Le premier stockage est PostgreSQL : table non journalisée (`UNLOGGED`) et fonction atomique `consume_rate_limit`, sans nouveau service ni nouvelle dépendance. Si la charge l'exige, un stockage compatible Redis pourra être ajouté ; une bibliothèque telle que `@upstash/ratelimit` existe (version 2.2.1 vérifiée) mais ne sera retenue qu'avec la justification écrite exigée par CLAUDE.md.
+2. **Application (`src/lib/security/rate-limit`).** Limiteur à clés composables (action, adresse IP, identifiant normalisé puis condensé par HMAC) avec un stockage interchangeable. Le stockage retenu est Upstash Redis (`@upstash/ratelimit` et `@upstash/redis`, installés en phase 2 à la demande du propriétaire ; justification dans [dependencies.md](dependencies.md)). Il implique un service externe, les secrets `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`, et un aller-retour réseau par vérification. Le limiteur reste derrière une interface interchangeable : un stockage PostgreSQL (table non journalisée `UNLOGGED` et fonction atomique `consume_rate_limit`) reste possible en repli ou pour se passer du service externe ; la table `rate_limit_counters` de [database.md](database.md) n'est alors créée seulement si ce repli est retenu.
 3. **Authentification (Supabase Auth).** Les limites natives (envois d'e-mails, vérifications de code, connexions) complètent les nôtres et ne les remplacent pas.
 
 Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
@@ -348,7 +348,7 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 | Risque | Effet | Parade |
 | --- | --- | --- |
 | SaaSPay : documentation introuvable | Phase 9 bloquée | Interface générique ; question ouverte 11 |
-| Cache Components et `force-dynamic` | Incompatibilité possible | Fonctionnalité désactivée ; vérification en phase 2 |
+| Cache Components et `force-dynamic` | Incompatibilité confirmée en phase 2 (le build échoue) | Fonctionnalité désactivée |
 | Serwist et Turbopack | PWA instable | Essai technique en phase 11 |
 | Service d'e-mail intégré de Supabase très limité | Codes de vérification non reçus | SMTP dédié avant tout test public |
 | Tâches planifiées à une exécution par jour (plan gratuit) | Notifications tardives | Visibilité contrôlée à la requête ; plan adapté |

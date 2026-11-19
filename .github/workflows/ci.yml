@@ -1,0 +1,96 @@
+name: CI
+
+# Intégration continue de Nearesto : le workflow échoue à la moindre erreur.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Droits minimaux : le workflow ne fait que lire le dépôt.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, types, tests et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Les actions sont figées sur l'empreinte d'un commit précis (chaîne d'approvisionnement).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Installation reproductible, strictement conforme à package-lock.json.
+      - name: Installation
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Vérification des types
+        run: npm run typecheck
+
+      - name: Tests unitaires, de composants et de sécurité
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Vérification de la sortie du build
+        run: npm run test:build-output
+
+  # --- Étapes préparées, à activer quand Supabase local sera configuré ---
+  # Pour activer une tâche : remplacer « if: ${{ false }} » par « if: ${{ true }} » (ou supprimer la ligne).
+
+  database-tests:
+    name: Tests de base de données (pgTAP)
+    if: ${{ false }} # À activer quand Supabase local sera configuré.
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Démarre la base locale à partir des migrations, puis exécute les tests pgTAP.
+      - name: Démarrage de Supabase local
+        run: npx supabase start
+      - name: Tests pgTAP
+        run: npm run test:db
+
+  e2e-tests:
+    name: Tests de parcours (Playwright)
+    if: ${{ false }} # À activer quand Supabase local sera configuré.
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Installation du navigateur de test
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Tests de parcours
+        run: npm run test:e2e

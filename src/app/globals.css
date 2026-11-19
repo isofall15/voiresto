@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+/*
+ * Les jetons du design system (couleurs, tailles de texte, rayons) seront définis ici
+ * à partir de docs/brand/charte.md. Aucune valeur arbitraire dans les composants.
+ * Pas de thème sombre dans cette version.
+ */

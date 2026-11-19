@@ -20,11 +20,11 @@ Cette matrice relie chaque exigence du cahier des charges (partie 16, « Exigen
 | NR-F07 | Fonctionnalités | Abonnements | Les restaurants expirés deviennent invisibles. | 9 | pgTAP (éligibilité), test de la tâche d'expiration, Playwright | [architecture.md](architecture.md) ADR-003 et ADR-005 | | |
 | NR-F08 | Fonctionnalités | Recherche | Les restaurants proches apparaissent en priorité. | 8 | pgTAP (ordre par distance), Vitest, Playwright | [architecture.md](architecture.md) ADR-003 | | |
 | NR-F09 | Fonctionnalités | Contact | Le bouton WhatsApp fonctionne. | 8 | Testing Library (lien et libellé), Playwright | CLAUDE.md §7 | | |
-| NR-F10 | Fonctionnalités | Pages publiques | Les pages publiques sont accessibles sans authentification. | 8 et 11 | Playwright | [rendering-strategy.md](rendering-strategy.md) §2.1 | | |
+| NR-F10 | Fonctionnalités | Pages publiques | Les pages publiques sont accessibles sans authentification. | 8 et 11 | Playwright | [rendering-strategy.md](rendering-strategy.md) §2.1 | `tests/e2e/home.spec.ts` (partiel : page d’accueil ; les autres pages publiques viendront avec leurs fonctionnalités) | 19/11/2026 |
 | NR-S01 | Sécurité | Isolation des données | Un restaurateur ne peut pas consulter les données privées d'un autre. | 3 | pgTAP, `tests/security` | [security.md](security.md) M1 | | |
 | NR-S02 | Sécurité | Administration | Les utilisateurs non autorisés ne peuvent pas accéder à l'administration. | 10 | pgTAP, Playwright, `tests/security` | [security.md](security.md) M2 ; [roles-permissions.md](roles-permissions.md) | | |
 | NR-S03 | Sécurité | Validation serveur | Les API valident toutes les données côté serveur. | 3, puis chaque phase | Vitest (schémas stricts), `tests/security` | [security.md](security.md) §3 | | |
-| NR-S04 | Sécurité | Secrets | Les clés secrètes ne sont pas exposées. | 2 | Contrôle de l'intégration continue, test du bundle, Vitest (schéma des variables) | [security.md](security.md) §7 | | |
+| NR-S04 | Sécurité | Secrets | Les clés secrètes ne sont pas exposées. | 2 | Contrôle de l'intégration continue, test du bundle, Vitest (schéma des variables) | [security.md](security.md) §7 | `tests/security/repository-hygiene.test.ts` (partiel : `.env*` ignorés et non suivis, aucune valeur dans `.env.example` ; test du bundle à venir) | 19/11/2026 |
 | NR-S05 | Sécurité | Paiements | Les paiements sont vérifiés côté serveur. | 9 | Vitest, `tests/security` (webhooks forgés, rejoués, montants falsifiés), pgTAP | [security.md](security.md) M3 ; [architecture.md](architecture.md) ADR-004 | | |
 | NR-S06 | Sécurité | RLS | Les politiques RLS sont testées. | 3 | pgTAP (accès autorisés et interdits par rôle), contrôle de l'intégration continue | [database.md](database.md) §8 ; [roles-permissions.md](roles-permissions.md) §7 | | |
 | NR-P01 | Performance | Recherche | Dix restaurants maximum sont chargés lors de la première recherche. | 8 | pgTAP, Vitest, Playwright | [architecture.md](architecture.md) ADR-003 | | |
@@ -32,10 +32,24 @@ Cette matrice relie chaque exigence du cahier des charges (partie 16, « Exigen
 | NR-P03 | Performance | Images | Les images sont compressées. | 6 | Vitest, `tests/security` (téléversement), Playwright | [security.md](security.md) M5 ; [scalability.md](scalability.md) §6 | | |
 | NR-P04 | Performance | Pages publiques | Les pages publiques restent rapides sur mobile. | 12 | `tests/performance` (budgets), Playwright (réseau lent émulé) | [scalability.md](scalability.md) §9 | | |
 | NR-P05 | Performance | Hors connexion | L'interface essentielle reste accessible hors connexion après une première visite. | 11 | Playwright (hors connexion) | [architecture.md](architecture.md) ADR-010 | | |
-| NR-D01 | Déploiement | Compilation | Le projet compile sans erreur. | 2 | Intégration continue : lint, vérification des types, tests, build | CLAUDE.md §8 | | |
+| NR-D01 | Déploiement | Compilation | Le projet compile sans erreur. | 2 | Intégration continue : lint, vérification des types, tests, build | CLAUDE.md §8 | `.github/workflows/ci.yml` (lint, vérification des types, tests, build), `npm run check` | 19/11/2026 |
 | NR-D02 | Déploiement | Vercel | Le déploiement Vercel fonctionne. | 2 et 13 | Vérification du déploiement de prévisualisation et de production | [architecture.md](architecture.md) §4 | | |
-| NR-D03 | Déploiement | Variables d'environnement | Les variables d'environnement sont correctement configurées. | 2 | Vitest (schéma des variables), script de vérification de l'environnement | [security.md](security.md) §7 | | |
+| NR-D03 | Déploiement | Variables d'environnement | Les variables d'environnement sont correctement configurées. | 2 | Vitest (schéma des variables), script de vérification de l'environnement | [security.md](security.md) §7 | `tests/security/repository-hygiene.test.ts` (partiel : `.env.example` ne contient que des noms ; validation Zod des variables à venir) | 19/11/2026 |
 | NR-D04 | Déploiement | Migrations | Les migrations de base de données sont reproductibles. | 3 | Intégration continue : reconstruction de la base locale depuis les migrations puis tests pgTAP | [database.md](database.md) §1 | | |
 | NR-D05 | Déploiement | Dépôt | Le dépôt GitHub est synchronisé. | 2 et 13 | Vérification de l'état du dépôt distant avant chaque livraison | [architecture.md](architecture.md) §4 | | |
 
-D'autres lignes seront ajoutées au fil des prompts : une par fonctionnalité livrée (par exemple la récupération du mot de passe, le rendu de droite à gauche, la conformité des jetons du design system).
+## Exigences transversales (CLAUDE.md et prompts)
+
+Ces lignes ne figurent pas à la partie 16 du cahier ; elles protègent des règles permanentes de CLAUDE.md.
+
+| ID | Catégorie | Fonctionnalité | Exigence | Phase du cahier | Niveau de test visé | Référence | Fichiers de test | Date |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NR-T01 | Dépendances | Paquets | `react-scripts` est absent de `package.json` et du fichier de verrouillage ; ni `--force` ni `--legacy-peer-deps` n’apparaissent. | 2 | Vitest | CLAUDE.md §2 ; [dependencies.md](dependencies.md) | `tests/security/repository-hygiene.test.ts` | 19/11/2026 |
+| NR-T02 | Sécurité | Ressources de marque | L’image de la charte et les sources du logo sont présentes dans `docs/brand/` et ne sont jamais servies (ni dans `public/`, ni dans la sortie du build). | 2 | Vitest | CLAUDE.md §7 | `tests/security/brand-assets.test.ts`, `tests/security/build-output.test.ts` | 19/11/2026 |
+| NR-T03 | Sécurité | En-têtes HTTP | Les en-têtes de sécurité de base sont envoyés et `X-Powered-By` est absent. | 2 | Playwright | [security.md](security.md) §12 | `tests/e2e/home.spec.ts` | 19/11/2026 |
+| NR-T04 | Interface | Typographie française | Les messages français respectent les espaces insécables et ne contiennent jamais la signature anglaise interdite. | 2 | Vitest | CLAUDE.md §7 | `src/messages/messages.test.ts` | 19/11/2026 |
+| NR-T05 | Interface | Accessibilité | La page d’accueil ne présente aucune violation détectable automatiquement. | 2 | Playwright (axe) | CLAUDE.md §7 | `tests/e2e/home.spec.ts` | 19/11/2026 |
+| NR-T06 | Internationalisation | Langues | Les cinq langues sont déclarées, l’arabe s’écrit de droite à gauche, une langue inconnue renvoie 404. | 2 | Vitest, Playwright | [architecture.md](architecture.md) ADR-011 | `src/i18n/config.test.ts`, `tests/e2e/home.spec.ts` | 19/11/2026 |
+| NR-T07 | Interface | Page d’accueil provisoire | La page répond, redirige vers la langue par défaut et affiche le titre. | 2 | Testing Library, Playwright | [rendering-strategy.md](rendering-strategy.md) §2.1 | `src/features/home/__tests__/HomeIntro.test.tsx`, `tests/e2e/home.spec.ts` | 19/11/2026 |
+
+D’autres lignes seront ajoutées au fil des prompts : une par fonctionnalité livrée.

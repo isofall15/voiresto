@@ -1,0 +1,6 @@
+# Fichiers jamais envoyés à Vercel lors d'un déploiement par la ligne de commande.
+# La charte et les sources du logo ne doivent jamais être servies (voir tests/security).
+docs/
+prompts/
+tests/
+.github/

@@ -1,0 +1,47 @@
+# Dépendances
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets : seul .env.example est versionné
+.env
+.env.*
+!.env.example
+
+# Clés, certificats privés et identifiants
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*service-account*.json
+*credentials*.json
+
+# Supabase (fichiers temporaires du CLI)
+supabase/.temp/
+supabase/.branches/
+
+# Rapports de tests
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# Vercel
+.vercel
+
+# Journaux et fichiers de système
+npm-debug.log*
+.DS_Store
+Thumbs.db

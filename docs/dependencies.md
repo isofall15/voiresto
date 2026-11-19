@@ -1,0 +1,181 @@
+# Dépendances
+
+- **Statut :** vérifications de la phase 2 (initialisation technique).
+- **Date :** 19 novembre 2026.
+- **Règle appliquée :** CLAUDE.md, section 2. Toute nouvelle dépendance exige une justification écrite, la vérification de son existence réelle (`npm view`), le contrôle de sa maintenance et de son poids.
+- **Documents liés :** [architecture.md](architecture.md), [security.md](security.md) (section 14), [scalability.md](scalability.md).
+
+## 1. Règles et garde-fous mis en place
+
+| Mesure | Effet |
+| --- | --- |
+| `react-scripts` n'est pas installé | Réservé à Create React App ; un test vérifie son absence de `package.json` et du fichier de verrouillage |
+| Aucun `--force` ni `--legacy-peer-deps` | Aucun conflit de versions n'a nécessité de contournement ; un test vérifie leur absence dans `package.json`, `.npmrc` et les workflows |
+| `save-exact=true` (`.npmrc`) | Versions exactes dans `package.json` : aucune montée de version silencieuse |
+| `min-release-age=7` (`.npmrc`) | npm n'installe que des versions publiées depuis au moins sept jours, ce qui limite le risque d'une version piégée récemment publiée |
+| `engine-strict=true` (`.npmrc`) et `engines.node = 26.x` | Refus d'installer avec une version de Node incompatible |
+| `package-lock.json` versionné, `npm ci` dans l'intégration continue | Installation reproductible |
+| Actions GitHub figées par empreinte de commit | Chaîne d'approvisionnement de l'intégration continue |
+
+## 2. Environnement d'exécution
+
+| Élément | Choix | Vérification |
+| --- | --- | --- |
+| Node.js | **26.x** (LTS « Lithium »), `.nvmrc` : `26` | L'index officiel de nodejs.org (consulté le 19/11/2026) marque la version 26.13.1 comme LTS. La documentation de Vercel liste 26.x (par défaut), 24.x et 22.x ; le champ `engines` de `package.json` fixe la version majeure. Poste de développement : 26.13.0 |
+| npm | 12.2.2 (poste de développement) | Prend en charge `min-release-age` |
+| Compatibilité de Next.js | Next 16.4.6 exige Node 20.9 ou plus | Respectée |
+
+## 3. Dépendances de production
+
+Ces paquets sont installés et verrouillés. La colonne « Navigateur » indique si le code du paquet peut être envoyé aux visiteurs (poids sur réseau lent).
+
+| Paquet | Version | Rôle et justification | Navigateur |
+| --- | --- | --- | --- |
+| `next` | 16.4.6 | Framework (App Router, rendu hybride, routage, référencement). Imposé par le cahier des charges (partie 9.1). | Oui |
+| `react` | 19.3.1 | Bibliothèque d'interface imposée avec Next.js. La version 19.3.1 respecte le pair `react ^19` de Next. | Oui |
+| `react-dom` | 19.3.1 | Rendu de React dans le navigateur et sur le serveur ; même version que `react`. | Oui |
+| `@supabase/supabase-js` | 2.119.0 | Client de l'API Supabase (base, authentification, stockage). Imposé (partie 9.3). Utilisé côté serveur en priorité. | Possible |
+| `@supabase/ssr` | 0.12.7 | Sessions Supabase par cookies dans les Server Components, les actions et le proxy. Version inférieure à 1.0 : l'API peut évoluer, à surveiller. Respecte le pair `@supabase/supabase-js ^2.114.0`. | Possible |
+| `zod` | 4.6.7 | Validation centralisée, côté serveur, de toute donnée non fiable (CLAUDE.md, section 5). Version majeure 4. | Possible |
+| `server-only` | 0.0.1 | Marqueur qui fait échouer le build si un module serveur (clé `service_role`) est importé côté navigateur (CLAUDE.md, section 5). Aucun code, sans dépendance. | Non |
+| `@upstash/ratelimit` | 2.2.0 | Limitation de débit (ADR-007), demandée en P02. Écart avec [architecture.md](architecture.md) : l'ADR-007 prévoyait d'abord un stockage PostgreSQL. Exige un compte Upstash (service externe) : voir la section 6. | Non |
+| `@upstash/redis` | 1.41.0 | Client Redis par HTTP, pair obligatoire d'`@upstash/ratelimit` (`^1.38.2`). | Non |
+
+### Vérifications effectuées (production)
+
+Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-dessous. La taille est celle du paquet décompressé selon npm, **pas** son poids dans le navigateur : celui-ci sera mesuré à l'usage, contre les budgets de [scalability.md](scalability.md), section 9.
+
+| Paquet | Licence | Version publiée le | Dernière activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `next` | MIT | 09/11/2026 | 19/11/2026 | 97 670 224 | 183,4 Mo | 6 |
+| `react` | MIT | 14/10/2026 | 19/11/2026 | 268 618 905 | 174 Ko | 0 |
+| `react-dom` | MIT | 14/10/2026 | 19/11/2026 | 253 577 017 | 7,7 Mo | 1 |
+| `@supabase/supabase-js` | MIT | 04/11/2026 | 19/11/2026 | 70 028 753 | 646 Ko | 5 |
+| `@supabase/ssr` | MIT | 08/09/2026 | 19/11/2026 | 15 053 259 | 325 Ko | 1 |
+| `zod` | MIT | 12/10/2026 | 18/11/2026 | 468 944 550 | 5,9 Mo | 0 |
+| `server-only` | MIT | 03/09/2022 | dépôt non déclaré | 35 622 801 | 1 Ko | 0 |
+| `@upstash/ratelimit` | MIT | 23/09/2026 | 19/11/2026 | 3 814 673 | 435 Ko | 1 |
+| `@upstash/redis` | MIT | 02/11/2026 | 19/11/2026 | 8 776 697 | 2,1 Mo | 1 |
+
+## 4. Dépendances de développement
+
+| Paquet | Version | Rôle et justification |
+| --- | --- | --- |
+| `typescript` | 6.0.3 | Typage strict. Version 6.0.3 et non 7.0.2 : `typescript-eslint` (dépendance d'`eslint-config-next`) déclare `typescript >=4.8.4 <6.1.0`. |
+| `@types/node` | 26.6.6 | Types de Node.js 26, alignés sur la version LTS utilisée. |
+| `@types/react` | 19.3.0 | Types de React 19. |
+| `@types/react-dom` | 19.3.0 | Types de React DOM 19. |
+| `eslint` | 9.39.5 | Analyse statique. Version 9.39.5 et non 10.x : `eslint-plugin-jsx-a11y` déclare `eslint` jusqu'à la version 9, et le modèle de Next.js utilise aussi `eslint ^9`. npm signale cette version comme « plus prise en charge » : voir la section 7. |
+| `eslint-config-next` | 16.4.6 | Règles officielles de Next.js, version identique à celle de `next`. |
+| `eslint-plugin-jsx-a11y` | 6.10.2 | Règles d'accessibilité (demandé en P02) : indispensable pour une interface utilisable par des personnes qui ne savent pas lire. |
+| `tailwindcss` | 4.3.5 | Styles (imposé par le cahier des charges, partie 9.2). |
+| `@tailwindcss/postcss` | 4.3.5 | Module PostCSS officiel de Tailwind (`postcss.config.mjs` demandé en P02), préféré au plug-in Turbopack du modèle : indépendant du bundleur, donc compatible avec un éventuel Serwist sous webpack. |
+| `vitest` | 5.1.0 | Tests unitaires et de composants (CLAUDE.md, section 6). |
+| `jsdom` | 31.0.0 | Environnement DOM des tests de composants. |
+| `@testing-library/react` | 16.3.3 | Tests de composants React. |
+| `@testing-library/dom` | 10.4.2 | Pair obligatoire d'`@testing-library/react` (`^10.0.0`), non listé dans le prompt P02 et ajouté pour cette raison. |
+| `@testing-library/user-event` | 14.6.10 | Simulation réaliste des interactions de l'utilisateur dans les tests de composants. |
+| `@playwright/test` | 1.65.0 | Tests de parcours. Le paquet « playwright » du prompt est la bibliothèque seule ; `@playwright/test` est le lanceur de tests qui l'embarque. |
+| `@axe-core/playwright` | 4.14.0 | Vérification automatique de l'accessibilité dans les parcours. Licence MPL-2.0 : usage de développement uniquement, non distribué dans le bundle. |
+| `prettier` | 3.10.1 | Mise en forme du code (`.prettierrc`). |
+
+### Vérifications effectuées (développement)
+
+| Paquet | Licence | Version publiée le | Dernière activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `typescript` | Apache-2.0 | 16/04/2026 | 19/11/2026 | 438 836 710 | 23,2 Mo | 0 |
+| `@types/node` | MIT | 28/10/2026 | 17/11/2026 | 663 618 238 | 2,5 Mo | 1 |
+| `@types/react` | MIT | 09/09/2026 | 17/11/2026 | 246 625 635 | 399 Ko | 1 |
+| `@types/react-dom` | MIT | 09/09/2026 | 17/11/2026 | 209 441 588 | 32 Ko | 0 |
+| `eslint` | MIT | 10/07/2026 | 19/11/2026 | 212 606 638 | 2,9 Mo | 34 |
+| `eslint-config-next` | MIT | 09/11/2026 | 19/11/2026 | 51 209 489 | 22 Ko | 9 |
+| `eslint-plugin-jsx-a11y` | MIT | 26/10/2024 | 06/01/2026 | 69 804 340 | 735 Ko | 15 |
+| `tailwindcss` | MIT | 06/11/2026 | 18/11/2026 | 187 514 210 | 769 Ko | 0 |
+| `@tailwindcss/postcss` | MIT | 06/11/2026 | 18/11/2026 | 61 781 294 | 99 Ko | 5 |
+| `vitest` | MIT | 02/11/2026 | 19/11/2026 | 190 042 046 | 2,7 Mo | 13 |
+| `jsdom` | MIT | 05/11/2026 | 13/11/2026 | 165 941 244 | 6,6 Mo | 18 |
+| `@testing-library/react` | MIT | 27/08/2026 | 27/08/2026 | 101 002 504 | 332 Ko | 1 |
+| `@testing-library/dom` | MIT | 13/09/2026 | 15/09/2026 | 122 184 249 | 2,4 Mo | 8 |
+| `@testing-library/user-event` | MIT | 12/11/2026 | 18/11/2026 | 90 385 093 | 429 Ko | 0 |
+| `@playwright/test` | Apache-2.0 | 05/11/2026 | 19/11/2026 | 136 388 054 | 28 Ko | 1 |
+| `@axe-core/playwright` | MPL-2.0 | 15/10/2026 | 18/11/2026 | 25 880 193 | 47 Ko | 1 |
+| `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
+
+Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs.
+
+## 5. Dépendances prévues, non installées
+
+Existence et pairs vérifiés ; l'installation a lieu au prompt indiqué, avec une nouvelle vérification.
+
+| Paquet | Version vérifiée | Installation | Note |
+| --- | --- | --- | --- |
+| `next-intl` | 4.15.1 | Prompt 03 | Internationalisation par segment de route. Pairs compatibles : `next ^16`, `react ^19`. Critère de choix à confirmer : rendu statique possible (voir [rendering-strategy.md](rendering-strategy.md), section 4). |
+| `serwist` | 9.5.15 | Prompt 25 | Service worker (PWA). Version 9.5.15 identique à celle de `@serwist/next`. |
+| `@serwist/next` | 9.5.15 | Prompt 25 | Intégration de Serwist à Next.js (pairs `next >=14`, `react >=18`, `typescript >=5`, `@serwist/cli ^9.5.15`). Compatibilité avec Turbopack à vérifier : `@serwist/turbopack` existe aussi (ADR-010). |
+
+Outil externe : le CLI Supabase (paquet npm `supabase`, version 3.2.0, licence MIT, vérifié) est nécessaire au script `test:db` et sera ajouté lors de la configuration de Supabase local, avec sa propre justification. Tant qu'il n'est pas installé, `npm run test:db` échoue : c'est attendu, et l'étape correspondante de l'intégration continue est désactivée.
+
+| Paquet prévu | Licence | Publiée le | Activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `next-intl` | MIT | 12/11/2026 | 18/11/2026 | 10 186 864 | 404 Ko | 10 |
+| `serwist` | MIT | 17/11/2026 | 17/11/2026 | 1 105 950 | 1,0 Mo | 2 |
+| `@serwist/next` | MIT | 17/11/2026 | 17/11/2026 | 657 171 | 143 Ko | 10 |
+
+## 6. Décisions de compatibilité et écarts avec le prompt P02
+
+1. **TypeScript 6.0.3, pas 7.0.2** (dernière version publiée) : `typescript-eslint` déclare `typescript >=4.8.4 <6.1.0`. Passer à la version 7 supposerait de contourner ce pair, ce qui est interdit sans conflit précisément identifié et vérifié. À réévaluer quand `typescript-eslint` acceptera la version 7.
+2. **ESLint 9.39.5, pas 10.15.0** : `eslint-plugin-jsx-a11y` (demandé) déclare `eslint` jusqu'à la version 9. Même contrainte, même décision.
+3. **Tailwind par PostCSS** : le modèle de `create-next-app` utilise `@tailwindcss/turbopack`. Le prompt demande `postcss.config.mjs` ; le module PostCSS fonctionne quel que soit le bundleur.
+4. **`cacheComponents` désactivé** : le modèle de `create-next-app` active `cacheComponents` et `partialPrefetching`. Je ne les ai pas repris : [architecture.md](architecture.md) (ADR-001) les garde désactivés tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur. Vérifié par un essai le 19/11/2026 sur Next.js 16.4.6 : avec `cacheComponents: true`, le build échoue (« Route segment config "dynamic" is not compatible with `nextConfig.cacheComponents` »), y compris pour `dynamicParams`. Les deux options ne peuvent donc pas coexister avec la règle de CLAUDE.md, section 4.
+5. **`@testing-library/dom` ajouté** : pair obligatoire d'`@testing-library/react`.
+6. **`@playwright/test`** à la place de `playwright` seul (voir la section 4).
+7. **Serwist et `next-intl` non installés** : le prompt les rattache aux prompts 25 et 03.
+8. **Upstash (`@upstash/ratelimit`, `@upstash/redis`)** : installés comme demandé. [architecture.md](architecture.md) (ADR-007) prévoyait un limiteur à stockage PostgreSQL et n'envisageait Upstash que si la charge l'exigeait. L'ADR sera mis à jour dans le sens de votre choix. Conséquences à connaître : un service externe à créer (compte, base Redis, deux variables secrètes `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`), et un aller-retour réseau par vérification de limite. Les clés de limitation ne contiendront aucune donnée personnelle en clair.
+9. **Versions écartées par le délai de sept jours** (`min-release-age`) : `@supabase/supabase-js` 2.119.1 et 2.119.2 (installé : 2.119.0), `@upstash/ratelimit` 2.2.1 (installé : 2.2.0), `@playwright/test` 1.65.1 (installé : 1.65.0), `vitest` 5.1.1 (installé : 5.1.0), `jsdom` 31.0.1 (installé : 31.0.0), `@testing-library/user-event` 14.6.13 (installé : 14.6.10).
+
+### Pairs vérifiés
+
+| Paquet | Pair déclaré | Version installée |
+| --- | --- | --- |
+| `next` 16.4.6 | `react ^19.0.0`, Node 20.9 ou plus | React 19.3.1, Node 26 |
+| `typescript-eslint` | `typescript >=4.8.4 <6.1.0`, `eslint ^8.57 \|\| ^9 \|\| ^10` | TypeScript 6.0.3, ESLint 9.39.5 |
+| `eslint-plugin-jsx-a11y` 6.10.2 | `eslint` jusqu'à `^9` | ESLint 9.39.5 |
+| `vitest` 5.1.0 | Node `^22.12 \|\| ^24 \|\| >=26`, `vite ^6.4 \|\| ^7 \|\| ^8` | Node 26, Vite 8.3.8 |
+| `jsdom` 31.0.0 | Node `^22.22.2 \|\| ^24.15 \|\| >=26` | Node 26 |
+| `@testing-library/react` 16.3.3 | `react ^18 \|\| ^19`, `@testing-library/dom ^10` | React 19.3.1, dom 10.4.2 |
+| `@axe-core/playwright` 4.14.0 | `playwright-core >=1`, Node 22.12 ou plus | playwright-core 1.65.0 |
+| `@supabase/ssr` 0.12.7 | `@supabase/supabase-js ^2.114.0` | 2.119.0 |
+| `@upstash/ratelimit` 2.2.0 | `@upstash/redis ^1.38.2` | 1.41.0 |
+
+## 7. Risques et points de vigilance
+
+| Sujet | Constat | Suite |
+| --- | --- | --- |
+| Vulnérabilités | `npm audit` : **0 en production**, 7 modérées en développement. Elles viennent de `typescript-eslint` 8.72.2 (via `eslint-config-next`), qui embarque `minimatch` 10.2.x (risque de déni de service par amplification de motifs de fichiers). Aucun risque pour le site livré : outil d'analyse, entrées de confiance | `typescript-eslint` 8.73.0 (publié le 19/11/2026) passe à `minimatch ^11.0.1`. Il a moins de sept jours : à installer dès qu'il atteindra ce délai (`npm audit fix`), puis relancer les tests |
+| ESLint 9 « déprécié » | npm indique que la version 9.39.5 n'est plus prise en charge | Outil de développement seulement. Migration vers ESLint 10 dès que `eslint-plugin-jsx-a11y` le permettra |
+| `eslint-plugin-jsx-a11y` peu publié | Dernière version publiée le 26/10/2024 ; le dépôt reste actif (06/01/2026) | À surveiller ; l'accessibilité est aussi contrôlée par `@axe-core/playwright` |
+| `@supabase/ssr` en version 0.x | L'API peut changer entre versions mineures | Versions exactes + tests de parcours d'authentification |
+| `@axe-core/playwright` en MPL-2.0 | Licence à copyleft faible, au niveau des fichiers | Sans effet : paquet de développement, non distribué |
+| `server-only` | Dernière publication en 2022, aucun dépôt déclaré par npm | Marqueur sans code (1 Ko), publié pour l'écosystème React/Next.js ; Next.js le prend aussi en charge nativement |
+| Poids dans le navigateur | Non mesuré à ce stade (une seule page provisoire) | Mesure à chaque ajout de dépendance côté client, contre les budgets de [scalability.md](scalability.md) |
+| Service externe Upstash | Compte et base à créer par vous ; l'application ne dépend de lui qu'à partir de la limitation de débit | Voir la section 6, point 8 |
+
+## 8. Procédure pour toute nouvelle dépendance
+
+1. Écrire la justification (besoin, alternatives, pourquoi pas du code maison).
+2. `npm view <paquet> version time.modified license dist.unpackedSize peerDependencies engines` : existence réelle, date de dernière publication, licence, taille, pairs.
+3. Contrôler la maintenance (dépôt actif, paquet non déprécié, nombre de mainteneurs) et la popularité (téléchargements hebdomadaires), pour écarter une usurpation de nom.
+4. Vérifier la compatibilité avec Next.js, React, TypeScript, ESLint et Node.
+5. Installer **sans** `--force` ni `--legacy-peer-deps` ; en cas de conflit, identifier précisément le pair en cause et le documenter ici avant toute dérogation.
+6. Mesurer le poids ajouté au bundle si le paquet est chargé dans le navigateur.
+7. Ajouter une ligne dans ce document, relancer `npm audit` et toute la suite de tests.
+
+## 9. Commandes de vérification reproductibles
+
+```bash
+npm ci               # installation reproductible depuis package-lock.json
+npm ls --depth=0     # versions installées
+npm audit            # vulnérabilités connues
+npm outdated         # versions plus récentes disponibles
+npm view <paquet>    # existence, version, licence, pairs, taille
+```
