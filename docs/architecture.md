@@ -1,0 +1,406 @@
+# Architecture de Nearesto
+
+- **Statut :** proposition de la phase 1 (analyse et conception), à valider avant la phase 2.
+- **Date :** 19 novembre 2026.
+- **Documents liés :** [roles-permissions.md](roles-permissions.md), [database.md](database.md), [security.md](security.md), [geography-strategy.md](geography-strategy.md), [pricing-currency-policy.md](pricing-currency-policy.md), [rendering-strategy.md](rendering-strategy.md), [scalability.md](scalability.md), [non-regression-matrix.md](non-regression-matrix.md).
+
+Ce document décrit la vue d'ensemble de la plateforme et consigne les décisions d'architecture sous forme d'ADR (contexte, décision, conséquences). Il ne contient aucun code applicatif. Les extraits SQL éventuels sont illustratifs et ne sont pas exécutés.
+
+## 1. Principes directeurs
+
+Ces principes découlent du cahier des charges et de CLAUDE.md. Toute décision ci-dessous doit pouvoir être rattachée à l'un d'eux.
+
+1. **Sécurité par défaut.** Un accès est refusé tant qu'une règle ne l'autorise pas explicitement (RLS sans politique = refus). Le navigateur n'est jamais une source de vérité.
+2. **Légèreté.** Le poids des pages, le nombre de requêtes et le nombre de dépendances sont des contraintes de conception, car les réseaux visés sont lents ou instables.
+3. **Mobile d'abord et accessibilité.** L'interface doit rester utilisable par une personne qui ne sait ni lire ni écrire.
+4. **Multi-pays dès l'origine.** Pays, subdivisions, devises, indicatifs, fuseaux horaires et moyens de paiement sont des données, jamais du code.
+5. **Modularité.** Chaque fonctionnalité est autonome ; les prestataires externes (paiement, e-mail) sont remplaçables.
+6. **Simplicité d'abord.** On commence par une architecture propre, capable d'évoluer, sans infrastructure complexe prématurée (voir [scalability.md](scalability.md)).
+7. **Rien n'est supposé sur un prestataire externe.** Aucune API n'est décrite tant que sa documentation officielle n'a pas été vérifiée.
+
+## 2. Vue d'ensemble
+
+### 2.1. Composants et frontières de confiance
+
+```mermaid
+flowchart LR
+  V["Visiteur"] --> CDN
+  R["Restaurateur"] --> CDN
+  A["Administrateur"] --> CDN
+  subgraph Vercel["Vercel"]
+    CDN["Réseau de diffusion et cache"]
+    NX["Next.js<br/>Server Components, Server Actions,<br/>Route Handlers, proxy"]
+    CR["Vercel Cron"]
+  end
+  subgraph Supabase["Supabase"]
+    AU["Auth"]
+    PG["PostgreSQL et PostGIS<br/>RLS, fonctions SQL"]
+    ST["Storage"]
+  end
+  PSP["Prestataire de paiement"]
+  SMTP["Service d'envoi d'e-mails"]
+  CDN --> NX
+  NX --> AU
+  NX --> PG
+  NX --> ST
+  CR -->|"GET avec secret"| NX
+  PSP -->|"webhook signé"| NX
+  AU --> SMTP
+```
+
+Lecture du schéma :
+
+- Le navigateur ne parle jamais directement à la base pour les opérations sensibles : tout passe par Next.js, qui authentifie, valide, autorise, puis interroge Supabase.
+- La clé `service_role` n'existe que côté serveur Next.js, dans `src/lib/supabase/admin.ts`, et n'est utilisée que par les webhooks, les tâches planifiées et les opérations d'administration (CLAUDE.md, section 5).
+- Les pages publiques sont servies par le cache du réseau de diffusion autant que possible (voir [rendering-strategy.md](rendering-strategy.md)).
+
+### 2.2. Organisation du code
+
+```mermaid
+flowchart TB
+  APP["src/app<br/>pages, layouts, route handlers<br/>assemblage uniquement"]
+  FEAT["src/features/nom-de-la-fonctionnalité<br/>components, actions, queries,<br/>schemas, services, types, tests"]
+  UI["src/components<br/>ui, brand, layout"]
+  LIB["src/lib<br/>supabase, security, validation,<br/>env, payments, utils"]
+  I18N["src/i18n et src/messages"]
+  APP --> FEAT
+  APP --> UI
+  FEAT --> UI
+  FEAT --> LIB
+  UI --> I18N
+  FEAT --> I18N
+```
+
+Règles de dépendance (obligatoires, CLAUDE.md, section 3) :
+
+- `src/app` n'assemble que des fonctionnalités : aucune logique métier.
+- Une fonctionnalité ne dépend que de `components`, `lib` et `i18n`. Aucune dépendance circulaire entre fonctionnalités ; si deux fonctionnalités doivent partager du code, celui-ci est remonté dans `lib` ou dans `components`.
+- `lib` et `components` ne dépendent jamais de `features` ni de `app`.
+- Le respect de ces règles sera contrôlé automatiquement dans l'intégration continue (outil à choisir en phase 2, après vérification de son existence, de sa maintenance et de son poids).
+
+Chaîne de traitement d'une action serveur (détaillée dans [security.md](security.md)) : limitation de débit → authentification → validation Zod → autorisation → exécution → audit → réponse sans détail d'erreur.
+
+## 3. Flux principaux
+
+### 3.1. Recherche de proximité
+
+```mermaid
+sequenceDiagram
+  actor V as Visiteur
+  participant B as Navigateur
+  participant C as Cache du réseau
+  participant N as Next.js
+  participant DB as PostgreSQL et PostGIS
+  V->>B: Autorise la géolocalisation
+  B->>C: GET /api/restaurants/nearby avec coordonnées arrondies
+  alt Réponse en cache
+    C-->>B: Dix résultats
+  else Absence de cache
+    C->>N: Transmet la requête
+    N->>N: Valide les paramètres avec Zod
+    N->>DB: Appelle search_nearby_restaurants
+    DB-->>N: Dix lignes, champs publics uniquement
+    N-->>C: Réponse avec Cache-Control
+    C-->>B: Dix résultats
+  end
+```
+
+### 3.2. Paiement d'un abonnement
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor R as Restaurateur
+  participant N as Next.js
+  participant DB as PostgreSQL
+  participant P as Prestataire
+  R->>N: Demande de paiement avec restaurant_id et moyen
+  N->>N: Authentifie, valide, vérifie la propriété
+  N->>DB: Calcule le montant depuis plan_prices et crée un paiement en attente
+  N->>P: Crée la session de paiement avec le montant calculé par le serveur
+  P-->>N: Référence prestataire et adresse de paiement
+  N-->>R: Redirection vers le prestataire
+  R->>P: Effectue le paiement
+  P->>N: Webhook signé
+  N->>N: Vérifie signature, horodatage et rejeu
+  N->>DB: Appelle la fonction confirm_payment, idempotente
+  DB->>DB: Vérifie montant et devise, écrit la transaction, prolonge l'abonnement, journalise
+  N-->>P: Réponse 200
+  R->>N: Consulte l'état du paiement
+```
+
+Points essentiels : le montant est calculé par le serveur (jamais lu depuis le navigateur) ; seule la notification serveur authentifiée active l'abonnement ; le retour du navigateur depuis la page du prestataire n'a aucune valeur de confirmation.
+
+### 3.3. Expiration automatique des abonnements
+
+```mermaid
+flowchart TD
+  T["Déclenchement par Vercel Cron"] --> G{"Secret valide ?"}
+  G -- Non --> X["Réponse 401 et journal"]
+  G -- Oui --> S["Sélection par lots des abonnements échus"]
+  S --> U["Abonnement expiré, restaurant inactif"]
+  U --> N["Création des notifications avec clé d'idempotence"]
+  N --> RV["Invalidation du cache des pages concernées"]
+  RV --> E["Journal d'audit et trace d'exécution"]
+```
+
+La visibilité publique ne dépend pas uniquement de cette tâche : la date de fin de visibilité est aussi contrôlée à chaque requête publique (voir ADR-003 et [database.md](database.md)). Un retard ou un échec de la tâche planifiée ne peut donc pas rendre visible un restaurant expiré.
+
+## 4. Environnements
+
+| Environnement | Code | Base de données | Secrets |
+| --- | --- | --- | --- |
+| Local | Poste du développeur | Supabase local (CLI, conteneurs) | Fichier `.env.local`, jamais versionné |
+| Préproduction et prévisualisation | Branches et pull requests, déploiements de prévisualisation Vercel | Projet Supabase distinct de la production | Variables Vercel (portée « Preview ») |
+| Production | Branche principale | Projet Supabase de production | Variables Vercel (portée « Production ») |
+
+Règles : trois jeux de variables distincts ; aucune donnée de production dans les environnements de test ; migrations appliquées de la même manière partout (`supabase/migrations`) ; seul `.env.example` (noms uniquement) est versionné. Les tests pgTAP (`supabase test db`) exigent un Supabase local, donc un moteur de conteneurs : sa disponibilité sur le poste de développement sera vérifiée en phase 2.
+
+## 5. Décisions d'architecture (ADR)
+
+Statut de toutes les décisions ci-dessous : **proposée**, en attente de validation.
+
+### ADR-001 — Next.js avec App Router, Server Components par défaut
+
+**Contexte.** Le cahier impose Next.js (App Router), React et TypeScript (partie 9.1) pour le routage multilingue, le référencement, les performances et le rendu hybride. Au 19 novembre 2026, la version publiée de `next` est la 16.4.6 (vérifiée avec `npm view`). Depuis Next.js 16, la convention `middleware` a été renommée `proxy` (fichier `proxy.ts`) ; le renommage est confirmé par la documentation officielle et plusieurs guides de migration, mais le détail du comportement (environnement d'exécution notamment) sera vérifié dans la documentation de la version réellement installée.
+
+**Décision.**
+
+- App Router, React, TypeScript strict, Tailwind CSS.
+- Server Components par défaut. `"use client"` uniquement pour l'interactivité réelle, au niveau de la plus petite feuille possible.
+- Mutations par Server Actions encapsulées dans une fonction commune (`safe-action`) qui impose authentification, validation, autorisation, limitation de débit et audit.
+- Route Handlers (`src/app/api`) uniquement pour les webhooks, les tâches planifiées et les API publiques en lecture.
+- Le fichier `proxy.ts` (ou `middleware.ts` selon la version installée) ne sert qu'au routage de la langue et au rafraîchissement de la session. Il ne constitue jamais l'unique protection d'une route.
+- La version exacte de Next.js, de React et de Node.js (version LTS compatible avec Vercel) est arrêtée en phase 2, avec contrôle des dépendances croisées (`npm view`, dépendances homologues).
+- La fonctionnalité « Cache Components » de Next.js 16 reste désactivée tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur : leur compatibilité sera vérifiée dans la documentation de la version installée avant toute activation.
+
+**Conséquences.**
+
+- Les pages se limitent à assembler des fonctionnalités ; la logique métier vit dans `src/features`.
+- Le rendu par page est défini dans [rendering-strategy.md](rendering-strategy.md).
+- Le choix de la version est une dette à purger : une mise à jour majeure de Next.js passe par une phase dédiée avec exécution complète de la suite de tests.
+
+### ADR-002 — Supabase (PostgreSQL, Auth, Storage) avec PostGIS
+
+**Contexte.** Le cahier retient Supabase (partie 9.3) : base relationnelle, authentification, stockage d'images, RLS et PostGIS. Le service doit rester remplaçable dans la mesure du possible, et l'environnement de test doit être strictement séparé de la production.
+
+**Décision.**
+
+- Un projet Supabase par environnement (local, préproduction, production).
+- PostgreSQL est la source de vérité. Toute règle d'intégrité (unicité, bornes, quota de menus, cohérence géographique) est exprimée en base par des contraintes, des déclencheurs ou des fonctions, en plus de la validation Zod.
+- Extensions prévues : `postgis` (recherche de proximité), `pg_trgm` et `unaccent` (recherche par nom insensible aux accents), pgTAP pour les tests. Aucune extension de planification (`pg_cron`) : voir ADR-005.
+- Toutes les tables du schéma exposé ont la RLS activée dès leur création. Les fonctions d'aide à l'autorisation vivent dans un schéma non exposé (`private`).
+- Supabase Auth gère identités, sessions et code de vérification à six chiffres (réglage `otp_length`, six par défaut ; durée de validité `otp_expiry` à fixer, trois mille six cents secondes par défaut).
+- Supabase Storage stocke les images dans deux seaux (`restaurant-photos`, `menu-photos`) protégés par des politiques RLS sur `storage.objects`.
+- Les migrations sont versionnées et horodatées dans `supabase/migrations`.
+
+**Conséquences.**
+
+- Dépendance forte à Supabase pour l'authentification et le stockage ; la base elle-même reste du PostgreSQL standard, donc portable.
+- Le service d'e-mail intégré de Supabase est limité à quelques messages par heure pour tout le projet : un service SMTP dédié est indispensable avant toute mise en ligne (question ouverte 22).
+- Certains réglages de session (durée maximale, inactivité) dépendent du plan Supabase (voir [security.md](security.md)).
+
+### ADR-003 — Recherche de proximité effectuée dans la base de données
+
+**Contexte.** Le cahier impose le calcul de distance dans PostgreSQL/PostGIS, avec index géographique, tri par distance croissante et dix résultats au maximum pour la première recherche (parties 5.2, 5.5 et 11.2). Un calcul dans le navigateur ou dans le serveur applicatif obligerait à transférer tous les restaurants.
+
+**Décision.**
+
+- Colonne `location` de type `geography(Point, 4326)` sur `restaurants`, avec un index GiST partiel limité aux restaurants au statut `active`.
+- Une fonction SQL `search_nearby_restaurants` est la seule porte d'accès à la recherche de proximité. Elle reçoit latitude, longitude, taille de page et décalage ; elle borne elle-même la taille de page (dix au plus), le décalage (plafond à définir) et le rayon éventuel.
+- Principe de la requête : tri par l'opérateur de distance `<->` (parcours par plus proches voisins sur l'index GiST) avec `LIMIT`, puis calcul de la distance exacte uniquement pour les lignes retournées.
+- Éligibilité contrôlée à chaque requête : statut `active` et date de fin de visibilité `visible_until` postérieure à l'instant courant. Ce double contrôle rend la visibilité indépendante de la cadence de la tâche d'expiration.
+- La fonction ne renvoie que les champs nécessaires à l'affichage (identifiant, slug, nom, photo principale, numéro WhatsApp, distance).
+- Les coordonnées du visiteur ne sont jamais enregistrées ni journalisées.
+
+Illustration (non exécutée) :
+
+```sql
+-- Les dix restaurants éligibles les plus proches du point demandé.
+select r.id, r.slug, r.name
+from restaurants r
+where r.status = 'active' and r.visible_until > now()
+order by r.location <-> st_point(:lng, :lat)::geography
+limit 10;
+```
+
+**Conséquences.**
+
+- Les performances dépendent de la qualité des index et des statistiques de la table : plan d'exécution vérifié par un test de performance (phase 12).
+- Le tri par plus proches voisins ne se combine pas avec un tri secondaire arbitraire ; la pagination profonde est donc volontairement plafonnée (question ouverte 18).
+- Pour améliorer le taux de réussite du cache et protéger la vie privée, les coordonnées envoyées par le navigateur sont arrondies à une grille d'environ cent mètres (question ouverte 17). La distance affichée est alors une valeur approchée, ce qui est acceptable pour un classement de proximité.
+- Le type `geography` est préféré à `geometry` : les distances sont en mètres sur la sphère terrestre, sans projection à choisir par pays.
+
+### ADR-004 — Paiements modulaires, confirmés uniquement par webhook
+
+**Contexte.** Le cahier demande l'intégration de SaaSPay « sous réserve de vérifier la disponibilité effective de ses API, de sa documentation et de sa couverture géographique », une architecture modulaire, des webhooks authentifiés, la protection contre les doublons et l'historique complet des transactions (partie 6.4). Une recherche sur le web, effectuée le 19 novembre 2026, n'a trouvé aucune documentation développeur pour un service nommé SaaSPay. Aucune API n'est donc supposée dans ce document.
+
+**Décision.**
+
+- Définir, dans `src/lib/payments`, une interface de prestataire indépendante de tout fournisseur : créer une session de paiement, vérifier l'authenticité d'une notification, normaliser un événement, consulter l'état d'un paiement et, si le prestataire le permet, rembourser. Chaque implémentation vit dans `src/lib/payments/providers/<prestataire>`. La liste exacte des méthodes sera arrêtée à partir de la documentation officielle du premier prestataire retenu, jamais avant.
+- Le prestataire est un identifiant de donnée (table de référence), pas un type figé : ajouter un prestataire ne modifie ni le schéma ni la logique d'abonnement.
+- Seule une notification serveur dont la signature est vérifiée peut confirmer un paiement. Le montant et la devise de la notification sont comparés à ceux enregistrés côté serveur ; toute divergence bloque l'activation et déclenche une alerte.
+- Idempotence à trois niveaux : clé d'idempotence unique par tentative de paiement, identifiant d'événement du prestataire unique (table `payment_webhook_events`), fonction SQL `confirm_payment` exécutée sous verrou de ligne et sans effet si le paiement est déjà confirmé.
+- Journal des transactions en ajout seul (`payment_transactions`), sans modification ni suppression.
+- Rapprochement périodique des paiements restés en attente (tâche planifiée), uniquement si l'API du prestataire le permet.
+- Les données personnelles (numéro de mobile, par exemple) présentes dans les notifications sont minimisées avant stockage et exclues des journaux applicatifs.
+
+**Conséquences.**
+
+- La phase 9 est conditionnée à la fourniture de la documentation du prestataire (question ouverte 11).
+- Le mode de renouvellement par défaut est manuel : le restaurateur déclenche chaque paiement, car les moyens de paiement mobile n'offrent pas systématiquement le prélèvement récurrent (hypothèse à confirmer, question ouverte 6).
+- Les remboursements dépendent de la capacité du prestataire et de la politique commerciale (question ouverte 12).
+
+### ADR-005 — Vercel Cron pour les tâches périodiques
+
+**Contexte.** Aucune fonctionnalité essentielle ne doit dépendre d'un processus serveur permanent (cahier, partie 17, point 6). Les tâches périodiques (expiration des abonnements, notifications, rapprochement des paiements, purges) doivent être compatibles avec Vercel, vérifier les autorisations et pouvoir reprendre après un échec. Selon la documentation de Vercel consultée le 19 novembre 2026, les tâches planifiées sont incluses dans tous les plans ; sur le plan gratuit elles sont limitées à une exécution par jour (précision d'une heure), sur le plan Pro à une exécution par minute. La documentation indique aussi que cette fonctionnalité évolue vers un produit nommé « Schedules », encore en version bêta : ces limites seront revérifiées avant la mise en production.
+
+**Décision.**
+
+- Les tâches sont déclarées dans `vercel.json` et exécutent des Route Handlers `GET` sous `src/app/api/cron/<tâche>`.
+- Chaque Route Handler vérifie, en comparaison à temps constant, le secret partagé envoyé dans l'en-tête `Authorization` (variable d'environnement `CRON_SECRET`), refuse tout autre appel par un code 401 et écrit la tentative dans le journal.
+- Chaque tâche est idempotente et reprenable : traitement par lots bornés avec verrouillage `FOR UPDATE SKIP LOCKED`, état de progression porté par les données elles-mêmes (statut de l'abonnement, clé d'idempotence des notifications), et trace d'exécution dans `scheduled_job_runs`.
+- Tâches prévues : expiration des abonnements, envoi des notifications avant et après expiration, rapprochement des paiements en attente, purge des compteurs de limitation et des charges brutes de webhooks anciennes, invalidation du cache des pages concernées.
+- Le client service_role n'est utilisé qu'après la vérification du secret.
+
+**Conséquences.**
+
+- Une exécution peut être manquée, retardée ou doublée : la correction des données ne doit jamais en dépendre (voir ADR-003).
+- Sur le plan gratuit de Vercel, la tâche d'expiration ne peut s'exécuter qu'une fois par jour ; le passage au plan Pro ou un déclencheur externe sécurisé permettra une cadence plus fine (question ouverte 21).
+- Les appels doivent rester courts pour respecter la durée maximale des fonctions du plan retenu.
+
+### ADR-006 — Edge Functions et Realtime : non retenus pour la première version
+
+**Contexte.** Le cahier cite les Edge Functions « pour les traitements serveur adaptés » et Realtime pour les « fonctionnalités nécessitant des mises à jour en temps réel » (partie 9.3). CLAUDE.md n'autorise les Edge Functions que si elles sont justifiées.
+
+**Décision.**
+
+- **Edge Functions : non utilisées en première version.** Les Route Handlers Next.js (webhooks, tâches planifiées) et les fonctions SQL couvrent tous les besoins identifiés. Une seconde exécution (environnement, déploiement et secrets distincts) augmenterait la surface d'attaque et la complexité. Elles ne seront envisagées que pour un traitement qui ne peut pas s'exécuter sur Vercel (traitement d'images lourd déclenché par un événement du stockage, par exemple), avec justification écrite.
+- **Realtime : non utilisé en première version.** Aucune fonctionnalité du cahier n'exige le temps réel. L'état d'un paiement est suivi par interrogation courte avec intervalle croissant. Les connexions persistantes sont coûteuses et fragiles sur les réseaux instables, et elles consomment des quotas de connexions simultanées. Une réévaluation est prévue pour le tableau de bord d'administration si un besoin réel apparaît.
+
+**Conséquences.**
+
+- Moins de composants à sécuriser, tester et superviser.
+- Le suivi des paiements est un peu moins instantané ; l'interface affiche explicitement l'état « en attente » avec une icône.
+
+### ADR-007 — Stratégie de limitation de débit
+
+**Contexte.** Le cahier exige la limitation du débit, la protection contre la force brute, le plafonnement des renvois de code, une limite de cinq tentatives pour la récupération du mot de passe avec contrôle complémentaire par adresse IP, et la protection des API contre les abus (parties 4.1, 10.2 et 10.5). Le modèle de menaces ([security.md](security.md)) identifie aussi l'abus de la recherche et du téléchargement de fichiers.
+
+**Décision.** Trois couches complémentaires :
+
+1. **Périmètre (Vercel Firewall).** Règles de limitation par adresse IP sur `/api/*` et sur les routes d'authentification. Selon la documentation consultée, la limitation de débit du pare-feu est disponible sur tous les plans avec un nombre de règles et des options de comptage variables selon le plan. Cette couche arrête le gros du trafic abusif avant l'application.
+2. **Application (`src/lib/security/rate-limit`).** Limiteur à clés composables (action, adresse IP, identifiant normalisé puis condensé par HMAC) avec un stockage interchangeable. Le premier stockage est PostgreSQL : table non journalisée (`UNLOGGED`) et fonction atomique `consume_rate_limit`, sans nouveau service ni nouvelle dépendance. Si la charge l'exige, un stockage compatible Redis pourra être ajouté ; une bibliothèque telle que `@upstash/ratelimit` existe (version 2.2.1 vérifiée) mais ne sera retenue qu'avec la justification écrite exigée par CLAUDE.md.
+3. **Authentification (Supabase Auth).** Les limites natives (envois d'e-mails, vérifications de code, connexions) complètent les nôtres et ne les remplacent pas.
+
+Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
+
+| Action | Limite proposée | Clé | En cas d'indisponibilité du limiteur |
+| --- | --- | --- | --- |
+| Connexion | 5 échecs par 15 minutes | e-mail condensé et IP | Refus |
+| Mot de passe oublié | 5 demandes par heure | e-mail condensé, puis IP | Refus |
+| Vérification du code à six chiffres | 5 essais par code, puis invalidation du code | utilisateur et code | Refus |
+| Renvoi du code | 1 par minute, 5 par heure | utilisateur et IP | Refus |
+| Inscription | 10 par heure | IP | Refus |
+| Recherche publique | 60 par minute | IP | Acceptation, protégée par le cache et le pare-feu |
+| Téléversement de fichiers | 20 par heure | utilisateur | Refus |
+
+**Conséquences.**
+
+- Les réponses de refus utilisent le code 429, un en-tête `Retry-After` et un message générique, sans révéler l'existence d'un compte.
+- L'adresse IP utilisée est celle transmise par la plateforme d'hébergement, jamais un en-tête arbitraire fourni par le client (vérifié en phase 4).
+- Les clés de limitation ne contiennent aucune donnée personnelle en clair.
+
+### ADR-008 — Autorisations fondées sur la base de données (pas sur le jeton)
+
+**Contexte.** Le cahier exige quatre rôles, des permissions explicites pour l'administration et un contrôle serveur systématique (parties 3.1 et 10.3). Un rôle copié dans le jeton de session reste valable jusqu'à l'expiration du jeton, ce qui retarde la révocation.
+
+**Décision.** Les rôles et permissions résident dans des tables (`user_roles`, `permissions`, `user_permissions`) et sont lus par des fonctions SQL utilisées dans les politiques RLS et dans les gardes applicatives. Le rôle n'est jamais lu dans `user_metadata`, que l'utilisateur peut modifier. Le détail est dans [roles-permissions.md](roles-permissions.md).
+
+**Conséquences.** Une révocation prend effet à la requête suivante. Le coût d'une lecture supplémentaire par requête est réduit par l'évaluation unique de l'identité dans chaque politique.
+
+### ADR-009 — Lecture publique par vues et fonctions dédiées
+
+**Contexte.** Les visiteurs ne doivent accéder qu'aux informations publiques des restaurants éligibles (cahier, partie 10.1), et les réponses doivent exclure les informations inutiles (partie 5.5).
+
+**Décision.** Aucune politique RLS n'ouvre la table `restaurants` au rôle anonyme. La lecture publique passe par une vue (`public_restaurants`) et des fonctions SQL à liste de colonnes explicite et à filtre d'éligibilité intégré. Ces objets sont créés avec les protections adaptées (chemin de recherche vide, privilèges restreints) et sont couverts par des tests pgTAP vérifiant colonnes exposées et éligibilité.
+
+**Conséquences.** La surface publique est petite et explicite. Les vues et fonctions à privilèges élevés déclenchent des alertes des outils d'analyse de Supabase : chacune sera documentée comme exception volontaire.
+
+### ADR-010 — PWA avec Serwist
+
+**Contexte.** Le cahier demande une PWA basée sur Serwist (partie 11.3). Les paquets `@serwist/next` et `@serwist/turbopack` existent tous deux (version 9.5.15 au 19 novembre 2026). Next.js 16 utilisant Turbopack par défaut, le choix du paquet adapté est un risque technique réel.
+
+**Décision.** Un essai technique est mené au début de la phase 11 pour choisir le paquet compatible avec la version de Next.js installée. Règles déjà fixées : précache de l'enveloppe de l'interface et d'une page hors connexion ; mise en cache à l'exécution des derniers restaurants et menus consultés, avec indication visible « données en cache » ; aucune mise en cache des pages authentifiées, des requêtes d'écriture et des paiements.
+
+**Conséquences.** Le service worker est une surface de sécurité (contenu mis en cache) et de maintenance (mises à jour) : il est couvert par des tests de parcours hors connexion.
+
+### ADR-011 — Internationalisation native par segment de route
+
+**Contexte.** Cinq langues dès la conception, dont l'arabe en écriture de droite à gauche, avec URL localisées et balises hreflang (cahier, parties 8 et 12).
+
+**Décision.** Segment dynamique `[locale]` (`fr`, `en`, `es`, `pt`, `ar`), messages dans `src/messages/<langue>.json`, aucun texte d'interface en dur. L'attribut `dir` est piloté par la langue ; les styles utilisent les propriétés logiques (début et fin plutôt que gauche et droite). La bibliothèque d'internationalisation sera choisie en phase 2, après vérification d'existence, de maintenance et de poids (un candidat, `next-intl`, existe en version 4.15.1 au 19 novembre 2026). Un script de CI vérifie que toutes les clés existent dans les cinq langues.
+
+**Conséquences.** Les textes saisis par les restaurateurs restent dans une langue principale, avec une structure de traduction prévue ultérieurement ([database.md](database.md)).
+
+## 6. Risques techniques connus
+
+| Risque | Effet | Parade |
+| --- | --- | --- |
+| SaaSPay : documentation introuvable | Phase 9 bloquée | Interface générique ; question ouverte 11 |
+| Cache Components et `force-dynamic` | Incompatibilité possible | Fonctionnalité désactivée ; vérification en phase 2 |
+| Serwist et Turbopack | PWA instable | Essai technique en phase 11 |
+| Service d'e-mail intégré de Supabase très limité | Codes de vérification non reçus | SMTP dédié avant tout test public |
+| Tâches planifiées à une exécution par jour (plan gratuit) | Notifications tardives | Visibilité contrôlée à la requête ; plan adapté |
+| Licence des données géographiques | Blocage juridique | Sources vérifiées une à une ([geography-strategy.md](geography-strategy.md)) |
+| Région d'hébergement éloignée des utilisateurs (régions disponibles non encore vérifiées) | Latence élevée | Mesure depuis les villes cibles avant le choix (question ouverte 21) |
+
+## 7. Questions ouvertes
+
+Les questions ci-dessous bloquent ou orientent les phases suivantes. L'indication « Impact » donne la première phase du cahier concernée.
+
+**Comptes et accès**
+
+1. Le téléphone est-il obligatoire à l'inscription selon le pays ? Proposition : facultatif par défaut, avec un réglage par pays. Impact : phases 3 et 4.
+2. Un administrateur peut-il aussi posséder des restaurants (rôles cumulatifs), ou les comptes d'administration sont-ils strictement séparés ? Proposition : comptes séparés. Impact : phase 3.
+3. L'authentification à deux facteurs (code temporaire) est-elle obligatoire pour les administrateurs et les superadministrateurs ? Le cahier ne la prévoit pas ; elle est recommandée. Impact : phase 4.
+4. Un nouveau restaurant devient-il visible dès la confirmation du paiement (modération après publication) ou après validation préalable par un administrateur ? Impact : phases 6 et 10.
+
+**Abonnements et prix**
+
+5. Une période d'essai gratuite ou un délai de grâce après l'expiration sont-ils souhaités ? Le cahier prévoit une désactivation à la date d'expiration. Impact : phase 9.
+6. Un abonnement dure-t-il un mois calendaire (même jour du mois suivant) ou trente jours ? Le paiement de plusieurs mois à l'avance est-il autorisé ? Le renouvellement est-il toujours manuel ? Impact : phase 9.
+7. Quels canaux pour les notifications (e-mail seul, ou aussi SMS ou WhatsApp) et à quels moments (proposition : sept jours, trois jours et un jour avant, puis à l'expiration) ? Impact : phase 9.
+8. Quels prix valider pour les devises hors zone CFA (NGN, GHS, GNF, RWF, TZS, KES, UGX, ZMW, MWK, CDF) ? Aucune valeur n'est proposée. Le tarif de 3 000 FCFA s'applique-t-il à l'identique en XOF et en XAF ? Impact : phase 9.
+9. Les prix sont-ils hors taxes ou toutes taxes comprises ? Une facture ou un reçu est-il obligatoire par pays ? Impact : phase 9.
+10. Lors d'un changement de tarif, le prix d'un abonnement en cours est-il maintenu jusqu'à son renouvellement ? Proposition : oui. Impact : phase 9.
+
+**Paiements**
+
+11. Pouvez-vous fournir la documentation, le contrat et l'accès au bac à sable de SaaSPay (API, pays et devises couverts, signature des webhooks, remboursements) ? Sinon, quel autre prestataire étudier ? Impact : phase 9.
+12. Quelle politique de remboursement (autorisés ou non, délai) ? Impact : phase 9.
+
+**Géographie**
+
+13. Quel pays pilote et quel ordre d'import ? Quel niveau de détail minimal au lancement (par exemple jusqu'à la commune, avec saisie contrôlée du quartier) ? Impact : phase 5.
+14. Pour les pays dont la hiérarchie diffère (par exemple l'arrondissement placé sous la commune), acceptez-vous d'afficher les niveaux réels du pays avec leurs libellés locaux, plutôt que six niveaux fixes ? Cela précise la lettre de la partie 4.2 du cahier. Impact : phases 5 et 6.
+15. Le quartier est-il un texte libre contrôlé avec suggestions, ou une liste officielle lorsqu'elle existe ? Impact : phase 5.
+16. Acceptez-vous les obligations de la licence ODbL (attribution, partage à l'identique de la base dérivée) pour les données issues d'OpenStreetMap, et l'exclusion de GADM (usage commercial interdit sans accord) ? Impact : phase 5.
+
+**Recherche, contenu et vie privée**
+
+17. L'arrondi des coordonnées du visiteur à une grille d'environ cent mètres (cache et vie privée, écart de distance limité) est-il acceptable ? Impact : phase 8.
+18. Quelle profondeur maximale de résultats (proposition : cinquante) et quel rayon maximal pour la recherche ? Impact : phase 8.
+19. Comment les restaurants sponsorisés s'insèrent-ils dans un classement strictement géographique (proposition : un emplacement réservé, étiqueté « Sponsorisé ») ? Impact : phases 8 et 10.
+20. Combien de photos au maximum par restaurant, et quelle taille maximale avant compression ? Aucune valeur n'est fixée par le cahier. Impact : phase 6.
+
+**Infrastructure et juridique**
+
+21. Quels plans Vercel et Supabase visez-vous (cadence des tâches planifiées, sauvegardes, durée des sessions) ? Quelle région d'hébergement, compte tenu de la latence depuis les villes cibles ? Impact : phases 2 et 13.
+22. Quel service d'envoi d'e-mails (SMTP) pour les codes de vérification et les notifications ? Impact : phase 4.
+23. Quel nom de domaine (pour la limitation des origines autorisées, les balises hreflang et les cookies) ? Impact : phases 2 et 13.
+24. Quelle durée de conservation des journaux d'audit et des données personnelles, et quel cadre juridique (lois nationales de protection des données, conditions d'utilisation, politique de confidentialité) ? Impact : phase 3.
+25. Des pages légales et de contact sont-elles à prévoir ? Elles ne figurent pas dans le cahier. Impact : phase 11.
+26. Pour l'arabe, les chiffres sont-ils latins (0 à 9) ou arabes orientaux ? Proposition : chiffres latins, par lisibilité et cohérence avec les numéros de téléphone. Impact : phase 11.
+27. La page des menus est-elle rattachée à chaque restaurant (`/restaurants/[slug]/menus`) ou globale ? Les segments d'URL sont-ils identiques dans toutes les langues (`/fr/search`, `/en/search`) ou traduits (`/fr/recherche`) ? Proposition : page rattachée à chaque restaurant, segments identiques. Impact : phases 7 et 11.
+28. Les menus désactivés comptent-ils dans la limite de quinze par catégorie ? Proposition : oui, car ils existent toujours. Impact : phase 7.

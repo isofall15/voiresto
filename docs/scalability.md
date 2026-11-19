@@ -1,0 +1,159 @@
+# Montée en charge
+
+- **Statut :** proposition de la phase 1, à valider. Aucun chiffre de capacité n'a été mesuré : les seuils ci-dessous sont des déclencheurs à mesurer et des objectifs de départ, jamais des garanties.
+- **Date :** 19 novembre 2026.
+- **Sources :** cahier des charges, parties 1.3, 11, 14 et recommandation 6 (préparer la montée en charge progressivement).
+- **Documents liés :** [architecture.md](architecture.md), [database.md](database.md), [rendering-strategy.md](rendering-strategy.md), [security.md](security.md).
+
+## 1. Posture
+
+L'ambition de plusieurs millions d'utilisateurs est une trajectoire de croissance, non un point de départ. La démarche est :
+
+1. **Concevoir proprement dès le départ** ce qui est coûteux à changer plus tard : modèle de données, index, mise en cache des pages publiques, pagination stricte, validation et limitation de débit.
+2. **Mesurer avant d'optimiser** : chaque palier est déclenché par une mesure, pas par une impression.
+3. **Ne rien construire en avance** : aucun service supplémentaire tant qu'un seuil mesuré ne le justifie.
+
+Hors périmètre actuel, et volontairement : séparation en micro-services, files de messages dédiées, moteur de recherche externe, déploiement actif dans plusieurs régions, partitionnement horizontal de la base.
+
+## 2. Paliers
+
+```mermaid
+flowchart LR
+  P0["Palier 0<br/>Lancement"] --> P1["Palier 1<br/>Croissance"]
+  P1 --> P2["Palier 2<br/>Passage à l'échelle"]
+  P2 --> P3["Palier 3<br/>Très grande échelle"]
+```
+
+| Palier | Ordre de grandeur de restaurants | Déclencheurs mesurés pour passer au suivant | Actions |
+| --- | --- | --- | --- |
+| 0. Lancement | Quelques milliers | Latence élevée de la recherche, saturation de la base, taux de réussite du cache faible | Index complets dès le départ, cache des pages publiques, pagination stricte, supervision de base, tests de charge initiaux |
+| 1. Croissance | Dizaines de milliers à centaines de milliers | Latence du 95e centile de la recherche au-dessus de l'objectif, processeur de la base soutenu à un niveau élevé, tâches périodiques qui dépassent leur budget de temps | Ajustement de la taille de la base, optimisation des requêtes lentes, partitionnement du journal d'audit et des événements de webhooks, réglage du cache |
+| 2. Passage à l'échelle | Centaines de milliers à millions | Saturation en lecture, coût d'infrastructure disproportionné, pics de trafic | Réplicas de lecture pour les lectures publiques, découpage plus fin du cache, précalcul de la recherche par cellules géographiques si nécessaire, traitement des images en arrière-plan |
+| 3. Très grande échelle | Plusieurs millions | Limites propres à la plateforme d'hébergement ou de base | Étude dédiée : séparation de services, recherche spécialisée, architecture multi-régions. Aucune décision n'est prise à l'avance |
+
+Les ordres de grandeur sont indicatifs ; ce sont les mesures qui décident. Le cahier précise lui-même que plusieurs millions de connexions simultanées demanderont une stratégie spécifique de dimensionnement, de cache, de gestion des connexions, d'optimisation et de supervision.
+
+## 3. Base de données : index et requêtes
+
+Les index de départ sont listés dans [database.md](database.md), section 6. Règles complémentaires :
+
+- **Proximité :** index GiST partiel sur la position des restaurants actifs, tri par plus proches voisins avec limite ([architecture.md](architecture.md), ADR-003). Le plan d'exécution est vérifié par un test (le parcours par l'index doit être utilisé, pas un tri complet) et contrôlé à chaque palier avec un volume réaliste.
+- **Statistiques à jour :** mise à jour des statistiques après chaque import massif ; réglage du nettoyage automatique pour les tables à forte écriture.
+- **Colonnes explicites :** aucune requête n'utilise une sélection de toutes les colonnes ; les réponses publiques ne contiennent que le nécessaire.
+- **Pagination :** stricte et plafonnée pour le public (dix résultats, profondeur limitée). Pour l'administration, pagination par curseur (sur une clé triée) plutôt que par décalage, qui devient coûteux sur de grosses tables.
+- **Comptages :** pas de comptage exact des grosses tables à chaque affichage ; estimations ou valeurs précalculées pour les statistiques.
+- **Durées maximales :** limite de durée des requêtes pour le rôle anonyme, pour qu'une requête mal formée n'immobilise pas la base.
+- **Suivi des requêtes lentes :** statistiques d'exécution des requêtes activées et examinées à chaque palier.
+- **Partitionnement :** `audit_logs` et `payment_webhook_events` sont conçues pour être partitionnées par mois ; la purge devient la suppression d'une partition ancienne.
+- **Identifiants :** l'ordre aléatoire des identifiants fragmente les index des très grosses tables ; une génération ordonnée dans le temps sera évaluée pour `restaurants`, `payments` et `audit_logs` au palier 1.
+- **Recherche par nom :** index de similarité sur le nom normalisé ; si les besoins de recherche textuelle dépassent ce cadre (fautes de frappe, pertinence), un moteur de recherche spécialisé sera étudié au palier 2 ou 3, pas avant.
+
+## 4. Cache
+
+```mermaid
+flowchart LR
+  B["Navigateur<br/>et service worker"] --> C["Réseau de diffusion<br/>pages ISR, API publiques"]
+  C --> N["Next.js<br/>cache de données"]
+  N --> D["PostgreSQL"]
+```
+
+| Couche | Contenu | Règles |
+| --- | --- | --- |
+| Navigateur et service worker | Interface, derniers restaurants et menus consultés | Données identifiées comme mises en cache ; aucune mise en cache des pages privées ni des paiements ([architecture.md](architecture.md), ADR-010) |
+| Réseau de diffusion | Pages ISR, API publiques de lecture, géographie, images | Aucune donnée personnelle ni cookie dans les réponses publiques ; en-têtes de cache explicites |
+| Cache de données de Next.js | Résultats de requêtes publiques | Invalidation par étiquette ([rendering-strategy.md](rendering-strategy.md), section 3) |
+| Base | Source de vérité | Contrôle d'éligibilité à chaque requête |
+
+- **Clé de cache de la recherche :** paramètres validés et normalisés, coordonnées arrondies à une grille d'environ cent mètres (question ouverte 17). Les visiteurs proches partagent les mêmes réponses : le taux de réussite du cache est la mesure clé du palier 0, à suivre dès le lancement.
+- **Ressources statiques :** nom de fichier contenant un condensé, durée de cache longue.
+- **Géographie :** données quasi statiques, cache de longue durée, invalidation à chaque import.
+
+## 5. Connexions à la base
+
+- L'application utilise la bibliothèque cliente de Supabase, qui appelle l'API de la base par HTTP : le nombre de connexions directes à PostgreSQL reste faible et géré côté Supabase.
+- Si un composant devait se connecter directement à PostgreSQL depuis un environnement sans serveur (non prévu), il utiliserait le mode « transaction » du mutualiseur de connexions de Supabase, adapté aux fonctions éphémères, en tenant compte de l'absence de prise en charge des requêtes préparées dans ce mode. Les migrations et les outils utilisent une connexion directe ou en mode « session ».
+- Les limites de connexions dépendent de la taille de la base : elles sont suivies par la supervision et déclenchent le passage au palier suivant.
+
+## 6. Images et stockage
+
+- Compression avant envoi dans le navigateur, ré-encodage côté serveur en WebP, nombre de photos limité par restaurant (question ouverte 20) ([security.md](security.md), M5).
+- Plusieurs largeurs précalculées à l'envoi pour servir à chaque appareil une image adaptée, plutôt que de transformer à chaque affichage. La transformation d'images à la demande de Supabase dépend du plan ; l'optimisation d'images de Vercel a un coût lié à l'usage : l'arbitrage est mesuré à la phase 6.
+- Images servies avec un cache de longue durée (noms uniques). Surveillance de la bande passante sortante, premier poste de coût probable.
+- Nettoyage périodique des fichiers orphelins.
+
+## 7. Tâches planifiées à grande échelle
+
+- Traitement par lots bornés avec verrouillage `FOR UPDATE SKIP LOCKED` : plusieurs exécutions peuvent se chevaucher sans conflit.
+- Chaque exécution respecte un budget de temps et reprend là où la précédente s'est arrêtée, grâce à l'état porté par les données ([architecture.md](architecture.md), ADR-005).
+- Indicateur de retard (nombre d'abonnements échus non encore traités) suivi par la supervision.
+- Notifications : clé d'idempotence, plafonds d'envoi du service d'e-mail, reprise après échec.
+
+## 8. Écriture et paiements
+
+- Le volume d'écriture est modeste par rapport à la lecture ; la charge à surveiller est celle des notifications de paiement groupées autour des dates d'expiration. La confirmation est une fonction SQL courte et idempotente ; le point d'entrée répond vite et laisse les traitements lourds aux tâches planifiées.
+- Les pics de fin de mois sont simulés dans les tests de charge de la phase 12.
+
+## 9. Budgets de performance (objectifs de départ)
+
+Ces valeurs sont des propositions à ajuster après mesure sur téléphone d'entrée de gamme et connexion lente émulée. Elles servent de seuils de contrôle dans l'intégration continue et en phase 12.
+
+| Indicateur | Objectif de départ |
+| --- | --- |
+| Plus grand contenu affiché (LCP), 75e centile, sur connexion mobile lente émulée | 2,5 secondes ou moins (seuil usuel de bonne expérience) |
+| Réactivité aux interactions (INP), 75e centile | 200 millisecondes ou moins (seuil usuel) |
+| Décalage cumulé de mise en page (CLS) | 0,1 ou moins (seuil usuel) |
+| JavaScript initial d'une page publique, compressé | 100 Ko ou moins |
+| Poids d'une page publique hors images, compressé | 150 Ko ou moins |
+| Photo principale d'un résultat de recherche | Quelques dizaines de Ko, en WebP, à dimension adaptée |
+| Première recherche | Dix résultats au plus, réponse JSON minimale |
+
+Tout dépassement bloque la livraison de la page concernée, ou doit être justifié par écrit.
+
+## 10. Supervision
+
+| Domaine | Indicateurs |
+| --- | --- |
+| Base de données | Processeur, mémoire, connexions, requêtes lentes, taille des tables et des index, retard de réplication si réplicas |
+| Plateforme d'hébergement | Erreurs, durées d'exécution, nombre d'invocations, bande passante, échecs de tâches planifiées |
+| Application | Latence de la recherche (95e centile), taux de réussite du cache, taux d'erreur, échecs de webhooks, divergences de paiement, retard des tâches, échecs d'envoi d'e-mails |
+| Sécurité | Pics de refus d'autorisation, de limitation de débit, de signatures invalides, créations d'administrateurs ([security.md](security.md), section 10) |
+| Coûts | Alertes de dépense sur l'hébergement, la base, le stockage et la bande passante |
+| Disponibilité | Sonde externe sur la page d'accueil, une page de restaurant et la recherche |
+
+- Les journaux ne contiennent aucune donnée personnelle ([security.md](security.md), section 11).
+- Les seuils d'alerte sont fixés après les premières mesures, puis revus à chaque palier.
+- Un outil de suivi des erreurs est une dépendance : il suivra la règle de justification de CLAUDE.md, section 2, avant tout ajout.
+- Les objectifs de disponibilité seront définis avec vous avant la phase 13.
+
+## 11. Tests de charge (phase 12)
+
+| Scénario | Objectif |
+| --- | --- |
+| Recherche de proximité sur un jeu de données synthétique volumineux | Plan d'exécution correct, latence du 95e et du 99e centile, effet du cache |
+| Pages de restaurants et de menus | Taux de réussite du cache, comportement lors de la régénération |
+| Rafale de notifications de paiement | Idempotence, absence de verrous prolongés, durée de traitement |
+| Tâche d'expiration sur un grand nombre d'abonnements | Respect du budget de temps, reprise après interruption |
+| Réseau lent et appareil modeste | Respect des budgets de la section 9 |
+| Hors connexion | Interface essentielle disponible après une première visite |
+
+- Les données de test sont synthétiques ; aucune donnée réelle n'est copiée en préproduction.
+- L'outil de génération de charge sera choisi en phase 12 (un outil autonome, non ajouté au `package.json` sauf justification).
+- Les scripts et les rapports résident dans `tests/performance`.
+
+## 12. Choix d'hébergement et latence
+
+Les utilisateurs sont en Afrique ; la région de la base et celle des fonctions pèsent directement sur la latence des pages dynamiques et des recherches. Les régions réellement disponibles chez Supabase et Vercel, et leur latence depuis les villes cibles, seront vérifiées par mesure avant le choix (question ouverte 21). Le cache du réseau de diffusion limite l'effet de la distance pour les pages publiques ; il ne le supprime pas pour les espaces privés.
+
+## 13. Liste de contrôle par palier
+
+**À faire dès le palier 0 :**
+
+- tous les index de [database.md](database.md), section 6 ;
+- cache des pages publiques et de l'API de lecture, en-têtes explicites ;
+- pagination stricte, plafonds de taille et de profondeur ;
+- durée maximale des requêtes publiques ;
+- supervision de base et alertes de coûts ;
+- test de plan d'exécution de la recherche ;
+- budgets de performance contrôlés.
+
+**À étudier aux paliers suivants, uniquement si les mesures le justifient :** partitionnement, réplicas de lecture, précalcul par cellules, traitement d'images en arrière-plan, moteur de recherche spécialisé, séparation de services.

@@ -1,0 +1,473 @@
+# Sécurité
+
+- **Statut :** conception de la phase 1, à valider. Ce document est le référentiel de sécurité : les phases suivantes l'appliquent et le mettent à jour.
+- **Date :** 19 novembre 2026.
+- **Sources :** cahier des charges, partie 10 et remarque finale ; CLAUDE.md, section 5.
+- **Documents liés :** [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md), [database.md](database.md), [rendering-strategy.md](rendering-strategy.md).
+
+## 1. Objet et périmètre
+
+Ce document contient le modèle de menaces, les principes de sécurité de la base de données, la gestion des secrets et des sessions, la limitation de débit, la politique d'audit, et la correspondance entre les mesures prévues et les exigences de sécurité du cahier (partie 10), de CLAUDE.md (section 5) et de la liste de contrôle placée à la fin du cahier.
+
+Les valeurs chiffrées (limites, durées) sont des propositions initiales, à valider et à calibrer par les tests de la phase 12. Les fonctionnalités qui dépendent du plan Supabase ou Vercel sont signalées ; leur disponibilité sera vérifiée avant la mise en production.
+
+## 2. Actifs et acteurs
+
+### 2.1. Ce qu'il faut protéger
+
+| Actif | Pourquoi | Sensibilité |
+| --- | --- | --- |
+| Comptes des restaurateurs (identité, e-mail, téléphone, sessions) | Prise de contrôle d'un compte, vie privée | Élevée |
+| Données de paiement et d'abonnement | Fraude financière, confiance | Élevée |
+| Clés et secrets (service_role, webhook, cron, SMTP) | Contournement de toute la sécurité | Critique |
+| Journal d'audit | Preuve et enquête | Élevée |
+| Données publiques des restaurants (nom, numéro, position, menus) | Exactitude, usurpation, spam | Moyenne |
+| Disponibilité de la recherche et des pages publiques | Cœur du service | Élevée |
+| Réputation de la plateforme | Contenus et messages frauduleux | Moyenne |
+
+### 2.2. Acteurs de menace
+
+| Acteur | Capacité supposée |
+| --- | --- |
+| Visiteur anonyme malveillant | Envoie des requêtes arbitraires aux pages et API publiques, automatisées ou non |
+| Restaurateur malveillant | Possède un compte valide ; cherche à lire, modifier ou usurper les données d'un autre restaurateur, ou à ne pas payer |
+| Compte compromis | Un restaurateur légitime dont l'identifiant est volé ou deviné |
+| Administrateur compromis ou malveillant | Dispose de permissions limitées ; cherche à les dépasser ou à nuire |
+| Robot de collecte | Extrait massivement les restaurants et leurs numéros |
+| Attaquant réseau | Observe ou modifie le trafic (réseaux publics, Wi-Fi) |
+| Faux prestataire de paiement | Envoie de fausses notifications de succès |
+| Source externe compromise | Paquet npm piégé, dépendance vulnérable |
+
+## 3. Frontières de confiance
+
+```mermaid
+flowchart LR
+  subgraph NF["Zone non fiable"]
+    BR["Navigateur, appareil, réseau"]
+    EXT["Appelants externes :<br/>prestataire de paiement, robots"]
+  end
+  subgraph SRV["Zone serveur de confiance"]
+    PX["proxy : langue et session"]
+    ACT["Actions serveur, routes et pages privées<br/>authentification, validation, autorisation"]
+    ADM["admin.ts : clé service_role"]
+  end
+  subgraph DON["Zone données"]
+    RLS["PostgreSQL : RLS, contraintes, fonctions"]
+    STO["Storage : politiques"]
+    AUTH["Supabase Auth"]
+  end
+  BR --> PX
+  PX --> ACT
+  EXT -->|"webhook signé, tâche avec secret"| ACT
+  ACT --> RLS
+  ACT --> STO
+  ACT --> AUTH
+  ACT -->|"opérations contrôlées uniquement"| ADM
+  ADM --> RLS
+```
+
+Règle fondamentale : **tout ce qui traverse la frontière de la zone non fiable est invalide jusqu'à preuve du contraire** (corps de requête, paramètres d'URL, en-têtes, cookies, fichiers, coordonnées, montants, identifiants).
+
+### Chaîne de traitement d'une action serveur
+
+```mermaid
+flowchart TD
+  A["Requête reçue"] --> B["1. Limitation de débit par adresse IP"]
+  B --> C["2. Authentification avec auth.getUser"]
+  C --> D["3. Validation Zod stricte"]
+  D --> E["4. Autorisation : rôle, permission, propriété"]
+  E --> F["5. Exécution : requête paramétrée ou fonction SQL"]
+  F --> G["6. Audit si l'opération est sensible"]
+  G --> H["7. Réponse minimale, sans détail d'erreur"]
+  B -- Refus --> R1["429 générique"]
+  C -- Échec --> R2["401 générique"]
+  D -- Invalide --> R3["422 : champs invalides, sans détail interne"]
+  E -- Refus --> R4["403 ou 404 générique, refus audité"]
+```
+
+Cette chaîne est implémentée une seule fois (`src/lib/security/safe-action`) et utilisée par toutes les actions serveur, les routes d'API et les pages privées. Aucune action ne peut s'en dispenser. Un refus d'accès à une ressource d'autrui renvoie `404` (indiscernable d'une ressource inexistante) ; un refus lié au rôle renvoie `403`. Les schémas Zod sont stricts : tout champ inconnu est rejeté, ce qui empêche l'affectation de masse (par exemple un champ `owner_id` ajouté par l'attaquant).
+
+## 4. Modèle de menaces
+
+Notation : chaque menace a un identifiant (M1 à M20) repris par les tests ([non-regression-matrix.md](non-regression-matrix.md)).
+
+### M1. Usurpation d'identité entre restaurateurs
+
+**Scénarios.**
+
+- Remplacer l'identifiant d'un restaurant, d'un menu, d'un paiement ou d'une photo par celui d'un autre restaurateur (référence directe non sécurisée d'un objet).
+- Ajouter un champ réservé (`owner_id`, `status`, `visible_until`) à une requête de modification.
+- Écrire des fichiers dans le dossier de stockage d'un autre restaurant.
+- Prendre un compte par une adresse e-mail non vérifiée, par un changement d'adresse sans reconfirmation ou par une récupération de mot de passe abusive.
+- Voler ou rejouer une session.
+
+**Mesures.**
+
+- RLS sur chaque table, fondée sur l'identité authentifiée et les relations de propriété ([database.md](database.md), section 8).
+- Chaque action serveur revérifie la propriété par une requête, sans se fier à l'identifiant reçu. Un refus renvoie `404`.
+- Schémas Zod stricts ; colonnes réservées protégées par déclencheur ; `owner_id` imposé par le serveur.
+- Politiques de stockage : le dossier d'écriture doit correspondre à un restaurant appartenant à l'utilisateur.
+- Accès à l'espace restaurateur conditionné à la vérification de l'adresse e-mail (code à six chiffres) ; changement d'adresse ou de mot de passe soumis à une ré-authentification récente.
+- Réponses uniformes pour la connexion et la récupération du mot de passe (pas d'énumération de comptes) ; limitation de débit ([architecture.md](architecture.md), ADR-007).
+- Session : section 8.
+
+**Tests.** pgTAP « restaurateur A contre ressources de B » sur chaque table ; tests d'intégration des actions avec identifiants croisés ; test de parcours de refus.
+
+### M2. Élévation de privilèges
+
+**Scénarios.**
+
+- S'attribuer le rôle d'administrateur par les métadonnées d'inscription ou par une écriture directe dans `user_roles`.
+- Appeler directement une fonction SQL à privilèges élevés exposée par l'API.
+- Détourner une fonction sans chemin de recherche fixé en créant un objet homonyme.
+- Profiter d'une politique RLS trop large (les politiques permissives s'additionnent), d'une table sans RLS ou d'une vue qui contourne la RLS.
+- Accéder à une URL d'administration en se fiant au simple masquage d'un lien.
+- Obtenir la clé `service_role` (variable publique par erreur, journal, bundle client).
+- Administrateur qui dépasse ses permissions ; permission non révoquée.
+
+**Mesures.**
+
+- Les rôles ne viennent que des tables, jamais de `user_metadata` ; écriture réservée au superadministrateur ([roles-permissions.md](roles-permissions.md)).
+- Pour chaque fonction : retrait du droit d'exécution accordé par défaut à tous, puis octroi ciblé ; chemin de recherche vide ; vérification de la permission dans la fonction elle-même pour les opérations d'administration.
+- Contrôle automatique dans l'intégration continue : toute table du schéma exposé a la RLS activée et forcée ; toute fonction exposée est listée et justifiée ; toute vue exposée est listée et justifiée.
+- Garde serveur sur chaque page et action d'administration ; le proxy n'est qu'un complément.
+- Clé `service_role` uniquement dans `src/lib/supabase/admin.ts` (`import "server-only"`), jamais dans une variable préfixée `NEXT_PUBLIC_` ; test sur la sortie du build.
+- Second facteur recommandé pour l'administration (question ouverte 3) ; permissions réservées ([roles-permissions.md](roles-permissions.md), section 4).
+- Au moins deux superadministrateurs ; toute modification de rôle ou de permission est auditée et notifiée.
+
+**Tests.** pgTAP sur chaque matrice de [roles-permissions.md](roles-permissions.md) ; test d'accès direct aux routes d'administration sans droit ; test de recherche de la clé secrète dans le bundle client.
+
+### M3. Fraude au paiement
+
+**Scénarios.**
+
+- Modifier le montant ou la devise dans la requête pour payer moins.
+- Forger ou rejouer une notification de succès.
+- Activer un abonnement à partir de la page de retour du prestataire, sans notification serveur.
+- Utiliser le paiement d'un restaurant pour en activer un autre (référence ou métadonnée falsifiée).
+- Deux notifications simultanées qui activent deux fois, ou deux paiements pour la même période.
+- Fuite du secret de signature des webhooks.
+- Remboursement frauduleux ; prix de tarif modifié de façon malveillante.
+
+**Mesures.**
+
+- Montant et devise calculés par le serveur à partir de `plan_prices` ; le navigateur n'envoie que l'identifiant du restaurant et le moyen de paiement.
+- Seule une notification dont la signature est vérifiée (comparaison à temps constant, fenêtre de validité de l'horodatage) peut confirmer un paiement ; les spécificités dépendent du prestataire et seront écrites à partir de sa documentation officielle.
+- Le paiement est retrouvé par la référence enregistrée côté serveur ; le restaurant concerné vient de la base, jamais des métadonnées de la notification.
+- Montant, devise et référence de la notification comparés à ceux attendus ; toute divergence bloque l'activation et génère une alerte.
+- Idempotence à trois niveaux (clé d'idempotence, événement unique, fonction de confirmation sous verrou).
+- Une seule tentative en attente par abonnement.
+- Absence de prix validé pour une devise : paiement impossible (refus par défaut).
+- Seul un superadministrateur crée et valide des tarifs ; remboursements réservés ; tout est audité.
+- Secrets de webhook en variables d'environnement, distincts par environnement, rotation documentée.
+
+**Tests.** Notification avec signature invalide, avec horodatage trop ancien, rejouée, avec montant différent, avec devise différente, avec référence d'un autre restaurant, envoyée deux fois en parallèle ; tentative de paiement avec montant forgé ; test du retour du prestataire sans notification.
+
+### M4. Abus de la recherche
+
+**Scénarios.**
+
+- Collecte massive par balayage de coordonnées ou de pages pour extraire tous les restaurants et leurs numéros.
+- Requêtes coûteuses : rayon énorme, décalage énorme, terme de recherche très long, jokers de recherche, coordonnées invalides.
+- Contournement du cache par des paramètres variés ; empoisonnement du cache.
+- Fuite de la position du visiteur dans les URL, les journaux ou le cache.
+- Fuite de restaurants inactifs, suspendus ou expirés, ou de colonnes privées.
+
+**Mesures.**
+
+- Validation Zod stricte : latitude et longitude bornées, terme limité en longueur et en caractères, taille de page limitée à dix, décalage plafonné, rayon maximal ; échappement des jokers.
+- Fonction SQL à colonnes explicites et à filtre d'éligibilité intégré ([architecture.md](architecture.md), ADR-003 et ADR-009).
+- Durée maximale d'exécution des requêtes pour le rôle anonyme.
+- Limitation de débit à deux niveaux (pare-feu et application), cache du réseau de diffusion, clé de cache normalisée (paramètres connus uniquement, coordonnées arrondies).
+- Aucune position précise dans les journaux ni dans l'audit ; les coordonnées du visiteur ne sont pas stockées.
+- Pas de CAPTCHA, afin de préserver l'accessibilité pour les personnes qui ne savent pas lire et la légèreté des pages ; un défi du pare-feu pourra être évalué si un abus avéré le justifie.
+- Détection des balayages (nombre de zones distinctes interrogées par adresse IP) à étudier en phase 12.
+- Les numéros de téléphone des restaurants éligibles sont publics par conception : l'objectif est de limiter leur extraction massive, non de les masquer.
+
+**Tests.** Valeurs limites (coordonnées hors bornes, décalage excessif, terme trop long), plan d'exécution et durée sous charge, absence de colonne privée dans la réponse, limitation de débit.
+
+### M5. Abus du téléchargement de fichiers
+
+**Scénarios.**
+
+- Exécutable ou script renommé en image ; fichier polyglotte (image valide contenant du code).
+- Image SVG contenant du JavaScript (script stocké exécuté à l'affichage).
+- Image gigantesque en pixels ou archive de décompression qui épuise la mémoire.
+- Métadonnées EXIF contenant la position GPS du propriétaire.
+- Nom de fichier manipulé (parcours de répertoires), écrasement du fichier d'un autre.
+- Saturation du stockage ou de la bande passante ; contenu illicite ou inapproprié.
+- Faux type de contenu à l'affichage (détection de type par le navigateur).
+
+**Mesures.**
+
+- Types autorisés limités (JPEG, PNG, WebP) ; SVG refusé.
+- Le type réel est déterminé par la signature du fichier, non par l'extension ni l'en-tête fourni.
+- Poids et dimensions maximaux contrôlés côté serveur, en plus des limites du seau ; nombre de photos par restaurant limité (question ouverte 20).
+- Envoi direct vers Storage par adresse signée émise après contrôle de l'identité, de la propriété et des quotas (les fonctions serveur ont une limite de taille de requête) ; le fichier arrive dans une zone de quarantaine, est contrôlé et ré-encodé côté serveur en WebP (ce qui supprime métadonnées et contenu parasite), puis déplacé vers le dossier public. La bibliothèque de traitement sera choisie en phase 6 selon la règle des dépendances.
+- Compression préalable dans le navigateur pour alléger l'envoi sur réseau lent, sans jamais s'y fier pour la sécurité.
+- Noms générés par le serveur (identifiants aléatoires), chemins imposés `{restaurant_id}/…`.
+- En-tête `X-Content-Type-Options: nosniff` ; images servies depuis l'origine de Storage, distincte du site.
+- Limitation de débit et quotas par utilisateur ; signalement et modération par l'administration (`restaurants:moderate`, `menus:moderate`).
+- Nettoyage périodique des fichiers orphelins et de la quarantaine.
+
+**Tests.** Envoi d'un exécutable renommé, d'un SVG, d'une image surdimensionnée, d'un fichier à EXIF contenant une position, d'un nom de fichier piégé, dans le dossier d'un autre restaurant ; dépassement de quota.
+
+### M6 à M20. Autres menaces
+
+| Id | Menace | Mesures principales |
+| --- | --- | --- |
+| M6 | Force brute et bourrage d'identifiants sur la connexion | Limites par compte et par IP, réponses uniformes, limites natives de Supabase Auth, délai croissant |
+| M7 | Force brute du code de vérification à six chiffres | Cinq essais par code puis invalidation, durée de validité courte, renvoi limité (un par minute) |
+| M8 | Abus de la récupération du mot de passe (envoi massif d'e-mails, énumération) | Cinq demandes par fenêtre et par IP, réponse identique que le compte existe ou non, lien ou code à usage unique et à durée limitée |
+| M9 | Injection SQL | Requêtes paramétrées uniquement, fonctions SQL à arguments typés, jamais de SQL construit par concaténation (CLAUDE.md, section 5) |
+| M10 | Script intersite (XSS) stocké ou reflété | Aucun HTML saisi par l'utilisateur ; descriptions en texte brut avec mise en forme calculée par l'interface ; échappement par défaut de React ; aucune insertion de HTML brut ; politique de sécurité des contenus (voir section 12) ; liens externes contrôlés |
+| M11 | Falsification de requête intersite (CSRF) | Actions serveur Next.js (méthode POST, contrôle de l'origine), cookies `SameSite=Lax`, vérification de l'en-tête d'origine pour toute route modifiant l'état avec cookie, webhooks authentifiés par signature (sans cookie) |
+| M12 | Redirection ouverte (paramètre de retour après connexion) | Liste blanche de chemins relatifs, refus de toute adresse absolue |
+| M13 | Requête côté serveur vers une adresse fournie (SSRF) | Aucune récupération d'URL fournie par l'utilisateur ; l'adresse d'une publicité est seulement un lien, en HTTPS, validée par l'administration |
+| M14 | Fuite de secrets (dépôt, bundle client, journaux) | Section 7 : variables validées, `.env*` ignoré, analyse des secrets, test du bundle, redaction des journaux |
+| M15 | Chaîne d'approvisionnement (paquet piégé ou vulnérable) | Section 14 : vérification d'existence et de maintenance, fichier de verrouillage, audit, mises à jour surveillées |
+| M16 | Déni de service et « déni de portefeuille » (coûts imprévus) | Cache, limitation de débit, pagination stricte, plafonds de taille, supervision des coûts ; aucune fonctionnalité d'IA dans la première version |
+| M17 | Fuite de données personnelles par les journaux | Journalisation structurée à liste blanche de champs, redaction automatique, aucun corps de requête journalisé (section 11) |
+| M18 | Mauvaise configuration Supabase (RLS absente, seau public sans politique, schémas exposés) | Contrôles automatiques de l'intégration continue, revue des conseils de sécurité de Supabase avant chaque mise en production |
+| M19 | Contenu privé servi par le cache (page publique contenant des données de l'utilisateur) ou par le service worker | Les pages publiques ne lisent jamais les cookies ni l'identité ; pas de mise en cache des pages authentifiées ; en-têtes `Cache-Control` explicites ([rendering-strategy.md](rendering-strategy.md)) |
+| M20 | Administrateur ou superadministrateur compromis | Permissions explicites, second facteur recommandé, ré-authentification pour les actions sensibles, journal d'audit immuable, alertes sur les opérations à risque |
+
+## 5. Principes de sécurité de la base de données (RLS)
+
+Le détail est dans [database.md](database.md), section 8 ; les principes sont :
+
+1. RLS activée et forcée sur chaque table exposée dès sa création ; sans politique, l'accès est refusé.
+2. Politiques explicites par rôle et par opération, avec clause de contrôle sur l'écriture.
+3. Propriété vérifiée en base à partir de l'identité authentifiée, jamais d'une valeur du client.
+4. Lecture publique par vues et fonctions dédiées, jamais par la table de base ([architecture.md](architecture.md), ADR-009).
+5. Fonctions à privilèges élevés : chemin de recherche fixé, droits d'exécution restreints, arguments validés.
+6. Journaux, paiements et transactions en ajout seul.
+7. Les rôles ne sont pas lus dans les métadonnées modifiables par l'utilisateur.
+8. Tous les accès sont testés avec pgTAP, autorisés et interdits, par rôle.
+
+## 6. Authentification
+
+- Service de connexion reconnu : Supabase Auth, aucune authentification maison.
+- Principale : adresse e-mail et mot de passe. Un mot de passe est contrôlé côté serveur (longueur minimale, refus des mots de passe triviaux ; politique exacte en phase 4).
+- Vérification de l'e-mail par un code à six chiffres, avec expiration courte, nombre d'essais limité, renvoi limité et vérification effective côté serveur.
+- Récupération du mot de passe : lien ou code sécurisé à usage unique, cinq tentatives par fenêtre, contrôle complémentaire par adresse IP, réponse identique que le compte existe ou non.
+- Les messages d'erreur sont explicites pour l'utilisateur sur les erreurs de saisie (champ manquant, format) mais ne révèlent jamais si un compte existe.
+- Côté serveur, l'identité est établie par `auth.getUser()` (jamais par `getSession()` seul), qui interroge le service d'authentification.
+- Un service d'envoi d'e-mails dédié (SMTP) est obligatoire avant toute ouverture : le service intégré de Supabase est limité à très peu de messages par heure et n'est destiné qu'aux essais.
+
+## 7. Gestion des secrets
+
+### 7.1. Inventaire
+
+| Secret | Usage | Visibilité |
+| --- | --- | --- |
+| Clé `service_role` (ou clé secrète équivalente selon le modèle de clés Supabase en vigueur) | Opérations d'administration, webhooks, tâches planifiées | Serveur uniquement, `src/lib/supabase/admin.ts` |
+| `CRON_SECRET` | Authentifier les appels des tâches planifiées | Serveur uniquement |
+| Secret(s) de webhook du prestataire de paiement | Vérifier les signatures | Serveur uniquement |
+| Clés privées d'API de paiement | Créer des sessions de paiement | Serveur uniquement |
+| Identifiants SMTP | Envoi des codes et notifications | Serveur et Supabase Auth |
+| Clé de condensation (HMAC) | Condensés d'IP et clés de limitation | Serveur uniquement |
+| Mot de passe de base de données | Migrations, outils | Poste du développeur et CI, jamais dans l'application |
+| URL de Supabase et clé publique (`anon` ou clé publiable) | Appels depuis le serveur et, si nécessaire, le navigateur | Publique par conception ; sa sécurité repose sur la RLS |
+
+### 7.2. Règles
+
+- Aucun secret dans le code, les commentaires, les jeux de données ou les tests ; seul `.env.example` (noms de variables, sans valeur réelle) est versionné ; `.env*` est dans `.gitignore`.
+- Toutes les variables sont validées au démarrage par un schéma Zod (`src/lib/env`) distinguant variables serveur et variables client ; l'application ne démarre pas, et le build échoue, si une variable est absente ou invalide.
+- Les variables secrètes n'ont jamais le préfixe `NEXT_PUBLIC_` ; un contrôle automatique le vérifie.
+- Un jeu de variables distinct par environnement ; les secrets de production sont saisis directement dans Vercel, jamais dans GitHub.
+- Test automatique : la sortie du build ne contient ni la clé `service_role`, ni aucun nom de variable secrète.
+- Analyse des secrets oubliés : protection native de GitHub contre la publication de secrets (si disponible pour le dépôt) et analyse complémentaire dans l'intégration continue ; analyse de l'historique complet avant la mise en ligne.
+- Rotation : en cas de soupçon de fuite, immédiatement ; sinon selon un calendrier défini dans le guide d'exploitation (phase 13).
+- Aucun secret dans les journaux (section 11).
+
+## 8. Gestion des sessions
+
+- Les sessions sont gérées par Supabase Auth : jeton d'accès de courte durée (une heure par défaut), jeton de rafraîchissement avec rotation.
+- Les cookies de session sont `Secure` et `SameSite=Lax` ; l'objectif est `HttpOnly` en limitant l'usage du client navigateur d'authentification, point à valider en phase 4 selon le fonctionnement de la bibliothèque `@supabase/ssr`.
+- Le proxy rafraîchit la session mais n'autorise rien.
+- Expiration : les sessions expirent (cahier, remarque finale). La durée maximale et le délai d'inactivité dépendent des réglages et du plan Supabase ; ils seront fixés en phase 4 (proposition : sessions d'administration plus courtes que celles des restaurateurs).
+- Déconnexion explicite avec révocation du jeton ; déconnexion de toutes les sessions lors d'un changement de mot de passe.
+- Ré-authentification récente exigée pour les actions sensibles (changement d'e-mail ou de mot de passe, opérations d'administration critiques).
+- Chaque requête privée appelle `auth.getUser()` : ce coût réseau supplémentaire est accepté, car il ne concerne que les espaces privés, à trafic faible comparé aux pages publiques.
+
+## 9. Limitation de débit
+
+La stratégie complète, avec les valeurs initiales et le comportement en cas d'indisponibilité, est décrite dans [architecture.md](architecture.md), ADR-007 : pare-feu de Vercel en périphérie, limiteur applicatif à stockage PostgreSQL, limites natives de Supabase Auth. Les actions couvertes sont la connexion, la récupération du mot de passe, la vérification et le renvoi du code, l'inscription, la recherche publique et le téléversement de fichiers.
+
+## 10. Politique d'audit
+
+### 10.1. Événements journalisés dans `audit_logs`
+
+| Domaine | Événements |
+| --- | --- |
+| Identité | Connexion d'un administrateur, échecs répétés, demande de récupération de mot de passe, changement de mot de passe ou d'e-mail, suppression ou anonymisation d'un compte |
+| Droits | Attribution ou retrait d'un rôle, octroi ou retrait d'une permission, création d'un administrateur |
+| Restaurants | Création, suppression, changement de statut (activation, désactivation, suspension), modification des champs sensibles (téléphone, coordonnées, propriétaire : noms des champs seulement), modération |
+| Abonnements | Création, prolongation, suspension, annulation, modification manuelle |
+| Paiements | Initiation, confirmation, échec, divergence de montant ou de devise, signature invalide, remboursement |
+| Tarifs et paramètres | Création et validation d'un tarif, modification d'un paramètre |
+| Sécurité | Refus d'autorisation sur une ressource sensible, accès refusé à l'administration, usage de la clé `service_role` hors parcours attendu |
+| Exploitation | Exécution et échec d'une tâche planifiée, rotation de secret (saisie manuelle) |
+
+Ne sont pas journalisés : la consultation des pages publiques et les modifications ordinaires de contenu (description, photos, menus), pour éviter le bruit et le stockage inutile.
+
+### 10.2. Propriétés exigées
+
+- **Ajout seul :** aucun rôle ne peut modifier ni supprimer une ligne (privilèges retirés et déclencheur de blocage) ; les purges se font uniquement par suppression de partitions anciennes, par procédure d'exploitation.
+- **Atomicité :** pour les fonctions SQL sensibles, l'écriture d'audit se fait dans la même transaction que l'opération ; pour les actions applicatives, l'audit est écrit avant la réponse et le refus est lui aussi enregistré.
+- **Contenu minimal :** horodatage, acteur, rôle, action, ressource, résultat, identifiant de requête, adresse IP condensée par HMAC et métadonnées à clés autorisées. Jamais d'e-mail, de téléphone, de position précise, de mot de passe ni de jeton.
+- **Lecture :** réservée (`audit:read`), jamais d'écriture depuis l'interface.
+- **Conservation :** durée à fixer (question ouverte 24). Proposition : douze mois en ligne, puis archivage chiffré.
+- **Supervision :** alertes sur les motifs suspects (échecs de signature, divergences de paiement, pics de refus, créations d'administrateurs).
+
+## 11. Journalisation applicative
+
+- Journaux structurés par `src/lib/security/logger`, avec niveaux et identifiant de requête.
+- Liste blanche de champs ; redaction automatique de toute clé sensible (e-mail, téléphone, mot de passe, jeton, cookie, en-tête d'autorisation, latitude, longitude).
+- Aucun corps de requête ni de réponse n'est journalisé.
+- Les erreurs détaillées (traces, messages internes) restent dans les journaux du serveur. Le client reçoit un message générique avec une référence de corrélation que l'utilisateur peut communiquer au support.
+
+## 12. En-têtes, politique de contenu, origines croisées et CSRF
+
+| Mesure | Détail |
+| --- | --- |
+| HTTPS | Forcé ; en-tête `Strict-Transport-Security` (durée d'un an, sous-domaines ; préchargement seulement après validation) |
+| Politique de sécurité des contenus (CSP) | Objectif : politique stricte. L'usage d'un nonce impose le rendu dynamique des pages, ce qui nuit à la mise en cache ; l'arbitrage entre nonce, hachages d'intégrité et politique allégée pour les pages publiques sans contenu actif sera tranché en phase 2 sur la version de Next.js installée |
+| Anti-encadrement | `frame-ancestors 'none'` et `X-Frame-Options: DENY` |
+| Type de contenu | `X-Content-Type-Options: nosniff` |
+| Référent | `Referrer-Policy: strict-origin-when-cross-origin` |
+| Permissions du navigateur | `Permissions-Policy` : géolocalisation limitée au site, caméra et micro désactivés |
+| CORS | Aucun en-tête permissif : les API du site répondent uniquement à leur propre origine ; jamais de caractère générique ; aucune origine sur les webhooks (échanges de serveur à serveur). L'API de Supabase ayant sa propre politique d'origines, la protection de la base repose sur la RLS et non sur le CORS (point à vérifier en phase 2) |
+| CSRF | Voir M11 |
+
+## 13. Fichiers
+
+La politique de téléversement est décrite en M5 ; les seaux, chemins et politiques de stockage sont dans [database.md](database.md), section 9, et [roles-permissions.md](roles-permissions.md), section 5.6.
+
+## 14. Dépendances et chaîne d'approvisionnement
+
+Règle de CLAUDE.md, section 2 : aucune nouvelle dépendance sans justification écrite, vérification de son existence réelle (`npm view`), contrôle de sa maintenance et de son poids. Mesures complémentaires :
+
+- Fichier `package-lock.json` versionné ; installation reproductible par `npm ci` dans l'intégration continue.
+- Interdiction de `--force` et de `--legacy-peer-deps`, sauf conflit précis documenté.
+- `npm audit` dans l'intégration continue, bloquant au niveau « élevé » ; correction des dépendances à risque avant la mise en ligne.
+- Mises à jour de sécurité surveillées par le mécanisme natif de GitHub (alertes et mises à jour automatiques).
+- Contrôle des paquets au nom proche d'un paquet connu (usurpation de nom), des scripts d'installation et des licences.
+- Un script d'outillage (`scripts/`) vérifie l'existence de chaque dépendance déclarée.
+- Les versions exactes sont arrêtées en phase 2 ; aucune version n'est supposée dans ce document.
+
+## 15. Correspondance avec la liste de contrôle du cahier (partie 10)
+
+| Exigence du cahier | Mesure | Détail |
+| --- | --- | --- |
+| 10.1 RLS sur toutes les tables exposées | RLS activée et forcée, contrôle automatique | Section 5 ; [database.md](database.md) §8 |
+| 10.1 Politiques précises par opération | Politiques par rôle et opération, testées | [roles-permissions.md](roles-permissions.md) §5 |
+| 10.1 Restaurateur : ses données privées, ses restaurants, ses suppressions autorisées | Propriété par `owner_id` et clés étrangères | M1 |
+| 10.1 Pas d'accès aux paiements d'un autre | Politiques sur `payments` et `payment_transactions` | M1, M3 |
+| 10.1 Visiteurs : informations publiques des restaurants éligibles | Vues et fonctions publiques | ADR-009 |
+| 10.1 Administrateurs selon leurs permissions | Permissions explicites | [roles-permissions.md](roles-permissions.md) |
+| 10.1 Propriété vérifiée par l'identité et les relations | Identité de session, jamais valeur du client | Section 3, M1 |
+| 10.2 Validation côté serveur de toutes les données | Zod strict dans la chaîne de traitement | Section 3 |
+| 10.2 Autorisations sur chaque opération | Garde dans `safe-action`, RLS | Section 3 |
+| 10.2 Formats des e-mails et numéros | Schémas Zod ; format international contrôlé en base | [database.md](database.md) §4 |
+| 10.2 Coordonnées GPS | Bornes et emprise du pays, côté serveur et en base | [database.md](database.md) §4.5 |
+| 10.2 Taille et format des images | Contrôles serveur, seau, ré-encodage | M5 |
+| 10.2 Accès non autorisés empêchés | Autorisation à chaque niveau | Sections 3 et 5 |
+| 10.2 API protégées contre les abus | Limitation de débit à trois niveaux | ADR-007, M4 |
+| 10.3 Routes privées après authentification | Gardes serveur sur chaque page, action et route | Section 3 |
+| 10.3 Permissions côté serveur, pas seulement par middleware | Double contrôle | ADR-001, ADR-008 |
+| 10.3 Quatre rôles | Rôles et permissions | [roles-permissions.md](roles-permissions.md) |
+| 10.3 Middleware en complément | Le proxy ne fait que la langue et la session | ADR-001 |
+| 10.4 Aucun secret exposé (Supabase, paiement, webhooks, administration, configuration) | Variables validées, séparation serveur et client, test du bundle | Section 7 |
+| 10.4 Clé `service_role` serveur uniquement | `admin.ts` avec `server-only` | Section 7 |
+| 10.5 Limitation de débit, force brute | ADR-007, M6 à M8 | Section 9 |
+| 10.5 CSRF | Actions serveur, SameSite, contrôle d'origine | M11 |
+| 10.5 Injections SQL | Requêtes paramétrées | M9 |
+| 10.5 XSS | Texte brut, échappement, CSP | M10, section 12 |
+| 10.5 Vérification des webhooks | Signature, horodatage, événement unique | M3, ADR-004 |
+| 10.5 Journalisation des opérations sensibles | `audit_logs` en ajout seul | Section 10 |
+| 10.5 Gestion sécurisée des sessions | Sessions Supabase, expiration, ré-authentification | Section 8 |
+| 10.5 Sauvegardes régulières et procédure de restauration | Sauvegardes de Supabase (selon le plan) et essai de restauration documenté | Section 17 |
+
+## 16. Correspondance avec CLAUDE.md, section 5
+
+| Règle de CLAUDE.md | Mesure | Détail |
+| --- | --- | --- |
+| Aucun secret dans le code, variables validées au démarrage, `.env*` ignoré, seul `.env.example` versionné | Schéma Zod des variables, contrôles automatiques | Section 7 |
+| `service_role` uniquement dans `src/lib/supabase/admin.ts` (`server-only`), pour les webhooks, tâches planifiées et administration après contrôle | Une seule porte, usage audité | Sections 3 et 7 |
+| RLS dès la création ; sans politique, refus | Migrations qui activent la RLS ; contrôle automatique | Section 5 |
+| Données du navigateur non fiables ; Zod, identité et autorisation sur chaque action, route et page privée ; le middleware n'est qu'un complément | Chaîne de traitement unique | Section 3 |
+| `auth.getUser()` et jamais `getSession()` seul | Garde commune | Sections 6 et 8 |
+| Requêtes paramétrées uniquement | Fonctions SQL à arguments typés, client Supabase | M9 |
+| Prix et montants calculés côté serveur | `plan_prices` et fonction de création de paiement | M3 ; [pricing-currency-policy.md](pricing-currency-policy.md) |
+| Aucune erreur détaillée au client ; aucune donnée personnelle dans les journaux | Messages génériques, redaction | Section 11 |
+| Opérations sensibles dans `audit_logs` | Politique d'audit | Section 10 |
+
+## 17. Correspondance avec la liste de contrôle finale du cahier
+
+| Consigne du cahier | Mesure ou statut |
+| --- | --- |
+| Sortir les clés secrètes du code | Section 7 |
+| Ajouter `.env` à `.gitignore` | Section 7 ; test dans la phase 2 |
+| Ne pas laisser la base ouverte | RLS, schéma `private`, contrôles de l'intégration continue |
+| Chaque utilisateur ne voit que ses données | M1 |
+| Vérifier les autorisations côté serveur | Section 3 |
+| Protéger les pages d'administration | M2, garde serveur |
+| Service de connexion reconnu | Supabase Auth |
+| Limiter les tentatives de connexion | ADR-007 |
+| Faire expirer les sessions | Section 8 |
+| Vérifier chaque saisie côté serveur | Zod strict |
+| Requêtes paramétrées | M9 |
+| Contrôler le type et la taille des fichiers | M5 |
+| Ajouter les en-têtes de sécurité | Section 12 |
+| Limiter le CORS au domaine | Section 12 |
+| Calculer les prix côté serveur | M3 |
+| Vérifier la signature des webhooks | M3, ADR-004 |
+| Plafonner les dépenses liées à l'IA | Non applicable : aucune fonctionnalité d'IA dans la première version. Tout ajout futur exigera un plafond de dépense et une limitation de débit préalables |
+| Cacher les erreurs détaillées | Section 11 |
+| Aucune donnée personnelle dans les journaux | Section 11 |
+| Vérifier que chaque paquet existe réellement | Section 14 |
+| Séparer la base de test et la base de production | Projets Supabase distincts ([architecture.md](architecture.md) §4) |
+| Rechercher les secrets oubliés avant la mise en ligne | Section 7 |
+| Corriger les dépendances à risque | Section 14 |
+| Vérifier les dix principales vulnérabilités de l'OWASP | Section 18 |
+| Lancer de nouveaux agents qui n'ont jamais vu le code et attaquent l'application | Section 19 |
+| Forcer le HTTPS | Section 12 |
+| Sauvegardes automatiques de la base de données | Section 17.1 |
+| Vérifier que tout fonctionne avant la mise en ligne | Liste de contrôle de la phase 13 et [non-regression-matrix.md](non-regression-matrix.md) |
+
+### 17.1. Sauvegardes et restauration
+
+Exigence : sauvegardes régulières et procédure de restauration éprouvée. Les sauvegardes quotidiennes et la restauration à un instant donné proposées par Supabase dépendent du plan retenu (question ouverte 21) ; elles seront vérifiées avant la mise en ligne. Un guide d'exploitation (phase 13) décrira la procédure, et une restauration complète sera répétée sur un environnement de test au moins une fois avant le lancement. Le schéma est reproductible à partir des migrations versionnées ; les fichiers de Storage et les données ont une sauvegarde propre.
+
+## 18. Correspondance avec l'OWASP Top 10
+
+Correspondance fondée sur les catégories de l'édition 2021, dont l'intitulé reste stable ; l'édition en vigueur sera revérifiée avant la mise en ligne.
+
+| Catégorie | Mesures |
+| --- | --- |
+| A01 Contrôle d'accès défaillant | RLS, double contrôle, propriété vérifiée en base (M1, M2) |
+| A02 Défaillances cryptographiques | HTTPS et HSTS, mots de passe gérés par Supabase Auth, secrets hors du code, condensés HMAC |
+| A03 Injection | Requêtes paramétrées, Zod, absence de HTML saisi (M9, M10) |
+| A04 Conception non sécurisée | Modèle de menaces, refus par défaut, idempotence des paiements |
+| A05 Mauvaise configuration de sécurité | Contrôles automatiques, en-têtes, séparation des environnements (M18) |
+| A06 Composants vulnérables ou obsolètes | Audit des dépendances, mises à jour surveillées (M15) |
+| A07 Identification et authentification défaillantes | Supabase Auth, vérification d'e-mail, limites, second facteur recommandé (M6 à M8) |
+| A08 Défaillances d'intégrité des logiciels et des données | Verrouillage des dépendances, signature des webhooks, journaux en ajout seul |
+| A09 Journalisation et supervision insuffisantes | Politique d'audit, alertes (sections 10 et 11) |
+| A10 Falsification de requêtes côté serveur | Aucune récupération d'URL fournie par l'utilisateur (M13) |
+
+## 19. Plan de tests de sécurité
+
+1. **Tests automatisés en continu :** pgTAP (RLS, fonctions, contraintes), tests d'intégration des gardes, tests de signature des webhooks, tests de téléversement, tests des en-têtes de réponse (`tests/security`).
+2. **Contrôles de l'intégration continue :** RLS présente sur chaque table, inventaire des fonctions et des vues exposées, analyse des secrets, audit des dépendances, absence de secret dans le bundle.
+3. **Attaque par des agents indépendants (phase 12) :** des sessions neuves, qui n'ont jamais vu le code ni ce modèle de menaces, reçoivent uniquement l'adresse de l'environnement de préproduction et des comptes de test, et ont pour mission de trouver des failles. Ils agissent sur la préproduction seulement, jamais sur la production, sans action destructrice, et leurs définitions résident dans `.claude/agents/`. Chaque faille est rapportée avec une explication en termes simples, une preuve de reproduction et une correction proposée ; chaque correction reçoit un test de non-régression.
+4. **Revue avant le lancement :** OWASP Top 10, essai de restauration, analyse de l'historique du dépôt, vérification des variables d'environnement de production.
+
+## 20. Limites et hypothèses
+
+- Certaines protections dépendent du plan Supabase et Vercel (durées de session, sauvegardes, règles de pare-feu) : à confirmer avant la phase 13.
+- La sécurité du prestataire de paiement ne peut pas être décrite avant l'obtention de sa documentation (question ouverte 11).
+- Les valeurs de limitation et de durée sont des propositions à calibrer.
+- Aucun test d'intrusion réel n'a été réalisé à ce stade : ce document décrit une conception, pas un résultat.

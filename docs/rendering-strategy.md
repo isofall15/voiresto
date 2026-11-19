@@ -1,0 +1,117 @@
+# Stratégie de rendu
+
+- **Statut :** proposition de la phase 1, à valider. Les mécanismes exacts de Next.js (noms des options, invalidation du cache) seront confirmés dans la documentation de la version installée en phase 2.
+- **Date :** 19 novembre 2026.
+- **Sources :** cahier des charges, partie 12 (rendu hybride) et partie 11 (performances) ; CLAUDE.md, section 4.
+- **Documents liés :** [architecture.md](architecture.md) (ADR-001), [security.md](security.md) (section 12), [scalability.md](scalability.md).
+
+## 1. Principes
+
+1. **Le rendu est choisi page par page**, jamais globalement. La déclaration `export const dynamic = 'force-dynamic'` n'est placée que dans les routes privées ou réellement dynamiques (CLAUDE.md, section 4) : jamais dans le gabarit racine, ni dans le gabarit de langue, ni dans une page publique.
+2. **Les pages publiques sont servies par le cache** autant que possible (SSG ou ISR) : elles sont plus rapides sur réseau lent, moins coûteuses et mieux référencées.
+3. **Les espaces authentifiés sont dynamiques** et ne sont jamais mis en cache partagé.
+4. **Une page publique ne lit jamais l'identité du visiteur** (cookies, en-têtes, session) : cela la rendrait dynamique et risquerait de mettre en cache des données personnelles. L'en-tête public ne montre donc qu'un lien « Espace professionnel », sans état de connexion ; l'état de connexion est résolu dans l'espace privé.
+5. **Les réponses publiques ne posent aucun cookie**, car un cookie empêche la mise en cache par le réseau de diffusion.
+6. **Peu de JavaScript** : les Server Components sont la norme ; les îlots interactifs (géolocalisation, sélecteurs, formulaires) sont minuscules et chargés au besoin.
+
+Définitions utilisées :
+
+| Mode | Principe | Quand l'employer |
+| --- | --- | --- |
+| SSG (statique) | Page produite au déploiement, servie par le cache | Contenu identique pour tous et qui change rarement |
+| ISR | Page produite à la première demande ou au déploiement, puis régénérée en arrière-plan à intervalle ou à la demande | Contenu public qui change, en grand nombre |
+| SSR (dynamique à chaque requête) | Page produite à chaque requête | Contenu dépendant de paramètres variés, d'un utilisateur ou d'une donnée toujours fraîche |
+| Dynamique privée | SSR avec `force-dynamic` et `Cache-Control: private, no-store` | Espaces authentifiés |
+
+### Arbre de décision
+
+```mermaid
+flowchart TD
+  Q1{"La page dépend-elle de l'utilisateur connecté ?"} -- Oui --> D1["Dynamique privée : force-dynamic, pas de cache, noindex"]
+  Q1 -- Non --> Q2{"Le contenu est-il identique pour tous les visiteurs ?"}
+  Q2 -- Non, paramètres de requête variés --> D2["SSR, avec cache de la donnée sous-jacente"]
+  Q2 -- Oui --> Q3{"Le contenu change-t-il après le déploiement ?"}
+  Q3 -- Non --> D3["SSG"]
+  Q3 -- Oui --> D4["ISR avec invalidation à la demande"]
+```
+
+## 2. Pages et modes de rendu
+
+Les chemins sont donnés sans préfixe de langue ; tous sont précédés de `/[locale]` (`fr`, `en`, `es`, `pt`, `ar`). Les segments de chemin sont identiques dans toutes les langues (proposition, question ouverte 27 de [architecture.md](architecture.md)).
+
+### 2.1. Pages publiques
+
+| Page | Mode | Régénération | Indexation | Justification |
+| --- | --- | --- | --- | --- |
+| Accueil (`/`) | SSG, un pré-rendu par langue | Au déploiement | Oui, avec balises hreflang | Contenu identique pour tous : présentation, barre de recherche, liens. La liste des restaurants proches est un petit îlot client qui appelle l'API publique de lecture après autorisation de la géolocalisation, sans empêcher la mise en cache de la page |
+| Recherche (`/search`) | SSR (dynamique à chaque requête) pour les recherches par nom et par zone ; la recherche par position passe par l'API publique en lecture | Aucune (la donnée sous-jacente est mise en cache) | Non (`noindex`, suivi des liens autorisé) | Les résultats dépendent des paramètres de l'URL. Les placer dans le HTML évite un aller-retour réseau supplémentaire sur connexion lente. Les pages de résultats de recherche n'ont pas de valeur de référencement propre |
+| Restaurant (`/restaurants/[slug]`) | ISR | Intervalle de dix minutes (proposition) et invalidation à la demande à chaque modification ou changement de statut | Oui, données structurées pour les restaurants, hreflang | Des millions de pages potentielles : on ne les pré-génère pas toutes. Chaque page est produite à la première demande puis mise en cache. Un restaurant devenu inéligible renvoie une page « introuvable » après régénération |
+| Menus d'un restaurant (`/restaurants/[slug]/menus`) | ISR, même régime que la page du restaurant | Identique | Oui | Les menus changent avec le restaurant. L'état « ouvert maintenant » n'est jamais calculé dans le HTML mis en cache : il est calculé dans un îlot client à partir des horaires et du fuseau du restaurant |
+| Page hors connexion (`/offline`) | SSG | Au déploiement | Non | Pré-mise en cache par le service worker (ADR-010) |
+| Pages légales ou de contact (si décidées) | SSG | Au déploiement | Oui | Contenu stable |
+| Pages introuvable et erreur | Statique | Au déploiement | Non | Messages génériques, sans détail technique |
+
+Une page de restaurant devenue inéligible peut rester visible jusqu'à la fin de l'intervalle de régénération (dix minutes) ; c'est un compromis assumé. Le retrait effectif des résultats de recherche, lui, est immédiat, car l'éligibilité y est contrôlée à chaque requête ([architecture.md](architecture.md), ADR-003).
+
+### 2.2. Pages d'authentification
+
+| Page | Mode | Indexation | Justification |
+| --- | --- | --- | --- |
+| Connexion, inscription, vérification du code, mot de passe oublié, réinitialisation | Dynamique (lecture des cookies pour rediriger un utilisateur déjà connecté) | Non | Faible trafic ; la redirection côté serveur est plus fiable et plus légère. Réponse `Cache-Control: no-store`. Formulaires par actions serveur, pages très légères |
+
+### 2.3. Espaces privés
+
+| Page | Mode | Indexation | Justification |
+| --- | --- | --- | --- |
+| Espace restaurateur (`/dashboard/**`) | Dynamique privée, `force-dynamic` explicite | Non | Données propres à l'utilisateur ; garde serveur sur chaque page ([security.md](security.md), section 3) |
+| Espace administrateur (`/admin/**`) | Dynamique privée, `force-dynamic` explicite | Non | Idem ; second facteur recommandé |
+
+### 2.4. Fichiers spéciaux
+
+| Fichier | Mode | Détail |
+| --- | --- | --- |
+| `sitemap.ts` | ISR, régénération quotidienne (proposition) | Index de plans de site découpés en lots (la limite du protocole est de cinquante mille adresses par fichier), uniquement les restaurants éligibles, avec les variantes de langue |
+| `robots.ts` | Statique | Interdit l'indexation de `/api`, des espaces privés et de l'authentification ; indique le plan de site |
+| `manifest.ts` | Statique | Nom, icônes, couleurs issues des jetons du design system, `display` autonome |
+
+### 2.5. Routes d'API
+
+Les mutations passent par des actions serveur ; `src/app/api` ne contient que :
+
+| Route | Mode | Cache | Détail |
+| --- | --- | --- | --- |
+| `GET /api/restaurants/nearby` | Dynamique, lecture publique | `public`, courte durée partagée avec revalidation en arrière-plan (valeurs à calibrer en phase 8) | Paramètres validés, coordonnées arrondies, dix résultats au plus, champs minimaux |
+| `GET /api/restaurants/search` | Dynamique, lecture publique | Idem | Recherche par nom et par zone, mêmes limites |
+| `GET /api/geo/**` (pays, niveaux, enfants d'une unité) | Lecture publique | Longue durée, invalidation lors d'un import | Réponses minimales : identifiant et nom |
+| `POST /api/webhooks/[prestataire]` | Dynamique | Aucun | Corps brut lu pour la vérification de signature ; réponse rapide |
+| `GET /api/cron/[tâche]` | Dynamique | Aucun | Secret vérifié ; tâche idempotente |
+
+## 3. Invalidation du cache
+
+| Événement | Contenu invalidé |
+| --- | --- |
+| Modification des informations, des photos ou des menus d'un restaurant | Étiquette du restaurant (page, menus) |
+| Changement de statut (activation, désactivation, suspension, expiration) | Étiquette du restaurant et plan de site |
+| Import géographique | Étiquette de la géographie |
+| Expiration traitée par la tâche planifiée | Étiquettes des restaurants concernés, par lots bornés |
+
+La procédure repose sur l'invalidation par étiquette ou par chemin de Next.js ; la signature exacte des fonctions sera vérifiée dans la version installée.
+
+## 4. Règles de mise en œuvre
+
+1. Le gabarit racine et le gabarit de langue sont statiques : les cinq langues sont déclarées à la génération. La bibliothèque d'internationalisation retenue en phase 2 doit permettre le rendu statique (certaines lisent les en-têtes de la requête, ce qui rend la page dynamique) : c'est un critère de choix.
+2. Aucune page publique ne lit cookies, en-têtes ou paramètres de requête, sauf la page de recherche, dynamique par nature.
+3. Les parties lentes d'une page dynamique sont diffusées progressivement (écrans de chargement et découpage), pour afficher rapidement le contenu essentiel.
+4. Les requêtes de données identiques au sein d'une même requête sont dédoublonnées.
+5. La politique de sécurité des contenus ne doit pas imposer de rendu dynamique aux pages publiques sans arbitrage explicite ([security.md](security.md), section 12).
+6. Images : formats modernes, dimensions déclarées pour éviter les décalages de mise en page, chargement différé sous la ligne de flottaison, priorité pour l'image principale visible au chargement.
+7. Polices hébergées par le site, sous-ensemble de caractères nécessaire, affichage immédiat d'une police de secours.
+8. Chaque page publique définit ses métadonnées (titre, description, Open Graph, URL canonique, hreflang) ; les pages de restaurant ajoutent les données structurées de type restaurant (nom, adresse, position, téléphone, horaires, menu).
+9. Langue arabe : attribut de direction de droite à gauche posé au niveau du document, styles en propriétés logiques ; aucun effet sur le mode de rendu.
+
+## 5. Vérifications
+
+- Un test de parcours vérifie que chaque page publique est accessible sans authentification (cahier, partie 16).
+- Un script d'intégration continue lit le résultat du build et compare le mode de rendu de chaque route à ce document : toute page publique devenue dynamique par accident fait échouer le build.
+- Un test vérifie que `force-dynamic` n'apparaît que dans les fichiers des espaces privés, de l'authentification et des routes d'API dynamiques.
+- Les budgets de poids et de performance sont contrôlés en phase 12 ([scalability.md](scalability.md), section 9).

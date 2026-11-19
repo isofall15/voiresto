@@ -1,0 +1,243 @@
+# Stratégie des données géographiques
+
+- **Statut :** proposition de la phase 1, à valider avant la phase 5.
+- **Date :** 19 novembre 2026.
+- **Sources :** cahier des charges, parties 2.1, 4.2, 4.3 et 14 ; CLAUDE.md (aucune donnée officielle inventée).
+- **Documents liés :** [database.md](database.md), [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md).
+
+Ce document définit comment Nearesto collecte, normalise, stocke et met à jour les subdivisions administratives de chaque pays, sans jamais imposer de subdivision qui n'existe pas. Il ne contient aucune donnée : aucune liste de régions, de communes ou de villages n'est écrite de mémoire. Toute donnée sera importée depuis une source vérifiée et tracée.
+
+## 1. Principes
+
+1. **Le pays commande.** La hiérarchie de chaque pays est décrite par des données (table de correspondance), pas par du code. Ajouter un pays ne demande aucune modification du schéma ni de l'interface.
+2. **Aucune subdivision artificielle.** Un niveau qui n'existe pas dans un pays n'est ni affiché ni exigé.
+3. **Chaque donnée a une provenance.** Source, version, licence et empreinte de chaque import sont enregistrées.
+4. **Les sources officielles priment**, puis les jeux de données ouverts de référence, puis les contributions communautaires.
+5. **La licence est vérifiée avant l'import**, jamais après.
+6. **La donnée évolue** : fusions, créations et changements de nom sont gérés sans casser les restaurants déjà enregistrés.
+7. **Légèreté.** On ne stocke ni polygones ni cartes : noms, hiérarchie, codes et centroïdes suffisent à la saisie et à la recherche (le cahier n'impose aucune carte).
+
+## 2. Le problème : des hiérarchies qui diffèrent
+
+Le cahier décrit la chaîne Pays → Région → Département → Arrondissement → Commune → Ville ou village, tout en précisant que « les pays dont le découpage administratif ne correspond pas exactement à cette hiérarchie devront disposer d'un mécanisme de correspondance adapté, sans imposer artificiellement des subdivisions inexistantes ». Les exemples suivants sont **indicatifs** : ils illustrent le type de différences à gérer et seront confirmés ou corrigés par la source officielle de chaque pays lors de l'import.
+
+```mermaid
+flowchart TB
+  subgraph A["Exemple A : six niveaux comme dans le cahier"]
+    A1["Pays"] --> A2["Région"] --> A3["Département"] --> A4["Arrondissement"] --> A5["Commune"] --> A6["Ville ou village"]
+  end
+  subgraph B["Exemple B : l'arrondissement est sous la commune"]
+    B1["Pays"] --> B2["Département"] --> B3["Commune"] --> B4["Arrondissement"] --> B5["Village ou quartier de ville"]
+  end
+  subgraph C["Exemple C : trois niveaux seulement"]
+    C1["Pays"] --> C2["Comté"] --> C3["Sous-comté"] --> C4["Ward"]
+  end
+```
+
+Constats :
+
+- Le nombre de niveaux varie (de trois à cinq ou six selon les pays).
+- Les noms et l'ordre des niveaux varient : l'arrondissement peut se trouver au-dessus ou au-dessous de la commune, selon le pays.
+- Certains niveaux n'existent que pour certaines zones d'un même pays.
+- Dans certains pays, circonscriptions administratives et collectivités territoriales ne s'emboîtent pas strictement.
+- Le dernier niveau officiel peut être trop grossier pour un restaurant (un quartier ou un village n'y figure pas).
+
+Le cahier dit que chaque sélection filtre le niveau inférieur : cette propriété est conservée telle quelle. Ce qui devient flexible, c'est la liste des niveaux (question ouverte 14 de [architecture.md](architecture.md)).
+
+## 3. Modèle générique
+
+### 3.1. Tables
+
+```mermaid
+erDiagram
+  COUNTRIES ||--o{ COUNTRY_ADMIN_LEVELS : "définit les niveaux"
+  COUNTRIES ||--o{ ADMINISTRATIVE_UNITS : "contient"
+  COUNTRY_ADMIN_LEVELS ||--o{ ADMINISTRATIVE_UNITS : "type"
+  ADMINISTRATIVE_UNITS ||--o{ ADMINISTRATIVE_UNITS : "parent de"
+  ADMINISTRATIVE_UNITS ||--o{ ADMINISTRATIVE_UNIT_NAMES : "nom par langue"
+  GEO_IMPORT_BATCHES ||--o{ ADMINISTRATIVE_UNITS : "provenance"
+  ADMINISTRATIVE_UNITS ||--o{ ADMINISTRATIVE_UNIT_SUGGESTIONS : "sous"
+
+  COUNTRY_ADMIN_LEVELS {
+    uuid id PK
+    uuid country_id FK
+    smallint depth
+    text code
+    jsonb labels
+    text slot
+    boolean is_required
+  }
+  ADMINISTRATIVE_UNITS {
+    uuid id PK
+    uuid country_id FK
+    uuid level_id FK
+    uuid parent_id FK
+    text name
+    text name_search
+    text external_ref
+    boolean is_active
+    uuid replaced_by_id FK
+    uuid import_batch_id FK
+  }
+  GEO_IMPORT_BATCHES {
+    uuid id PK
+    text source_code
+    text source_version
+    text licence_code
+    timestamptz retrieved_at
+    text checksum_sha256
+  }
+```
+
+- **`country_admin_levels`** (table de correspondance des niveaux propres à chaque pays). Une ligne par niveau et par pays : `depth` (rang dans le pays, à partir de 1), `code` (identifiant du niveau dans ce pays), `labels` (libellés par langue, par exemple « Département » en français), `slot` (rattachement facultatif à un champ du cahier : région, département, arrondissement, commune, localité), `is_required` (le restaurateur doit-il choisir ce niveau ?). Un pays ne déclare que les niveaux qui existent.
+- **`administrative_units`** : table hiérarchique unique. `parent_id` pointe vers l'unité parente ; `level_id` indique son niveau propre au pays. Règles : le parent appartient au même pays ; la profondeur du parent est strictement inférieure à celle de l'enfant (un niveau peut être sauté lorsqu'une unité n'a pas d'intermédiaire) ; la combinaison pays, niveau, parent et nom normalisé est unique.
+- **`administrative_unit_names`** : noms de chaque unité par langue de l'interface ; `administrative_units.name` porte le nom officiel.
+- **`geo_import_batches`** : provenance et licence de chaque import.
+- **`administrative_unit_suggestions`** : localités proposées par des restaurateurs, en attente de validation.
+
+### 3.2. Comportement du formulaire géographique
+
+1. Le restaurateur choisit un pays.
+2. L'interface lit les niveaux de ce pays dans l'ordre de `depth`, avec leurs libellés dans la langue courante.
+3. Pour chaque niveau, elle propose uniquement les enfants de l'unité choisie au niveau précédent.
+4. Si l'unité choisie n'a aucun enfant au niveau suivant, ce niveau est sauté.
+5. Si la localité cherchée est absente, le restaurateur peut saisir son nom dans une zone contrôlée (section 8) ; le restaurant est alors rattaché à l'unité la plus fine connue.
+6. Le serveur revalide la cohérence de la chaîne complète (appartenance au pays, parenté, niveaux), sans se fier à l'interface.
+
+Le restaurant stocke l'unité la plus fine connue (`admin_unit_id`) et la liste de ses ancêtres (`admin_path`). Les filtres de recherche par pays, région ou ville s'appuient sur ce chemin sans requête récursive ([database.md](database.md), section 6).
+
+### 3.3. Correspondance avec les champs du cahier
+
+| Champ du cahier | Traitement |
+| --- | --- |
+| Pays | Obligatoire ; table `countries` |
+| Région, département, arrondissement, commune | Affichés **seulement si le pays possède ce niveau**, avec le libellé local ; obligatoires selon `is_required` |
+| Ville ou village | Dernier niveau de la hiérarchie, ou saisie contrôlée si absent des données |
+| Quartier | Obligatoire ; texte contrôlé avec suggestions tirées des restaurants existants (question ouverte 15) |
+
+C'est la précision de la partie 4.2 du cahier sur les découpages différents qui justifie ce traitement. Elle remplace l'obligation de renseigner six niveaux fixes par l'obligation de renseigner tous les niveaux réels du pays.
+
+## 4. Sources candidates et licences
+
+Contrôle de fiabilité : les licences de GADM et de geoBoundaries ont été vérifiées dans leurs pages officielles ou dans des sources secondaires le 19 novembre 2026 ; GeoNames n'a été retrouvé que dans une source secondaire. Les autres lignes proviennent de connaissances générales non revérifiées. **La licence de chaque source sera relue sur sa page officielle, et conservée dans `geo_import_batches`, avant tout import.**
+
+### 4.1. Hiérarchie administrative et noms
+
+| Source | Contenu utile | Licence | Usage proposé | Précautions |
+| --- | --- | --- | --- | --- |
+| Organismes statistiques et administratifs nationaux (par exemple l'agence nationale de statistique de chaque pays, les textes officiels de découpage) | Hiérarchie officielle, noms, codes, textes de loi | Propre à chaque institution ; à demander ou à lire pays par pays | Source de vérité de la hiérarchie et des noms officiels | Formats variables ; mise à jour irrégulière ; autorisation de réutilisation à obtenir si absente |
+| OCHA, jeux de limites administratives communes (COD-AB), publiés sur la plateforme HDX | Limites, noms et codes de lieux normalisés (« P-codes ») pour de nombreux pays | Indiquée sur la fiche de chaque jeu de données ; à vérifier un par un | Squelette de la hiérarchie et codes de rapprochement lorsque le pays est couvert | Couverture et niveau de détail inégaux ; version et date à enregistrer |
+| geoBoundaries | Limites administratives de plusieurs niveaux, métadonnées de provenance | Licence Creative Commons Attribution 4.0 pour le jeu ouvert, avec des exceptions possibles par frontière : lire la métadonnée de chaque jeu | Contrôle croisé, emprises, centroïdes | Peu de noms multilingues ; certaines frontières ont une licence différente |
+| OpenStreetMap | Limites administratives et lieux (villes, villages, quartiers) | Open Database License (ODbL) : attribution et partage à l'identique pour les bases dérivées | Complément pour les villages et les quartiers lorsque la licence est acceptée (question ouverte 16) | Couverture très inégale ; données saisies par des contributeurs, non officielles ; obligations d'attribution à afficher |
+| GeoNames | Répertoire de lieux, codes de subdivisions, noms alternatifs | Creative Commons Attribution 4.0 (à confirmer sur le site officiel) | Noms alternatifs, localités, recoupement | Hiérarchie non officielle ; qualité variable |
+| Wikidata | Identifiants croisés, noms multilingues, codes ISO de subdivisions | Domaine public (CC0) | Noms dans les cinq langues, recoupement | Couverture inégale ; données collaboratives |
+| Natural Earth | Pays et premières subdivisions à petite échelle | Domaine public | Emprises de pays, contrôle de plausibilité | Échelle trop grossière pour les niveaux fins |
+| Overture Maps (thème des divisions) | Divisions administratives dérivées de plusieurs sources | Variable selon le thème et l'origine des données (une partie dérivée d'OpenStreetMap relève de l'ODbL) ; à vérifier | Recoupement uniquement | Ne pas en faire une source primaire sans lecture de la licence du thème |
+| **GADM** | Limites administratives mondiales | **Usage non commercial uniquement ; redistribution et usage commercial interdits sans autorisation préalable** | **Exclue** pour Nearesto (service payant), sauf accord écrit | Très répandue dans les outils : vérifier qu'aucun import ne s'en inspire par inadvertance |
+
+### 4.2. Référentiels du pays (indicatifs, devises, fuseaux, noms)
+
+| Besoin | Source candidate | Licence | Précautions |
+| --- | --- | --- | --- |
+| Codes de pays | Norme ISO 3166-1, relayée par des listes ouvertes | Le texte de la norme est protégé ; la réutilisation des codes est à vérifier | Utiliser une liste ouverte publiée avec une licence claire |
+| Indicatifs téléphoniques | Plan de numérotation de l'Union internationale des télécommunications (recommandation E.164) | À vérifier | Recouper avec une autre source avant import |
+| Devises et unité minimale | Liste ISO 4217 publiée par l'organisme d'enregistrement | À vérifier | Contrôler l'exposant (nombre de décimales) devise par devise |
+| Fuseaux horaires | Base de données de fuseaux de l'IANA | Domaine public | Un pays peut compter plusieurs fuseaux : le restaurant porte le sien |
+| Noms de pays et de langues dans cinq langues | Données de localisation Unicode (CLDR) | Licence Unicode, permissive | Vérifier les formes en arabe |
+
+Aucune de ces valeurs n'est saisie de mémoire dans les jeux de données : elles sont importées, contrôlées par un script, et relues par une personne.
+
+## 5. Processus de collecte et de normalisation par pays
+
+```mermaid
+flowchart TD
+  P1["1. Inventaire : hiérarchie officielle du pays"] --> P2["2. Choix des sources et lecture des licences"]
+  P2 --> P3["3. Récupération brute hors du dépôt, empreinte et date enregistrées"]
+  P3 --> P4["4. Normalisation en tables de préparation"]
+  P4 --> P5["5. Contrôles automatiques"]
+  P5 --> P6{"Contrôles réussis ?"}
+  P6 -- Non --> P4
+  P6 -- Oui --> P7["6. Revue humaine par une personne connaissant le pays"]
+  P7 --> P8["7. Import idempotent dans supabase/seed"]
+  P8 --> P9["8. Rapport d'import et mise en service du pays"]
+```
+
+1. **Inventaire.** Décrire la hiérarchie officielle du pays (niveaux, noms, ordre, existence partielle) à partir des textes et de l'organisme de statistique. Résultat : les lignes de `country_admin_levels`.
+2. **Choix des sources.** Une source primaire par pays, des sources de recoupement, licence lue et consignée.
+3. **Récupération.** Les fichiers bruts ne sont pas versionnés dans le dépôt (poids, licence) ; seuls leur adresse, leur version et leur empreinte le sont. Un script de `scripts/` automatise le téléchargement et la vérification de l'empreinte.
+4. **Normalisation** (section 6).
+5. **Contrôles automatiques :** aucun orphelin ; parent du même pays et de profondeur inférieure ; pas de doublon ; noms non vides ; effectifs par niveau comparés aux chiffres officiels avec un seuil d'écart documenté ; centroïdes situés dans l'emprise du pays ; codes de source uniques.
+6. **Revue humaine :** une personne qui connaît le pays relit les niveaux, les libellés locaux et un échantillon d'unités. Le résultat de la revue est consigné.
+7. **Import :** script idempotent (rejouable sans doublons grâce au code de source), exécuté en préproduction puis en production, avec rapport (créées, mises à jour, désactivées).
+8. **Mise en service :** le pays n'est activé (`is_enabled`) qu'une fois les contrôles et la revue réussis.
+
+Le volume des localités fines (villages, quartiers) peut être important. Le jeu de départ de `supabase/seed/` se limite aux niveaux officiels jusqu'à la commune ou à son équivalent ; les localités plus fines arrivent progressivement, par import après décision de licence et par suggestions validées.
+
+## 6. Règles de normalisation
+
+- Texte Unicode normalisé (forme NFC), espaces superflus supprimés, apostrophes et tirets typographiques unifiés pour la clé de recherche.
+- Le nom officiel est conservé tel quel dans `name` ; la clé `name_search` est en minuscules, sans accents ni ponctuation, pour la recherche et l'autocomplétion.
+- Noms par langue dans `administrative_unit_names` ; à défaut de traduction, le nom officiel est affiché.
+- Identifiant stable de la source (`external_ref`) conservé pour permettre les mises à jour par comparaison.
+- Les homonymes sont légitimes lorsqu'ils ont des parents différents ; ils sont départagés par la chaîne complète affichée.
+- Aucune unité « technique » ou « autre » n'est créée pour combler un trou : une absence est traitée par saisie contrôlée.
+
+## 7. Mise à jour
+
+- **Fréquence :** revue annuelle de chaque pays actif, et revue immédiate lors d'un changement officiel connu (création, fusion, scission, renommage).
+- **Principe :** on compare le nouvel import à l'ancien par `external_ref`, on classe les écarts (ajout, renommage, déplacement, fusion, scission, suppression) et on les fait valider avant application.
+- **Aucune suppression physique** d'une unité utilisée : elle est désactivée (`is_active`) et reliée à son remplaçante (`replaced_by_id`). Les restaurants rattachés à une unité désactivée continuent de s'afficher ; leur propriétaire reçoit une notification pour confirmer la nouvelle localité.
+- **Traçabilité :** chaque import crée une ligne dans `geo_import_batches` ; chaque changement manuel est inscrit dans `audit_logs` (permission `geography:manage`).
+- **Veille :** liste des organismes officiels à consulter par pays, tenue dans le guide d'exploitation (phase 13).
+
+## 8. Saisie contrôlée complémentaire
+
+Lorsqu'une localité manque dans les données (cahier, partie 4.2) :
+
+```mermaid
+flowchart TD
+  S1["Le restaurateur ne trouve pas sa localité"] --> S2["Il saisit un nom sous l'unité la plus fine connue"]
+  S2 --> S3["Contrôle serveur : longueur, caractères, limitation de débit, doublons évidents"]
+  S3 --> S4["Suggestion enregistrée, restaurant rattaché à l'unité parente avec la localité en attente"]
+  S4 --> S5{"Décision d'un administrateur"}
+  S5 -- Approuvée --> S6["Création de l'unité, restaurant rattaché"]
+  S5 -- Doublon --> S7["Rattachement à l'unité existante"]
+  S5 -- Refusée --> S8["Notification au restaurateur"]
+```
+
+- Une suggestion ne crée jamais directement une unité : la validation relève de `geography:manage`.
+- Le texte saisi est du texte brut ; il est échappé à l'affichage.
+- Le nombre de suggestions par utilisateur et par jour est limité.
+
+## 9. Coordonnées GPS et cohérence
+
+- La position du restaurant est indépendante de la géographie administrative : elle est saisie ou lue par le téléphone et validée côté serveur (bornes, emprise du pays).
+- Les emprises de pays proviennent d'une source de plausibilité (section 4) ; elles servent à détecter les inversions de latitude et de longitude, pas à interdire un point proche d'une frontière.
+- La position n'est pas obligatoirement contenue dans les limites de l'unité administrative choisie : les centroïdes seuls sont stockés. Un écart important déclenche un avertissement, pas un refus.
+
+## 10. Diffusion des listes dépendantes
+
+- Les listes de niveaux et d'enfants sont des données publiques qui changent rarement : elles sont servies en lecture seule, avec mise en cache de longue durée et invalidation lors d'un import.
+- Les réponses ne contiennent que l'identifiant et le nom (dans la langue courante), triés ; la taille de chaque réponse reste faible pour les réseaux lents.
+- La recherche par nom d'unité s'appuie sur l'index de similarité du champ de recherche ([database.md](database.md), section 6).
+
+## 11. Plan de déploiement par lots
+
+| Lot | Pays | Remarque |
+| --- | --- | --- |
+| 1 | Pays pilote (à choisir, question ouverte 13) | Sert à éprouver tout le processus et le modèle |
+| 2 | Autres pays de la zone UEMOA | Réutilise les sources et les contrôles du lot 1 |
+| 3 | Pays de la zone CEMAC | Hiérarchies et sources à confirmer |
+| 4 | Autres marchés d'Afrique subsaharienne listés dans le cahier | Notamment les pays dont les niveaux diffèrent le plus |
+
+La liste complète des pays est celle de la partie 2.1 du cahier. L'ordre est une proposition fondée sur celui du cahier.
+
+## 12. Risques
+
+| Risque | Parade |
+| --- | --- |
+| Licence incompatible avec un service commercial | Lecture avant import, exclusion de GADM, avis juridique si doute |
+| Données incomplètes ou obsolètes | Saisie contrôlée, revue humaine, mise à jour annuelle |
+| Hiérarchie mal comprise pour un pays | Revue par une personne connaissant le pays, inventaire d'abord |
+| Volume de localités fines | Import progressif, index adaptés, listes paginées |
+| Attribution oubliée | Page de mentions légales listant les sources et licences ; obligation consignée dans `geo_import_batches` |
