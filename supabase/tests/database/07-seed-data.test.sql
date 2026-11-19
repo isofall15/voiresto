@@ -3,7 +3,7 @@
 -- Sources : docs/geography-strategy.md, section 4.3.
 begin;
 
-select plan(23);
+select plan(28);
 
 select is((select count(*)::int from public.countries), 24, 'les 24 pays du cahier sont chargés');
 select is((select count(*)::int from public.currencies), 12, 'les 12 devises de ces pays sont chargées');
@@ -104,6 +104,33 @@ select is(
 select is(
   (select count(*)::int from public.user_roles), 0,
   'aucun rôle attribué dans les données de départ (le premier superadministrateur est créé par procédure d''amorçage)'
+);
+
+-- Tarifs de départ (003_pricing_plans.sql) : seul le franc CFA est chargé ; aucun prix n'est inventé pour les autres
+-- devises (docs/pricing-currency-policy.md).
+select results_eq(
+  $$ select currency_code::text, amount_minor, period_months::int, is_active
+     from public.pricing_plans where plan_code = 'restaurant_base' order by currency_code $$,
+  $$ values ('XAF'::text, 3000::bigint, 1, true), ('XOF'::text, 3000::bigint, 1, true) $$,
+  'le tarif de base est de 3 000 en XOF et en XAF, pour un mois, actif'
+);
+select is(
+  (select count(*)::int from public.pricing_plans), 2,
+  'seuls deux tarifs sont chargés (XOF et XAF)'
+);
+select is(
+  (select count(*)::int from public.pricing_plans where currency_code not in ('XOF', 'XAF')), 0,
+  'aucun prix pour une autre devise : ils seront ajoutés après validation par le propriétaire'
+);
+select lives_ok(
+  $$ insert into public.pricing_plans (plan_code, currency_code, amount_minor, period_months, effective_from, is_active)
+     values ('restaurant_base', 'XOF', 3000, 1, '2026-11-19 00:00:00+00', true)
+     on conflict (plan_code, currency_code, period_months, effective_from) do nothing $$,
+  'rejouer le chargement des tarifs ne produit ni erreur ni doublon (idempotent)'
+);
+select is(
+  (select count(*)::int from public.pricing_plans), 2,
+  'après un nouveau chargement, toujours deux tarifs'
 );
 
 select * from finish();

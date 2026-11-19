@@ -1,13 +1,13 @@
 # Base de données
 
-- **Statut :** le schéma du périmètre « comptes, droits et géographie » est **réalisé** (phase 6, migrations de `supabase/migrations/`) ; la section 0 en donne l'état réel et les écarts avec la conception initiale. Le reste du schéma (restaurants, menus, abonnements, paiements, publicité, notifications, audit) reste à concevoir en détail au prompt 07 et suivants.
+- **Statut :** le schéma **complet** est **réalisé** (phases 6 et 7, migrations de `supabase/migrations/`) : comptes, droits, géographie, restaurants, menus, tarifs, abonnements, paiements, publicité, notifications et audit. La section 0 en donne l'état réel et les écarts avec la conception initiale ; la section 2 les diagrammes ; la section 11 le dictionnaire de toutes les colonnes. Les politiques RLS et les privilèges de colonnes arrivent au prompt 08.
 - **Date :** 19 novembre 2026.
 - **Sources :** cahier des charges, parties 9.3 et 14 ; CLAUDE.md, sections 3 et 5.
 - **Documents liés :** [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md), [security.md](security.md), [geography-strategy.md](geography-strategy.md), [pricing-currency-policy.md](pricing-currency-policy.md).
 
 Les noms de tables et de colonnes sont en anglais, les commentaires en français (CLAUDE.md, section 1). Les noms de fonctions SQL cités sont provisoires.
 
-## 0. Schéma réel (phase 6) et écarts avec la conception initiale
+## 0. Schéma réel (phases 6 et 7) et écarts avec la conception initiale
 
 Les migrations ci-dessous sont **la source de vérité** du schéma ; ce document la décrit. En cas de différence entre une section de conception (sections 3 à 10) et cette section, c'est cette section qui prévaut.
 
@@ -26,8 +26,17 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261119211600_currencies_and_countries.sql` | `currencies`, `countries`, `country_admin_levels`, `country_payment_methods` |
 | `20261119211700_administrative_regions.sql` | `administrative_regions` et ses contrôles de hiérarchie |
 | `20261119211800_explicit_grants_and_rls_audit.sql` | Droits explicites du rôle serveur ; **fait échouer la migration** si une table de `public` n'a pas la RLS activée et forcée ou si `anon` ou `authenticated` détient un privilège |
+| `20261119220000_business_foundations.sql` | Extension `btree_gist` ; types énumérés métier ; déclencheurs génériques (écritures client interdites, colonnes réservées au serveur, ajout seul) |
+| `20261119220100_restaurants.sql` | `restaurants` : formats, coordonnées, localisation sur cinq niveaux, point géographique généré, index, déclencheurs de contrôle |
+| `20261119220200_restaurant_content.sql` | `restaurant_photos`, `menu_categories`, `restaurant_menus` et la limite de quinze menus par catégorie |
+| `20261119220300_pricing_plans.sql` | `pricing_plans` : tarifs versionnés, exclusion des chevauchements, protection des versions |
+| `20261119220400_subscriptions.sql` | `subscriptions` |
+| `20261119220500_payments.sql` | `webhook_events`, `payments`, `payment_transactions` (ajout seul), `refunds` |
+| `20261119220600_platform_features.sql` | `advertisements`, `sponsored_restaurants`, `notifications`, `audit_logs` (ajout seul), `platform_settings` |
+| `20261119220700_visibility_and_lifecycle.sql` | Recalcul de `is_publicly_visible` ; création de l'abonnement en attente et des quatre catégories de menu |
+| `20261119220800_rls_and_privileges_audit.sql` | Droits explicites du rôle serveur ; **fait échouer la migration** si une table de `public` n'a pas la RLS forcée, si `anon` ou `authenticated` détient un privilège, ou si une fonction `SECURITY DEFINER` n'a pas de `search_path` vide |
 
-Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises) et `002_countries.sql` (24 pays). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), section 4.3.
+Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays) et `003_pricing_plans.sql` (prix de base de l'abonnement en XOF et XAF). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), section 4.3 et [pricing-currency-policy.md](pricing-currency-policy.md). **Les tarifs des autres devises ne sont pas chargés** : ils seront ajoutés après validation par le propriétaire. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
 ### 0.2. Écarts avec la conception de la phase 1
 
@@ -45,8 +54,24 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Niveau d'une unité | `level_id` | `level_id` (clé étrangère composite avec le pays) | Identique au principe ; la clé composite garantit que le niveau est du même pays |
 | `country_admin_levels` | `slot` | `hierarchy_level` (énumération) | Même rôle, nom plus explicite |
 | Pays | `is_enabled`, `phone_required_at_signup` (booléen), `bounding_box` | `is_active`, `phone_policy` (énumération `required`/`optional`), `default_locale` ; **pas** d'`bounding_box` | Prompt. L'emprise (plausibilité des coordonnées) sera ajoutée avec les restaurants. Tous les pays sont créés inactifs |
-| Extensions | `postgis`, `pgcrypto`, `citext`, `pg_trgm` (schéma `extensions`) ; `unaccent` et `btree_gist` seront ajoutées avec les tables qui en ont besoin ; pgTAP pour les tests |
+| Extensions | `postgis`, `pgcrypto`, `citext`, `pg_trgm` (schéma `extensions`) ; `unaccent` et `btree_gist` ajoutées avec les tables qui en ont besoin ; pgTAP pour les tests | `postgis`, `pgcrypto`, `citext`, `pg_trgm` en phase 6 ; **`btree_gist` ajoutée en phase 7** ; `unaccent` pas encore | `btree_gist` sert les contraintes d'exclusion (tarifs, sponsorisations). `unaccent` viendra avec la recherche par nom (phase de recherche) |
 | Fonctions d'aide | Schéma `private` | Idem : `private.set_updated_at()` et `private.assert_valid_timezone()` | Conforme |
+| Statuts d'un restaurant | `draft`, `active`, `inactive`, `suspended` | Plus `pending_payment` et `archived` | Prompt 07. `archived` remplace la suppression logique (`deleted_at` n'existe pas) |
+| Visibilité publique | `visible_until` et prédicat défini une fois | Colonne dérivée `is_publicly_visible` (restaurant actif ET abonnement actif), recalculée par déclencheur ; pas de `visible_until` | Prompt 07. L'expiration dans le temps est portée par la tâche planifiée (phase 9) et par un contrôle de `subscriptions.expires_at` à la recherche (section 0.4) |
+| Localisation du restaurant | `admin_unit_id`, `admin_path` (tableau), `locality_label` | Cinq colonnes `region_id`, `department_id`, `arrondissement_id`, `commune_id`, `locality_id`, plus `manual_locality` et ses dates de signalement | Prompt 07. Un déclencheur vérifie l'existence, le pays, le niveau et la cohérence de la chaîne des ancêtres ; pas de chemin recopié à tenir à jour |
+| Téléphone du restaurant | `phone_country_id` et `phone_e164` | `phone_country_code` et `phone_number` (chiffres, 7 à 15 chiffres au total) | Prompt 07 ; le numéro national et l'indicatif se valident séparément |
+| Colonnes de `restaurants` omises | `description_locale`, `primary_photo_id`, `deleted_at` | Non créées | La photo principale est `restaurant_photos.is_primary` (index unique partiel, sans référence circulaire) ; la langue de la description viendra avec les traductions de contenu |
+| Catégories de menu | Colonne `service` | Colonne `kind` ; quatre catégories créées avec le restaurant | Prompt 07 ; nom plus explicite |
+| Limite de menus | Quinze par catégorie, question ouverte 28 | Quinze par catégorie, tous les menus comptent, actifs ou non | Hypothèse de la conception retenue ; verrou de la catégorie contre les insertions simultanées |
+| Tarifs | `plans`, `plan_prices`, `price_status` | Une table **`pricing_plans`** versionnée (`is_active`, période de validité, exclusion des chevauchements) | Prompt 07. Une version n'est jamais modifiée. Le prix de base est chargé par `supabase/seed/003_pricing_plans.sql` (3 000 en XOF et XAF) ; **les autres devises sont ajoutées par le propriétaire après validation, aucun prix n'est inventé** |
+| Prestataires de paiement | Table `payment_providers` | Pas de table : `provider_code` est un texte au format contrôlé | Aucun prestataire n'est encore choisi (cahier, partie 6.4) ; une table pourra être ajoutée par migration |
+| Notifications de prestataires | `payment_webhook_events` dans le schéma `private` | **`webhook_events`** dans `public` | Même protection (RLS forcée, aucun privilège client) ; lecture réservée au superadministrateur par politique au prompt 08 |
+| Paiements | `payer_id`, `plan_price_id`, `idempotency_key`, `provider_payment_ref` | `restaurant_id`, `purpose`, `pricing_plan_id`, `internal_reference` (clé d'idempotence générée par la base), `provider_reference`, `covers_from` et `covers_to` | Prompt 07. Le paiement est rattaché au restaurant même pour une sponsorisation ; le payeur est le propriétaire du restaurant |
+| Abonnements | `plan_id`, `current_period_start`, `current_period_end`, `last_payment_id` | `pricing_plan_id`, `started_at`, `expires_at`, `last_payment_at`, `payment_status`, `transaction_reference` | Les informations exigées par le cahier (partie 6.2) sont des colonnes directes de lecture |
+| Remboursements | Type `refund` des transactions | Table **`refunds`** en plus | Permet de garantir que la somme remboursée ne dépasse pas le montant payé |
+| Notifications | `status`, `params`, `scheduled_for`, `sent_at` | `payload`, `channel`, `locale`, `dedupe_key`, `read_at` | Version minimale : l'envoi par e-mail relèvera de la tâche planifiée (phase 9) |
+| Journal d'audit | `metadata`, clé étrangère sur l'auteur, partitionnement | `before_state` et `after_state` (JSON bornés), **aucune clé étrangère** sur `actor_id`, pas de partition | Un compte supprimé ou anonymisé ne doit jamais bloquer ni modifier le journal ; le partitionnement mensuel sera étudié à la montée en charge |
+| Sponsorisation | Pas de priorité | Colonne `priority` (0 à 100) | Prompt 07 ; son effet sur le classement reste la question ouverte 19 |
 
 ### 0.3. Garanties de la base
 
@@ -56,6 +81,72 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 - **Hiérarchie sans cycle** : le parent et le niveau d'une unité appartiennent au même pays (clés étrangères composites) ; le niveau du parent est strictement plus haut que celui de l'unité ; une unité sans parent est du premier niveau. Un niveau déjà utilisé ne peut plus changer de profondeur.
 - **Permissions réservées** : jamais détenues par un autre rôle que `superadmin`, jamais accordées individuellement. **Le dernier superadministrateur** ne peut être ni retiré, ni rétrogradé, ni supprimé avec son profil.
 - **Fonctions** : toutes dans `private`, sans droit d'exécution pour personne d'autre que leur propriétaire (les déclencheurs n'en ont pas besoin), avec un `search_path` vide.
+- **Colonnes réservées au serveur** (phase 7) : un déclencheur refuse (`42501`) à `anon` et `authenticated` toute écriture sur `subscriptions`, `payments`, `payment_transactions`, `refunds`, `webhook_events`, `sponsored_restaurants` et `audit_logs` ; sur `restaurants`, toute écriture de `owner_id`, `status`, `is_publicly_visible`, des dates de publication et d'archivage et des signalements de modération (un client ne peut créer qu'un restaurant au statut `draft`) ; sur `notifications`, toute création, suppression et modification autre que `read_at`. Cette garde est indépendante des politiques RLS : elle tient même si une politique trop large était ajoutée par erreur. `pricing_plans`, `advertisements` et `platform_settings` n'ont pas de garde propre : aucun privilège client n'existe aujourd'hui, et leurs écritures d'administration seront bornées par les politiques et les privilèges de colonnes du prompt 08.
+- **Données financières et d'audit immuables** : `payment_transactions` et `audit_logs` n'acceptent ni `UPDATE`, ni `DELETE`, ni `TRUNCATE`, pour personne (code `23001`, y compris pour la clé de service) ; le montant, la devise, le restaurant, l'abonnement, l'objet et la référence interne d'un paiement sont figés après création ; une version de tarif n'est jamais modifiée ni supprimée (une nouvelle version la remplace) ; la somme des remboursements d'un paiement ne dépasse jamais son montant.
+- **Unicités et exclusions** : un abonnement par restaurant, une seule tentative de paiement en attente par abonnement, références de paiement et de transaction uniques par prestataire, une seule photo principale par restaurant, une seule catégorie par service et par restaurant, deux versions de tarif actives qui se chevauchent refusées, deux sponsorisations actives qui se chevauchent refusées.
+- **Limite de quinze menus par catégorie sous charge concurrente** : le déclencheur verrouille la ligne de la catégorie avant de compter ; deux insertions simultanées ne peuvent pas dépasser la limite (test d'insertions parallèles par l'API, `tests/supabase/menu-limit-concurrency.test.ts`).
+- **Visibilité publique dérivée** : `is_publicly_visible` n'est jamais écrite par l'application ; la base la recalcule à chaque changement de statut du restaurant ou de l'abonnement (section 0.4).
+- **Contrôle à l'application** : la dernière migration fait échouer `db reset` si une table de `public` n'a pas la RLS forcée, si `anon` ou `authenticated` détient un privilège, ou si une fonction `SECURITY DEFINER` n'a pas un `search_path` vide.
+
+### 0.4. Statuts, cycle de vie et visibilité publique (phase 7)
+
+**Statuts d'un restaurant** (`restaurant_status`) : `draft` (brouillon), `pending_payment` (fiche complète, paiement attendu), `active`, `inactive` (récupérable par le restaurateur, par exemple après expiration), `suspended` (modération : seul un administrateur la lève), `archived` (retrait définitif, sans suppression).
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : création
+  draft --> pending_payment : fiche complète
+  pending_payment --> active : paiement confirmé
+  active --> inactive : expiration ou retrait volontaire
+  inactive --> active : paiement confirmé ou réactivation
+  active --> suspended : suspension par un administrateur
+  inactive --> suspended : suspension par un administrateur
+  suspended --> inactive : levée de la suspension
+  inactive --> archived : archivage
+```
+
+Ce diagramme est le **cycle visé**. La base garantit les **invariants** suivants ; l'enchaînement des transitions relève des fonctions du serveur (phases suivantes), la base ne l'impose pas.
+
+- `archived_at` est renseignée si et seulement si le statut est `archived` ; `published_at` est posée à la première activation et un restaurant `active` en a toujours une ; le **slug devient immuable** une fois le restaurant publié.
+- Passer à `pending_payment` ou `active` exige les niveaux administratifs obligatoires du pays (`country_admin_levels.is_required`) ; à tout moment, les niveaux renseignés existent, sont du pays du restaurant, correspondent à leur colonne et forment une chaîne cohérente (la commune appartient bien au département, etc.).
+- Le fuseau horaire est toujours valide (contrôlé dans la base IANA du serveur) et prend par défaut celui du pays.
+- Une **localité saisie à la main** (`manual_locality`) est signalée à la modération (`manual_locality_flagged_at`) par la base.
+- À la création d'un restaurant, la base crée son **abonnement en attente** (`pending`) et ses **quatre catégories de menu** inactives et sans horaires.
+- Une catégorie dont l'heure de fin précède l'heure de début se termine **le lendemain** (22:00 à 02:00) ; début et fin ne sont jamais égaux ; une catégorie active exige les deux horaires.
+
+**Visibilité publique.** `restaurants.is_publicly_visible` vaut vrai si et seulement si le restaurant est `active` **et** son abonnement est `active`. La valeur est recalculée par la base à chaque insertion ou modification du restaurant, et à chaque changement de statut (ou suppression) de l'abonnement ; toute valeur écrite par ailleurs est remplacée par la valeur calculée.
+
+| Événement | Effet sur la visibilité |
+| --- | --- |
+| Abonnement `pending` → `active` (paiement confirmé) sur un restaurant `active` | visible |
+| Abonnement → `expired` (expiration) | non visible |
+| Abonnement → `active` de nouveau (renouvellement) | visible |
+| Abonnement → `suspended`, `canceled` ou `payment_failed` | non visible |
+| Restaurant → `suspended`, `inactive` ou `archived` | non visible |
+| Restaurant réactivé avec un abonnement actif | visible |
+| Abonnement supprimé (maintenance) | non visible |
+
+**Expiration dans le temps.** Une colonne ne change pas toute seule à l'échéance : la tâche planifiée de la phase 9 passe l'abonnement échu à `expired`, ce qui déclenche le recalcul. La recherche publique contrôlera en plus `subscriptions.expires_at` à chaque requête ([architecture.md](architecture.md), ADR-003), pour qu'un retard de la tâche ne laisse jamais un restaurant échu visible.
+
+### 0.5. Index principaux (phase 7)
+
+| Objectif | Index |
+| --- | --- |
+| Recherche de proximité | GiST partiel sur `restaurants.location`, limité aux restaurants publiquement visibles |
+| Filtre par zone | B-tree sur (`country_id`, `region_id`, `commune_id`) ; un index partiel sur chacun des cinq niveaux administratifs |
+| Recherche par nom | GIN trigramme sur `restaurants.name` |
+| Espace restaurateur | B-tree sur `restaurants.owner_id` |
+| Page publique | Unicité de `restaurants.slug` |
+| Modération | Index partiel sur les localités saisies à la main non relues |
+| Photo principale | Unicité partielle (`restaurant_id` où `is_primary`) |
+| Tarifs | Contrainte d'exclusion GiST sur (code de tarif, devise, durée, période de validité) pour les versions actives |
+| Expiration | B-tree partiel sur `subscriptions.expires_at` pour les abonnements actifs |
+| Paiements | Unicités sur `internal_reference` et (`provider_code`, `provider_reference`) ; une seule tentative `pending` par abonnement |
+| Sponsorisation | Contrainte d'exclusion GiST sur (`restaurant_id`, période) pour les sponsorisations en attente ou actives |
+| Notifications | Unicité de `dedupe_key` |
+
+Chaque clé étrangère est couverte par un index dont la première colonne est la sienne ; la section 6 reste la liste des objectifs de performance de la conception.
+
 
 ## 1. Conventions
 
@@ -78,6 +169,8 @@ Un identifiant `uuid` aléatoire fragmente les index des très grosses tables. U
 
 ## 2. Diagrammes entité-relation
 
+Ces diagrammes décrivent le schéma **réalisé** (phases 6 et 7) ; les colonnes détaillées sont au dictionnaire (section 11).
+
 ### 2.1. Identité, géographie, restaurants et menus
 
 ```mermaid
@@ -85,22 +178,27 @@ erDiagram
   PROFILES ||--o{ USER_ROLES : "possède"
   PROFILES ||--o{ USER_PERMISSIONS : "reçoit"
   PERMISSIONS ||--o{ USER_PERMISSIONS : "catalogue"
-  PROFILES ||--o{ RESTAURANTS : "est propriétaire de"
+  PERMISSIONS ||--o{ ROLE_PERMISSIONS : "détenue d'office"
+  CURRENCIES ||--o{ COUNTRIES : "monnaie"
   COUNTRIES ||--o{ COUNTRY_ADMIN_LEVELS : "définit"
+  COUNTRIES ||--o{ COUNTRY_PAYMENT_METHODS : "autorise"
   COUNTRIES ||--o{ ADMINISTRATIVE_REGIONS : "contient"
   COUNTRY_ADMIN_LEVELS ||--o{ ADMINISTRATIVE_REGIONS : "type de niveau"
   ADMINISTRATIVE_REGIONS ||--o{ ADMINISTRATIVE_REGIONS : "parent de"
-  ADMINISTRATIVE_REGIONS ||--o{ RESTAURANTS : "localise"
+  PROFILES ||--o{ RESTAURANTS : "est propriétaire de"
   COUNTRIES ||--o{ RESTAURANTS : "accueille"
+  ADMINISTRATIVE_REGIONS ||--o{ RESTAURANTS : "localise sur cinq niveaux"
   RESTAURANTS ||--o{ RESTAURANT_PHOTOS : "possède"
-  RESTAURANTS ||--|{ MENU_CATEGORIES : "organise"
-  MENU_CATEGORIES ||--o{ RESTAURANT_MENUS : "contient"
+  RESTAURANTS ||--|{ MENU_CATEGORIES : "organise quatre services"
+  MENU_CATEGORIES ||--o{ RESTAURANT_MENUS : "contient quinze menus au plus"
+  RESTAURANTS ||--o{ RESTAURANT_MENUS : "possède"
 
   PROFILES {
     uuid id PK
     text full_name
+    citext email UK
     text phone
-    text preferred_locale FK
+    text preferred_locale
     boolean is_active
   }
   RESTAURANTS {
@@ -108,25 +206,34 @@ erDiagram
     uuid owner_id FK
     text slug UK
     text name
-    restaurant_status status
-    timestamptz visible_until
     uuid country_id FK
-    uuid admin_unit_id FK
-    uuid_array admin_path
+    uuid region_id FK
+    uuid locality_id FK
     numeric latitude
     numeric longitude
     geography location
+    restaurant_status status
+    boolean is_publicly_visible
+    timestamptz published_at
+    timestamptz archived_at
+  }
+  RESTAURANT_PHOTOS {
+    uuid id PK
+    uuid restaurant_id FK
+    text storage_path UK
+    boolean is_primary
   }
   MENU_CATEGORIES {
     uuid id PK
     uuid restaurant_id FK
-    meal_service service
+    meal_service kind
     time start_time
     time end_time
     boolean is_active
   }
   RESTAURANT_MENUS {
     uuid id PK
+    uuid restaurant_id FK
     uuid category_id FK
     text name
     boolean is_active
@@ -145,39 +252,55 @@ erDiagram
 ```mermaid
 erDiagram
   RESTAURANTS ||--|| SUBSCRIPTIONS : "a un abonnement"
-  PLANS ||--o{ PLAN_PRICES : "versions de tarifs"
-  CURRENCIES ||--o{ PLAN_PRICES : "en devise"
-  PLANS ||--o{ SUBSCRIPTIONS : "souscrit"
-  SUBSCRIPTIONS ||--o{ PAYMENTS : "est réglé par"
-  PLAN_PRICES ||--o{ PAYMENTS : "tarif appliqué"
-  PAYMENT_PROVIDERS ||--o{ PAYMENTS : "traite"
+  CURRENCIES ||--o{ PRICING_PLANS : "en devise"
+  PRICING_PLANS |o--o{ SUBSCRIPTIONS : "tarif appliqué"
+  PRICING_PLANS |o--o{ PAYMENTS : "tarif appliqué"
+  RESTAURANTS ||--o{ PAYMENTS : "paie"
+  SUBSCRIPTIONS |o--o{ PAYMENTS : "est réglé par"
   PAYMENTS ||--o{ PAYMENT_TRANSACTIONS : "journalise"
-  PAYMENT_WEBHOOK_EVENTS ||--o{ PAYMENT_TRANSACTIONS : "origine"
+  WEBHOOK_EVENTS |o--o{ PAYMENT_TRANSACTIONS : "origine"
+  PAYMENTS ||--o{ REFUNDS : "remboursé par"
   RESTAURANTS ||--o{ SPONSORED_RESTAURANTS : "peut être sponsorisé"
-  PAYMENTS ||--o| SPONSORED_RESTAURANTS : "finance"
+  PAYMENTS |o--o{ SPONSORED_RESTAURANTS : "finance"
   PROFILES ||--o{ NOTIFICATIONS : "reçoit"
-  PROFILES ||--o{ AUDIT_LOGS : "agit"
-  PROFILES ||--o{ PAYMENTS : "initie"
+  RESTAURANTS |o--o{ NOTIFICATIONS : "concerne"
+  PROFILES |o--o{ REFUNDS : "demande"
+  COUNTRIES |o--o{ ADVERTISEMENTS : "cible"
+  PROFILES |o..o{ AUDIT_LOGS : "agit, sans clé étrangère"
 
+  PRICING_PLANS {
+    uuid id PK
+    text plan_code
+    char currency_code FK
+    bigint amount_minor
+    smallint period_months
+    timestamptz effective_from
+    boolean is_active
+  }
   SUBSCRIPTIONS {
     uuid id PK
     uuid restaurant_id FK
-    uuid plan_id FK
-    char currency_code FK
+    uuid pricing_plan_id FK
     bigint amount_minor
+    char currency_code FK
     subscription_status status
-    timestamptz current_period_end
-    uuid last_payment_id FK
+    timestamptz started_at
+    timestamptz expires_at
+    timestamptz last_payment_at
+    payment_status payment_status
+    text transaction_reference
   }
   PAYMENTS {
     uuid id PK
+    uuid restaurant_id FK
     uuid subscription_id FK
+    payment_purpose purpose
     bigint amount_minor
     char currency_code FK
+    text provider_code
+    text internal_reference UK
+    text provider_reference
     payment_status status
-    text provider_code FK
-    text provider_payment_ref
-    text idempotency_key UK
   }
   PAYMENT_TRANSACTIONS {
     uuid id PK
@@ -186,17 +309,53 @@ erDiagram
     bigint amount_minor
     text provider_transaction_ref
   }
-  PLAN_PRICES {
+  REFUNDS {
     uuid id PK
-    uuid plan_id FK
-    char currency_code FK
+    uuid payment_id FK
     bigint amount_minor
-    price_status status
-    timestamptz valid_from
+    transaction_status status
+  }
+  WEBHOOK_EVENTS {
+    uuid id PK
+    text provider_code
+    text provider_event_id
+    boolean signature_verified
+    webhook_processing_status processing_status
+  }
+  SPONSORED_RESTAURANTS {
+    uuid id PK
+    uuid restaurant_id FK
+    uuid payment_id FK
+    sponsorship_status status
+  }
+  NOTIFICATIONS {
+    uuid id PK
+    uuid user_id FK
+    notification_type type
+    text dedupe_key UK
+    timestamptz read_at
+  }
+  AUDIT_LOGS {
+    uuid id PK
+    uuid actor_id
+    text action
+    audit_outcome outcome
+    timestamptz occurred_at
+  }
+  ADVERTISEMENTS {
+    uuid id PK
+    text target_url
+    advertisement_status status
+  }
+  PLATFORM_SETTINGS {
+    text key PK
+    jsonb value
+    boolean is_sensitive
   }
 ```
 
-Les relations de l'identité, de la géographie et des menus sont reprises du schéma précédent ; les tables `advertisements`, `platform_settings`, `rate_limit_counters` et `scheduled_job_runs` n'ont pas de relation structurante et ne sont pas dessinées.
+`platform_settings` n'a aucune relation structurante. `audit_logs.actor_id` n'est volontairement pas une clé étrangère (relation en pointillé) : supprimer ou anonymiser un compte ne doit jamais bloquer, ni modifier, le journal.
+
 
 ## 3. Types énumérés
 
@@ -204,7 +363,7 @@ Les relations de l'identité, de la géographie et des menus sont reprises du sc
 | --- | --- |
 | `app_role` | `visitor`, `restaurateur`, `admin`, `superadmin` (réalisé en phase 6 ; `visitor` n'est attribué à personne) |
 | `account_status` | `active`, `suspended` (**non créé** : remplacé par `profiles.is_active`, section 0.2) |
-| `restaurant_status` | `draft`, `active`, `inactive`, `suspended` |
+| `restaurant_status` | `draft`, `pending_payment`, `active`, `inactive`, `suspended`, `archived` (réalisé en phase 7) |
 | `meal_service` | `breakfast`, `lunch`, `snack`, `dinner` |
 | `subscription_status` | `pending`, `active`, `expired`, `suspended`, `canceled`, `payment_failed` |
 | `payment_status` | `pending`, `succeeded`, `failed`, `canceled`, `refunded`, `partially_refunded` |
@@ -212,39 +371,31 @@ Les relations de l'identité, de la géographie et des menus sont reprises du sc
 | `payment_method` | `wave`, `orange_money`, `mtn_momo`, `other_mobile_money`, `card` (réalisé) |
 | `transaction_type` | `charge`, `refund` |
 | `transaction_status` | `pending`, `succeeded`, `failed` |
-| `price_status` | `draft`, `validated`, `retired` |
-| `notification_type` | `subscription_expiring`, `subscription_expired`, `payment_succeeded`, `payment_failed`, `restaurant_suspended`, `restaurant_reactivated` |
+| `price_status` | **non créé** : un tarif est actif ou non (`pricing_plans.is_active`) et valable sur une période (section 0.2) |
+| `notification_type` | `subscription_expiring`, `subscription_expired`, `payment_succeeded`, `payment_failed`, `restaurant_suspended`, `restaurant_reactivated` (réalisé) |
 | `notification_channel` | `in_app`, `email` |
-| `notification_status` | `pending`, `sent`, `failed`, `read` |
+| `notification_status` | **non créé** : la lecture est portée par `notifications.read_at` (section 0.2) |
 | `advertisement_status` | `draft`, `active`, `paused`, `ended` |
 | `sponsorship_status` | `pending`, `active`, `ended`, `canceled` |
-| `suggestion_status` | `pending`, `approved`, `rejected` |
-| `text_direction` | `ltr`, `rtl` |
+| `suggestion_status` | `pending`, `approved`, `rejected` (**non créé** : la table des suggestions viendra plus tard) |
+| `text_direction` | `ltr`, `rtl` (**non créé** : la table `languages` n'existe pas, section 0.2) |
 | `phone_policy` | `required`, `optional` (réalisé en phase 6) |
 | `hierarchy_level` | `region`, `department`, `arrondissement`, `commune`, `locality` (réalisé en phase 6) |
 | `economic_zone` | `uemoa`, `cemac`, `other` (réalisé) |
 | `audit_outcome` | `success`, `denied`, `error` |
+| `webhook_processing_status` | `received`, `processing`, `processed`, `failed`, `ignored` (réalisé en phase 7) |
 
 Les statuts du cahier (partie 6.2) sont tous représentés : en attente (`pending`), actif (`active`), expiré (`expired`), suspendu (`suspended`), annulé (`canceled`), échec de paiement (`payment_failed`). L'ajout d'une valeur à un type énuméré est une migration simple ; la suppression ou le renommage ne l'est pas, d'où le soin apporté à ces listes.
 
 ### Cycle de vie d'un restaurant
 
-```mermaid
-stateDiagram-v2
-  [*] --> draft : création
-  draft --> active : paiement confirmé
-  active --> inactive : expiration, retrait volontaire ou désactivation
-  inactive --> active : paiement confirmé ou réactivation
-  active --> suspended : suspension par un administrateur
-  inactive --> suspended : suspension par un administrateur
-  suspended --> inactive : levée de la suspension
-```
+Réalisé en phase 7 : voir la section 0.4 (statuts, invariants garantis par la base, règle de visibilité publique). La colonne `visible_until` de la conception initiale n'existe pas : la visibilité est la colonne dérivée `is_publicly_visible`.
 
-- **`inactive` et `suspended` ne sont pas équivalents.** `inactive` est récupérable par le restaurateur (paiement) ; `suspended` ne l'est que par un administrateur (modération).
-- **La visibilité publique** exige `status = 'active'`, `visible_until` postérieur à l'instant courant et `deleted_at` vide. Ce prédicat est défini une seule fois (fonction ou vue) et réutilisé partout.
-- **Passage à `active` :** réservé aux fonctions système (confirmation de paiement) et aux administrateurs ; le restaurateur ne peut ni modifier `status` ni `visible_until` directement.
 
 ## 4. Tables prévues par le cahier
+
+> **Conception initiale.** Les sections 4 à 9 décrivent la conception de la phase 1, conservée pour mémoire et pour les règles qui restent à réaliser (lecture publique, politiques RLS, stockage). Quand elles diffèrent du schéma réalisé, **la section 0 et le dictionnaire de la section 11 prévalent**.
+
 
 Le cahier (partie 9.3) en liste quinze. Une seule change de nom, avec justification : `administrative_regions` devait devenir `administrative_units` (nom initialement proposé ; abandonné en phase 6, voir la section 0.2), car la table doit représenter des niveaux de profondeur variable selon le pays, pas seulement des régions ([geography-strategy.md](geography-strategy.md)).
 
@@ -481,28 +632,451 @@ Deux seaux : `restaurant-photos` et `menu-photos`. Chemins `{restaurant_id}/{uu
 
 ## 10. Récapitulatif des tables
 
-| Table | Origine | Schéma |
-| --- | --- | --- |
-| `profiles` | Cahier | `public` |
-| `user_roles` | Cahier | `public` |
-| `countries` | Cahier | `public` |
-| `administrative_regions` | Cahier (renommage de la conception initiale annulé en phase 6, voir la section 0.2) | `public` |
-| `restaurants` | Cahier | `public` |
-| `restaurant_photos` | Cahier | `public` |
-| `restaurant_menus` | Cahier | `public` |
-| `menu_categories` | Cahier | `public` |
-| `subscriptions` | Cahier | `public` |
-| `payments` | Cahier | `public` |
-| `payment_transactions` | Cahier | `public` |
-| `advertisements` | Cahier | `public` |
-| `sponsored_restaurants` | Cahier | `public` |
-| `notifications` | Cahier | `public` |
-| `audit_logs` | Cahier | `public` |
-| `permissions`, `user_permissions` | Complémentaire | `public` |
-| `currencies`, `languages` | Complémentaire | `public` |
-| `country_admin_levels`, `administrative_unit_names`, `administrative_unit_suggestions`, `geo_import_batches` | Complémentaire | `public` |
-| `plans`, `plan_prices`, `payment_providers` | Complémentaire | `public` |
-| `platform_settings` | Complémentaire | `public` |
-| `payment_webhook_events`, `rate_limit_counters`, `scheduled_job_runs` | Complémentaire | `private` |
+Les 25 tables réalisées (phases 6 et 7) sont toutes dans le schéma `public`, avec la RLS activée et forcée.
 
-Soit quinze tables prévues par le cahier et quinze tables complémentaires. Les tables du schéma `public` sont exposées par l'API de Supabase et ont donc la RLS activée ; celles du schéma `private` ne le sont pas, mais la RLS y est aussi activée par précaution.
+| Origine | Tables |
+| --- | --- |
+| Cahier des charges (15) | `profiles`, `user_roles`, `countries`, `administrative_regions`, `restaurants`, `restaurant_photos`, `restaurant_menus`, `menu_categories`, `subscriptions`, `payments`, `payment_transactions`, `advertisements`, `sponsored_restaurants`, `notifications`, `audit_logs` |
+| Complémentaires réalisées (10) | `permissions`, `role_permissions`, `user_permissions`, `currencies`, `country_admin_levels`, `country_payment_methods`, `pricing_plans`, `refunds`, `webhook_events`, `platform_settings` |
+
+Tables de la conception initiale **non créées** : `languages` (contrainte sur `profiles.preferred_locale`), `administrative_unit_names` (colonne `translations`), `geo_import_batches` (colonnes `source` et `data_version`), `plans` et `plan_prices` (remplacées par `pricing_plans`), `payment_providers` (code de prestataire contrôlé par un format), `payment_webhook_events` (réalisée sous le nom `webhook_events`). Restent à concevoir avec les phases qui en ont besoin : `administrative_unit_suggestions`, `rate_limit_counters` et `scheduled_job_runs` (schéma `private`).
+
+Les tables du schéma `public` sont exposées par l'API de Supabase et ont donc la RLS activée et forcée ; sans politique, l'accès est refusé (les politiques arrivent au prompt 08).
+
+
+## 11. Dictionnaire des données
+
+Ce dictionnaire décrit **chaque colonne de chaque table du schéma `public`** (25 tables). Les types, les obligations et les valeurs par défaut sont lus dans le catalogue de la base ; les descriptions reprennent les commentaires de colonne de la base ou, à défaut, les règles des migrations. Il prévaut sur les sections 4 à 9 en cas de différence. Un test (`scripts/__tests__/database-dictionary.test.ts`) échoue si une table ou une colonne des types générés (`src/lib/supabase/database.types.ts`) n'y figure pas : toute migration qui ajoute une colonne oblige à la documenter.
+
+Les contraintes complètes (formats, bornes, unicités, exclusions) sont dans les migrations de la section 0.1, qui font foi. « Référence » indique la clé étrangère et son comportement à la suppression : `RESTRICT` pour les données financières et d'audit (jamais supprimées en cascade), `CASCADE` pour les dépendances sans valeur propre, `SET NULL` pour l'auteur d'une action dont le compte disparaît.
+
+### 11.1. Identité, droits et géographie (phase 6)
+
+#### `profiles`
+
+Profil d'un compte (un par compte Supabase Auth) : exactement les champs du formulaire d'inscription.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui |  | Identifiant du compte Supabase Auth (auth.users.id). |
+| `full_name` | `text` | oui |  | Nom complet, obligatoire (1 à 120 caractères, sans espace en début ou fin). |
+| `email` | `citext` | oui |  | Adresse e-mail (insensible à la casse, unique). Copie de auth.users.email. |
+| `phone` | `text` | non |  | Téléphone au format E.164 (+ et 7 à 15 chiffres), facultatif. |
+| `preferred_locale` | `text` | oui | `'fr'` | Langue de l'interface : fr, en, es, pt ou ar. |
+| `is_active` | `boolean` | oui | `true` | Faux si le compte est suspendu. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `user_roles`
+
+Rôles applicatifs d'un utilisateur (cumulables).
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `user_id` | `uuid` | oui |  | Utilisateur. Référence `profiles` (CASCADE). |
+| `role` | `app_role` | oui |  | Rôle attribué. |
+| `granted_by` | `uuid` | non |  | Administrateur qui a attribué le rôle ; conservé nul si son compte disparaît. Référence `profiles` (SET NULL). |
+| `granted_at` | `timestamptz` | oui | `now()` | Date d'attribution (UTC). |
+
+#### `permissions`
+
+Catalogue des permissions granulaires ; certaines sont réservées au superadministrateur.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `code` | `text` | oui |  | Code de la permission, de la forme « ressource:opération », clé primaire. |
+| `description` | `text` | oui |  | Rôle de la permission. |
+| `is_reserved` | `boolean` | oui | `false` | Vrai : attribuable uniquement au superadministrateur. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `role_permissions`
+
+Permissions détenues d'office par un rôle.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `role` | `app_role` | oui |  | Rôle qui détient la permission. |
+| `permission_code` | `text` | oui |  | Permission détenue. Référence `permissions` (RESTRICT). |
+
+#### `user_permissions`
+
+Permissions accordées individuellement à un utilisateur.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `user_id` | `uuid` | oui |  | Utilisateur qui reçoit la permission. Référence `profiles` (CASCADE). |
+| `permission_code` | `text` | oui |  | Permission accordée. Référence `permissions` (RESTRICT). |
+| `granted_by` | `uuid` | non |  | Administrateur qui l'a accordée ; conservé nul si son compte disparaît. Référence `profiles` (SET NULL). |
+| `granted_at` | `timestamptz` | oui | `now()` | Date d'attribution (UTC). |
+
+#### `currencies`
+
+Devises (ISO 4217) et leur unité minimale.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `code` | `char(3)` | oui |  | Code ISO 4217, clé primaire. |
+| `name` | `text` | oui |  | Nom officiel de la devise en anglais (liste ISO 4217). |
+| `decimals` | `smallint` | oui |  | Décimales de la devise (exposant ISO 4217) : 0 pour le franc CFA. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `countries`
+
+Pays pris en charge, créés inactifs ; activés après import et relecture de leurs subdivisions.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `iso2` | `char(2)` | oui |  | Code ISO 3166-1 alpha-2, unique. |
+| `iso3` | `char(3)` | oui |  | Code ISO 3166-1 alpha-3, unique. |
+| `names` | `jsonb` | oui |  | Noms du pays dans les cinq langues de l'interface (jsonb). |
+| `dial_code` | `text` | oui |  | Indicatif téléphonique international (UIT E.164), sans « + ». |
+| `currency_code` | `char(3)` | oui |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `default_timezone` | `text` | oui |  | Fuseau horaire IANA par défaut du pays. |
+| `default_locale` | `text` | oui |  | Langue d'interface par défaut du pays (parmi fr, en, es, pt, ar). |
+| `phone_policy` | `phone_policy` | oui | `'optional'` | Politique du téléphone à l'inscription : required ou optional. |
+| `is_active` | `boolean` | oui | `false` | Pays ouvert : activé après contrôle et relecture des données géographiques. |
+| `economic_zone` | `economic_zone` | oui | `'other'` | Zone économique : UEMOA, CEMAC ou autre. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `country_admin_levels`
+
+Niveaux administratifs propres à chaque pays.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `country_id` | `uuid` | oui |  | Pays. Référence `countries` (RESTRICT). |
+| `depth` | `smallint` | oui |  | Rang du niveau dans le pays (1 = le plus haut). |
+| `code` | `text` | oui |  | Code du niveau (par exemple « region »), unique par pays. |
+| `labels` | `jsonb` | oui |  | Libellés du niveau par langue (au moins une). |
+| `hierarchy_level` | `hierarchy_level` | non |  | Niveau du cahier correspondant (région, département, arrondissement, commune, localité), s'il existe. |
+| `is_required` | `boolean` | oui | `true` | Niveau obligatoire pour localiser un restaurant de ce pays. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `country_payment_methods`
+
+Moyens de paiement disponibles par pays, inactifs par défaut.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `country_id` | `uuid` | oui |  | Pays. Référence `countries` (CASCADE). |
+| `method` | `payment_method` | oui |  | Moyen de paiement, clé primaire avec le pays. |
+| `is_active` | `boolean` | oui | `false` | Disponible dans ce pays ; faux par défaut. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `administrative_regions`
+
+Subdivisions administratives de tous les pays, en une hiérarchie unique.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `country_id` | `uuid` | oui |  | Pays. Référence `countries` (RESTRICT). |
+| `parent_id` | `uuid` | non |  | Unité parente, du même pays et d'un niveau strictement plus haut. Référence `administrative_regions` (RESTRICT). |
+| `level_id` | `uuid` | oui |  | Niveau du pays (country_admin_levels), du même pays. |
+| `code` | `text` | non |  | Code officiel de la source, unique par pays et par niveau lorsqu'il existe. |
+| `name` | `text` | oui |  | Nom officiel de l'unité. |
+| `translations` | `jsonb` | oui | `'{}'` | Noms par langue (cinq langues autorisées). |
+| `source` | `text` | oui |  | Source des données (organisme, jeu de données). |
+| `data_version` | `text` | oui |  | Version ou date de la source utilisée. |
+| `centroid` | `geography(Point,4326)` | non |  | Centroïde (geography Point, WGS 84), facultatif. |
+| `is_active` | `boolean` | oui | `true` | Unité utilisable pour localiser un restaurant. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+### 11.2. Restaurants, contenus, facturation et plateforme (phase 7)
+
+#### `restaurants`
+
+Un restaurant : identité, localisation, contact, statut de cycle de vie et visibilité publique dérivée.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `owner_id` | `uuid` | oui |  | Propriétaire principal (profil). Réservé au serveur : non modifiable par le client. Référence `profiles` (RESTRICT). |
+| `slug` | `text` | oui |  | Identifiant d'URL (minuscules, chiffres et tirets), unique ; immuable après la première publication. |
+| `name` | `text` | oui |  | Nom du restaurant (1 à 120 caractères, sans balise HTML). |
+| `description` | `text` | non |  | Description en texte brut (2 000 caractères au plus), facultative. |
+| `country_id` | `uuid` | oui |  | Pays. Référence `countries` (RESTRICT). |
+| `region_id` | `uuid` | non |  | Région (niveau « region » du pays), facultative si le pays n'a pas ce niveau. Référence `administrative_regions` (RESTRICT). |
+| `department_id` | `uuid` | non |  | Département (niveau « department » du pays). Référence `administrative_regions` (RESTRICT). |
+| `arrondissement_id` | `uuid` | non |  | Arrondissement (niveau « arrondissement » du pays). Référence `administrative_regions` (RESTRICT). |
+| `commune_id` | `uuid` | non |  | Commune (niveau « commune » du pays). Référence `administrative_regions` (RESTRICT). |
+| `locality_id` | `uuid` | non |  | Ville ou village (niveau « locality » du pays). Référence `administrative_regions` (RESTRICT). |
+| `neighborhood` | `text` | oui |  | Quartier, obligatoire. |
+| `manual_locality` | `text` | non |  | Localité saisie à la main lorsqu'elle manque dans les données ; signalée à la modération. |
+| `manual_locality_flagged_at` | `timestamptz` | non |  | Date du signalement à la modération (posée par la base). |
+| `manual_locality_reviewed_at` | `timestamptz` | non |  | Date de relecture du signalement par la modération. |
+| `phone_country_code` | `text` | oui |  | Indicatif téléphonique, chiffres seulement, sans « + ». |
+| `phone_number` | `text` | oui |  | Numéro national (chiffres seulement) ; téléphone et WhatsApp. |
+| `latitude` | `numeric(9,6)` | oui |  | Latitude WGS 84, de −90 à 90, six décimales. |
+| `longitude` | `numeric(9,6)` | oui |  | Longitude WGS 84, de −180 à 180, six décimales. |
+| `location` | `geography(Point,4326)` | non | calculée (colonne générée) | Point géographique WGS 84, déduit de la latitude et de la longitude. |
+| `status` | `restaurant_status` | oui | `'draft'` | Statut du cycle de vie. Réservé au serveur ; un client ne crée que des brouillons. |
+| `is_publicly_visible` | `boolean` | oui | `false` | Dérivé : restaurant actif ET abonnement actif. Jamais modifiable directement. |
+| `timezone` | `text` | oui |  | Fuseau horaire IANA du restaurant (celui du pays par défaut). |
+| `published_at` | `timestamptz` | non |  | Première activation. Posée par la base ; après cette date, le slug est figé. |
+| `archived_at` | `timestamptz` | non |  | Date d'archivage, renseignée si et seulement si le statut est « archived ». |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `restaurant_photos`
+
+Photos d'un restaurant ; une seule photo principale par restaurant.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant propriétaire de la photo. Référence `restaurants` (CASCADE). |
+| `storage_path` | `text` | oui |  | Chemin dans le seau de stockage : {restaurant_id}/{uuid}.{extension}. |
+| `position` | `smallint` | oui | `0` | Ordre d'affichage. |
+| `is_primary` | `boolean` | oui | `false` | Photo principale (une seule par restaurant, index unique partiel). |
+| `alt_text` | `text` | oui |  | Texte alternatif de l'image, obligatoire. |
+| `content_type` | `text` | oui |  | Type du fichier : image/webp, image/jpeg ou image/png. |
+| `width` | `integer` | oui |  | Largeur en pixels (1 à 10 000). |
+| `height` | `integer` | oui |  | Hauteur en pixels (1 à 10 000). |
+| `byte_size` | `integer` | oui |  | Poids du fichier en octets (20 Mio au plus). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `menu_categories`
+
+Services de repas d'un restaurant (petit déjeuner, déjeuner, goûter, dîner) avec leurs horaires ; quatre lignes inactives créées avec le restaurant.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (CASCADE). |
+| `kind` | `meal_service` | oui |  | Service : petit déjeuner, déjeuner, goûter ou dîner. Unique par restaurant. |
+| `start_time` | `time` | non |  | Heure de début (heure locale du restaurant). |
+| `end_time` | `time` | non |  | Heure de fin. Si elle précède l'heure de début, le service se termine le lendemain (par exemple 22:00 à 02:00). Début et fin ne sont jamais égaux. |
+| `is_active` | `boolean` | oui | `false` | Une catégorie active exige les deux horaires. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `restaurant_menus`
+
+Menus (propositions de plats ou de formules) d'une catégorie ; quinze au plus par catégorie.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (CASCADE). |
+| `category_id` | `uuid` | oui |  | Catégorie du même restaurant (clé étrangère composite). Référence `menu_categories` (CASCADE). |
+| `name` | `text` | oui |  | Nom du menu, sans balise HTML. |
+| `description` | `text` | non |  | Texte simple (sauts de ligne autorisés), jamais de HTML. |
+| `photo_path` | `text` | non |  | Chemin de la photo du menu dans le seau de stockage, facultatif. |
+| `is_active` | `boolean` | oui | `true` | Désactiver un menu ne le supprime pas. |
+| `position` | `smallint` | oui | `0` | Ordre d'affichage dans la catégorie. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `pricing_plans`
+
+Tarifs versionnés par devise ; une version n'est jamais modifiée, une nouvelle la remplace.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `plan_code` | `text` | oui | `'restaurant_base'` | Produit facturé ; « restaurant_base » pour l'abonnement de base. |
+| `currency_code` | `char(3)` | oui |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `amount_minor` | `bigint` | oui |  | Montant entier dans l'unité minimale de la devise (3000 pour 3 000 FCFA). |
+| `period_months` | `smallint` | oui | `1` | Durée couverte par un paiement, en mois. |
+| `effective_from` | `timestamptz` | oui |  | Début de validité de cette version. |
+| `effective_to` | `timestamptz` | non |  | Fin de validité (exclue) ; nulle si la version est en vigueur sans limite. |
+| `is_active` | `boolean` | oui | `false` | Seule une version active est utilisable pour un paiement. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `subscriptions`
+
+Abonnement d'un restaurant (un seul par restaurant), créé en attente avec le restaurant.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (RESTRICT). |
+| `pricing_plan_id` | `uuid` | non |  | Version de tarif appliquée au dernier paiement. Référence `pricing_plans` (RESTRICT). |
+| `amount_minor` | `bigint` | non |  | Montant du dernier paiement, en unité minimale de la devise (entier). |
+| `currency_code` | `char(3)` | non |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `started_at` | `timestamptz` | non |  | Date de la première activation. |
+| `expires_at` | `timestamptz` | non |  | Date d'expiration de la période en cours (UTC). |
+| `last_payment_at` | `timestamptz` | non |  | Date du dernier paiement confirmé. |
+| `payment_status` | `payment_status` | non |  | Statut du dernier paiement (copie de lecture). |
+| `status` | `subscription_status` | oui | `'pending'` | Statut de l'abonnement. Réservé au serveur ; son changement recalcule la visibilité du restaurant. |
+| `transaction_reference` | `text` | non |  | Référence de transaction du prestataire pour le dernier paiement. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `payments`
+
+Tentatives de paiement d'un abonnement ou d'une sponsorisation ; montants calculés par le serveur.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (RESTRICT). |
+| `subscription_id` | `uuid` | non |  | Abonnement réglé ; nul pour une sponsorisation (clé étrangère composite avec le restaurant). Référence `subscriptions` (RESTRICT). |
+| `purpose` | `payment_purpose` | oui | `'subscription'` | Objet du paiement : abonnement ou sponsorisation. |
+| `pricing_plan_id` | `uuid` | non |  | Version de tarif appliquée. Référence `pricing_plans` (RESTRICT). |
+| `amount_minor` | `bigint` | oui |  | Montant dans l'unité minimale de la devise (entier). Immuable après création. |
+| `currency_code` | `char(3)` | oui |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `provider_code` | `text` | oui |  | Code du prestataire de paiement (minuscules et tirets bas). |
+| `method` | `payment_method` | non |  | Moyen de paiement. |
+| `internal_reference` | `text` | oui | `'PAY-'` + 20 hexadécimaux | Référence interne unique, générée par la base (clé d'idempotence). |
+| `provider_reference` | `text` | non |  | Référence chez le prestataire, unique par prestataire. |
+| `status` | `payment_status` | oui | `'pending'` | Statut du paiement. Réservé au serveur. |
+| `covers_from` | `timestamptz` | non |  | Début de la période couverte par le paiement. |
+| `covers_to` | `timestamptz` | non |  | Fin de la période couverte par le paiement. |
+| `failure_code` | `text` | non |  | Code d'échec fourni par le prestataire, sans donnée personnelle. |
+| `initiated_at` | `timestamptz` | oui | `now()` | Date d'initiation (UTC). |
+| `confirmed_at` | `timestamptz` | non |  | Date de confirmation ; obligatoire pour un paiement réussi ou remboursé. |
+| `failed_at` | `timestamptz` | non |  | Date d'échec. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `payment_transactions`
+
+Journal des opérations financières, en ajout seul.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `payment_id` | `uuid` | oui |  | Paiement concerné. Référence `payments` (RESTRICT). |
+| `type` | `transaction_type` | oui |  | Débit (« charge ») ou remboursement (« refund »). |
+| `status` | `transaction_status` | oui |  | Statut de l'opération. |
+| `amount_minor` | `bigint` | oui |  | Montant entier dans l'unité minimale de la devise. |
+| `currency_code` | `char(3)` | oui |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `provider_code` | `text` | oui |  | Code du prestataire. |
+| `provider_transaction_ref` | `text` | non |  | Référence de transaction chez le prestataire, unique par prestataire. |
+| `webhook_event_id` | `uuid` | non |  | Notification d'origine, si l'opération en vient. Référence `webhook_events` (RESTRICT). |
+| `payload` | `jsonb` | oui | `'{}'` | Charge utile expurgée (aucune donnée personnelle). |
+| `occurred_at` | `timestamptz` | oui | `now()` | Horodatage de l'opération (UTC). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `refunds`
+
+Remboursements d'un paiement ; leur somme ne dépasse jamais le montant payé.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `payment_id` | `uuid` | oui |  | Paiement remboursé. Référence `payments` (RESTRICT). |
+| `amount_minor` | `bigint` | oui |  | Montant remboursé, entier dans l'unité minimale de la devise. |
+| `currency_code` | `char(3)` | oui |  | Devise (code ISO 4217). Référence `currencies` (RESTRICT). |
+| `status` | `transaction_status` | oui | `'pending'` | Statut du remboursement. |
+| `reason` | `text` | non |  | Motif (texte court, sans donnée personnelle). |
+| `provider_refund_reference` | `text` | non |  | Référence du remboursement chez le prestataire. |
+| `requested_by` | `uuid` | non |  | Administrateur demandeur ; conservé nul si son compte disparaît. Référence `profiles` (SET NULL). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `webhook_events`
+
+Notifications reçues des prestataires de paiement : déduplication et preuve de vérification de la signature.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `provider_code` | `text` | oui |  | Code du prestataire. |
+| `provider_event_id` | `text` | oui |  | Identifiant de l'événement chez le prestataire, unique par prestataire. |
+| `signature_verified` | `boolean` | oui | `false` | Vrai si la signature a été vérifiée par le serveur. |
+| `processing_status` | `webhook_processing_status` | oui | `'received'` | État du traitement (reçu, en cours, traité, en échec, ignoré). |
+| `attempts` | `integer` | oui | `0` | Nombre de tentatives de traitement. |
+| `payload` | `jsonb` | oui | `'{}'` | Charge utile expurgée (aucune donnée personnelle). |
+| `last_error` | `text` | non |  | Dernière erreur de traitement, sans donnée personnelle. |
+| `received_at` | `timestamptz` | oui | `now()` | Date de réception (UTC). |
+| `processed_at` | `timestamptz` | non |  | Date de fin de traitement ; renseignée si et seulement si l'événement est traité. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `advertisements`
+
+Espaces publicitaires futurs (structure minimale).
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `advertiser_name` | `text` | oui |  | Nom de l'annonceur. |
+| `title` | `text` | oui |  | Titre interne. |
+| `image_path` | `text` | non |  | Chemin de l'image dans le stockage. |
+| `target_url` | `text` | oui |  | Adresse de destination, HTTPS uniquement. |
+| `placement_code` | `text` | oui |  | Emplacement (code technique). |
+| `country_id` | `uuid` | non |  | Pays. Référence `countries` (RESTRICT). |
+| `locale` | `text` | non |  | Langue ciblée, facultative. |
+| `starts_at` | `timestamptz` | oui |  | Début de diffusion (UTC). |
+| `ends_at` | `timestamptz` | oui |  | Fin de diffusion (UTC), postérieure au début. |
+| `status` | `advertisement_status` | oui | `'draft'` | Statut de la publicité. |
+| `created_by` | `uuid` | non |  | Administrateur créateur ; conservé nul si son compte disparaît. Référence `profiles` (SET NULL). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `sponsored_restaurants`
+
+Visibilité renforcée temporaire d'un restaurant ; deux périodes actives ne se chevauchent pas.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (RESTRICT). |
+| `payment_id` | `uuid` | non |  | Paiement qui finance la sponsorisation ; obligatoire pour une sponsorisation active. Référence `payments` (RESTRICT). |
+| `starts_at` | `timestamptz` | oui |  | Début de la période (UTC). |
+| `ends_at` | `timestamptz` | oui |  | Fin de la période (UTC), postérieure au début. |
+| `priority` | `smallint` | oui | `0` | Priorité de classement de 0 à 100 (effet à définir : question ouverte 19). |
+| `status` | `sponsorship_status` | oui | `'pending'` | Statut de la sponsorisation. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `notifications`
+
+Notifications adressées à un utilisateur (dans l'application ou par e-mail).
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `user_id` | `uuid` | oui |  | Destinataire (profil). Référence `profiles` (CASCADE). |
+| `restaurant_id` | `uuid` | non |  | Restaurant concerné, facultatif. Référence `restaurants` (CASCADE). |
+| `type` | `notification_type` | oui |  | Type de notification (gabarit). |
+| `channel` | `notification_channel` | oui | `'in_app'` | Canal : dans l'application ou e-mail. |
+| `payload` | `jsonb` | oui | `'{}'` | Paramètres du gabarit de message, sans donnée personnelle. |
+| `locale` | `text` | non |  | Langue du message. |
+| `dedupe_key` | `text` | non |  | Clé unique contre l'envoi en double lorsqu'une tâche est rejouée. |
+| `read_at` | `timestamptz` | non |  | Date de lecture ; nulle si non lue. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `audit_logs`
+
+Journal d'audit en ajout seul des opérations sensibles.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `occurred_at` | `timestamptz` | oui | `now()` | Date de l'action (UTC). |
+| `actor_id` | `uuid` | non |  | Auteur de l'action ; nul pour une action système. Sans clé étrangère : identifiant conservé. |
+| `actor_role` | `app_role` | non |  | Rôle de l'auteur au moment de l'action. |
+| `action` | `text` | oui |  | Action, au format « ressource.verbe » (par exemple restaurant.suspend). |
+| `resource_type` | `text` | oui |  | Type de ressource concernée. |
+| `resource_id` | `uuid` | non |  | Identifiant de la ressource concernée. |
+| `outcome` | `audit_outcome` | oui | `'success'` | Résultat : réussite, refus ou erreur. |
+| `request_id` | `text` | non |  | Identifiant de requête, pour le rapprochement avec les journaux techniques. |
+| `ip_hash` | `text` | non |  | Adresse IP condensée par HMAC-SHA256 (64 caractères hexadécimaux). |
+| `before_state` | `jsonb` | non |  | État de la ressource avant l'action (sans donnée personnelle). |
+| `after_state` | `jsonb` | non |  | État de la ressource après l'action (sans donnée personnelle). |
+
+#### `platform_settings`
+
+Paramètres généraux modifiables par l'administration.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `key` | `text` | oui |  | Clé du paramètre (minuscules, chiffres, points et tirets bas), clé primaire. |
+| `value` | `jsonb` | oui |  | Valeur JSON (16 Ko au plus). |
+| `description` | `text` | non |  | Rôle du paramètre. |
+| `is_sensitive` | `boolean` | oui | `false` | Vrai pour un paramètre de sécurité ou de paiement (permission réservée). |
+| `updated_by` | `uuid` | non |  | Dernier auteur de la modification ; conservé nul si son compte disparaît. Référence `profiles` (SET NULL). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |

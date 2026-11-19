@@ -39,6 +39,46 @@ isOneToOne: false
       referencedColumns: ["country_id","id"]
     }
                   ]
+                },"advertisements": {
+                  Row: {
+                    "advertiser_name": string,"country_id": string | null,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"image_path": string | null,"locale": string | null,"placement_code": string,"starts_at": string,"status": Database["public"]['Enums']["advertisement_status"],"target_url": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "advertiser_name": string,"country_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"image_path"?: string | null,"locale"?: string | null,"placement_code": string,"starts_at": string,"status"?: Database["public"]['Enums']["advertisement_status"],"target_url": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "advertiser_name"?: string,"country_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"image_path"?: string | null,"locale"?: string | null,"placement_code"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["advertisement_status"],"target_url"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "advertisements_country_id_fkey"
+      columns: ["country_id"]
+isOneToOne: false
+      referencedRelation: "countries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "advertisements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_logs": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"actor_role": Database["public"]['Enums']["app_role"] | null,"after_state": Json | null,"before_state": Json | null,"id": string,"ip_hash": string | null,"occurred_at": string,"outcome": Database["public"]['Enums']["audit_outcome"],"request_id": string | null,"resource_id": string | null,"resource_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"actor_role"?: Database["public"]['Enums']["app_role"] | null,"after_state"?: Json | null,"before_state"?: Json | null,"id"?: string,"ip_hash"?: string | null,"occurred_at"?: string,"outcome"?: Database["public"]['Enums']["audit_outcome"],"request_id"?: string | null,"resource_id"?: string | null,"resource_type": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"actor_role"?: Database["public"]['Enums']["app_role"] | null,"after_state"?: Json | null,"before_state"?: Json | null,"id"?: string,"ip_hash"?: string | null,"occurred_at"?: string,"outcome"?: Database["public"]['Enums']["audit_outcome"],"request_id"?: string | null,"resource_id"?: string | null,"resource_type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"countries": {
                   Row: {
                     "created_at": string,"currency_code": string,"default_locale": string,"default_timezone": string,"dial_code": string,"economic_zone": Database["public"]['Enums']["economic_zone"],"id": string,"is_active": boolean,"iso2": string,"iso3": string,"names": NonNullable<Json>,"phone_policy": Database["public"]['Enums']["phone_policy"],"updated_at": string
@@ -113,6 +153,122 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"menu_categories": {
+                  Row: {
+                    "created_at": string,"end_time": string | null,"id": string,"is_active": boolean,"kind": Database["public"]['Enums']["meal_service"],"restaurant_id": string,"start_time": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"end_time"?: string | null,"id"?: string,"is_active"?: boolean,"kind": Database["public"]['Enums']["meal_service"],"restaurant_id": string,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"end_time"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: Database["public"]['Enums']["meal_service"],"restaurant_id"?: string,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_categories_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"dedupe_key": string | null,"id": string,"locale": string | null,"payload": NonNullable<Json>,"read_at": string | null,"restaurant_id": string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"locale"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                  }
+                  Update: {
+                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"locale"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"type"?: Database["public"]['Enums']["notification_type"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_transactions": {
+                  Row: {
+                    "amount_minor": number,"created_at": string,"currency_code": string,"id": string,"occurred_at": string,"payload": NonNullable<Json>,"payment_id": string,"provider_code": string,"provider_transaction_ref": string | null,"status": Database["public"]['Enums']["transaction_status"],"type": Database["public"]['Enums']["transaction_type"],"webhook_event_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"created_at"?: string,"currency_code": string,"id"?: string,"occurred_at"?: string,"payload"?: NonNullable<Json>,"payment_id": string,"provider_code": string,"provider_transaction_ref"?: string | null,"status": Database["public"]['Enums']["transaction_status"],"type": Database["public"]['Enums']["transaction_type"],"webhook_event_id"?: string | null
+                  }
+                  Update: {
+                    "amount_minor"?: number,"created_at"?: string,"currency_code"?: string,"id"?: string,"occurred_at"?: string,"payload"?: NonNullable<Json>,"payment_id"?: string,"provider_code"?: string,"provider_transaction_ref"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"type"?: Database["public"]['Enums']["transaction_type"],"webhook_event_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_transactions_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "payment_transactions_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_transactions_webhook_event_id_fkey"
+      columns: ["webhook_event_id"]
+isOneToOne: false
+      referencedRelation: "webhook_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_minor": number,"confirmed_at": string | null,"covers_from": string | null,"covers_to": string | null,"created_at": string,"currency_code": string,"failed_at": string | null,"failure_code": string | null,"id": string,"initiated_at": string,"internal_reference": string,"method": Database["public"]['Enums']["payment_method"] | null,"pricing_plan_id": string | null,"provider_code": string,"provider_reference": string | null,"purpose": Database["public"]['Enums']["payment_purpose"],"restaurant_id": string,"status": Database["public"]['Enums']["payment_status"],"subscription_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"confirmed_at"?: string | null,"covers_from"?: string | null,"covers_to"?: string | null,"created_at"?: string,"currency_code": string,"failed_at"?: string | null,"failure_code"?: string | null,"id"?: string,"initiated_at"?: string,"internal_reference"?: string,"method"?: Database["public"]['Enums']["payment_method"] | null,"pricing_plan_id"?: string | null,"provider_code": string,"provider_reference"?: string | null,"purpose"?: Database["public"]['Enums']["payment_purpose"],"restaurant_id": string,"status"?: Database["public"]['Enums']["payment_status"],"subscription_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"confirmed_at"?: string | null,"covers_from"?: string | null,"covers_to"?: string | null,"created_at"?: string,"currency_code"?: string,"failed_at"?: string | null,"failure_code"?: string | null,"id"?: string,"initiated_at"?: string,"internal_reference"?: string,"method"?: Database["public"]['Enums']["payment_method"] | null,"pricing_plan_id"?: string | null,"provider_code"?: string,"provider_reference"?: string | null,"purpose"?: Database["public"]['Enums']["payment_purpose"],"restaurant_id"?: string,"status"?: Database["public"]['Enums']["payment_status"],"subscription_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "payments_pricing_plan_id_fkey"
+      columns: ["pricing_plan_id"]
+isOneToOne: false
+      referencedRelation: "pricing_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_subscription_fkey"
+      columns: ["subscription_id","restaurant_id"]
+isOneToOne: false
+      referencedRelation: "subscriptions"
+      referencedColumns: ["id","restaurant_id"]
+    }
+                  ]
                 },"permissions": {
                   Row: {
                     "code": string,"created_at": string,"description": string,"is_reserved": boolean
@@ -127,6 +283,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"platform_settings": {
+                  Row: {
+                    "created_at": string,"description": string | null,"is_sensitive": boolean,"key": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"is_sensitive"?: boolean,"key": string,"updated_at"?: string,"updated_by"?: string | null,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"is_sensitive"?: boolean,"key"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pricing_plans": {
+                  Row: {
+                    "amount_minor": number,"created_at": string,"currency_code": string,"effective_from": string,"effective_to": string | null,"id": string,"is_active": boolean,"period_months": number,"plan_code": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"created_at"?: string,"currency_code": string,"effective_from": string,"effective_to"?: string | null,"id"?: string,"is_active"?: boolean,"period_months"?: number,"plan_code"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"created_at"?: string,"currency_code"?: string,"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"is_active"?: boolean,"period_months"?: number,"plan_code"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pricing_plans_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"phone": string | null,"preferred_locale": string,"updated_at": string
@@ -140,6 +336,140 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"refunds": {
+                  Row: {
+                    "amount_minor": number,"created_at": string,"currency_code": string,"id": string,"payment_id": string,"provider_refund_reference": string | null,"reason": string | null,"requested_by": string | null,"status": Database["public"]['Enums']["transaction_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"created_at"?: string,"currency_code": string,"id"?: string,"payment_id": string,"provider_refund_reference"?: string | null,"reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"created_at"?: string,"currency_code"?: string,"id"?: string,"payment_id"?: string,"provider_refund_reference"?: string | null,"reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "refunds_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "refunds_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "refunds_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurant_menus": {
+                  Row: {
+                    "category_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"photo_path"?: string | null,"position"?: number,"restaurant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"photo_path"?: string | null,"position"?: number,"restaurant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_menus_category_fkey"
+      columns: ["category_id","restaurant_id"]
+isOneToOne: false
+      referencedRelation: "menu_categories"
+      referencedColumns: ["id","restaurant_id"]
+    },{
+      foreignKeyName: "restaurant_menus_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurant_photos": {
+                  Row: {
+                    "alt_text": string,"byte_size": number,"content_type": string,"created_at": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt_text": string,"byte_size": number,"content_type": string,"created_at"?: string,"height": number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id": string,"storage_path": string,"width": number
+                  }
+                  Update: {
+                    "alt_text"?: string,"byte_size"?: number,"content_type"?: string,"created_at"?: string,"height"?: number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id"?: string,"storage_path"?: string,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_photos_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurants": {
+                  Row: {
+                    "archived_at": string | null,"arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"created_at": string,"department_id": string | null,"description": string | null,"id": string,"is_publicly_visible": boolean,"latitude": number,"locality_id": string | null,"location": unknown,"longitude": number,"manual_locality": string | null,"manual_locality_flagged_at": string | null,"manual_locality_reviewed_at": string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"published_at": string | null,"region_id": string | null,"slug": string,"status": Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id": string,"created_at"?: string,"department_id"?: string | null,"description"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude": number,"locality_id"?: string | null,"location"?: never,"longitude": number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"published_at"?: string | null,"region_id"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string,"created_at"?: string,"department_id"?: string | null,"description"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude"?: number,"locality_id"?: string | null,"location"?: never,"longitude"?: number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name"?: string,"neighborhood"?: string,"owner_id"?: string,"phone_country_code"?: string,"phone_number"?: string,"published_at"?: string | null,"region_id"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurants_arrondissement_id_fkey"
+      columns: ["arrondissement_id"]
+isOneToOne: false
+      referencedRelation: "administrative_regions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_commune_id_fkey"
+      columns: ["commune_id"]
+isOneToOne: false
+      referencedRelation: "administrative_regions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_country_id_fkey"
+      columns: ["country_id"]
+isOneToOne: false
+      referencedRelation: "countries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "administrative_regions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_locality_id_fkey"
+      columns: ["locality_id"]
+isOneToOne: false
+      referencedRelation: "administrative_regions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "restaurants_region_id_fkey"
+      columns: ["region_id"]
+isOneToOne: false
+      referencedRelation: "administrative_regions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"role_permissions": {
                   Row: {
@@ -159,6 +489,64 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "permissions"
       referencedColumns: ["code"]
+    }
+                  ]
+                },"sponsored_restaurants": {
+                  Row: {
+                    "created_at": string,"ends_at": string,"id": string,"payment_id": string | null,"priority": number,"restaurant_id": string,"starts_at": string,"status": Database["public"]['Enums']["sponsorship_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_at": string,"id"?: string,"payment_id"?: string | null,"priority"?: number,"restaurant_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_at"?: string,"id"?: string,"payment_id"?: string | null,"priority"?: number,"restaurant_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sponsored_restaurants_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsored_restaurants_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subscriptions": {
+                  Row: {
+                    "amount_minor": number | null,"created_at": string,"currency_code": string | null,"expires_at": string | null,"id": string,"last_payment_at": string | null,"payment_status": Database["public"]['Enums']["payment_status"] | null,"pricing_plan_id": string | null,"restaurant_id": string,"started_at": string | null,"status": Database["public"]['Enums']["subscription_status"],"transaction_reference": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor"?: number | null,"created_at"?: string,"currency_code"?: string | null,"expires_at"?: string | null,"id"?: string,"last_payment_at"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"] | null,"pricing_plan_id"?: string | null,"restaurant_id": string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"transaction_reference"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number | null,"created_at"?: string,"currency_code"?: string | null,"expires_at"?: string | null,"id"?: string,"last_payment_at"?: string | null,"payment_status"?: Database["public"]['Enums']["payment_status"] | null,"pricing_plan_id"?: string | null,"restaurant_id"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"transaction_reference"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscriptions_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "subscriptions_pricing_plan_id_fkey"
+      columns: ["pricing_plan_id"]
+isOneToOne: false
+      referencedRelation: "pricing_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subscriptions_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: true
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
     }
                   ]
                 },"user_permissions": {
@@ -219,6 +607,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"webhook_events": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"payload": NonNullable<Json>,"processed_at": string | null,"processing_status": Database["public"]['Enums']["webhook_processing_status"],"provider_code": string,"provider_event_id": string,"received_at": string,"signature_verified": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"processed_at"?: string | null,"processing_status"?: Database["public"]['Enums']["webhook_processing_status"],"provider_code": string,"provider_event_id": string,"received_at"?: string,"signature_verified"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"payload"?: NonNullable<Json>,"processed_at"?: string | null,"processing_status"?: Database["public"]['Enums']["webhook_processing_status"],"provider_code"?: string,"provider_event_id"?: string,"received_at"?: string,"signature_verified"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -228,7 +630,7 @@ isOneToOne: false
             [_ in never]: never
           }
           Enums: {
-            "app_role": "visitor"|"restaurateur"|"admin"|"superadmin","economic_zone": "uemoa"|"cemac"|"other","hierarchy_level": "region"|"department"|"arrondissement"|"commune"|"locality","payment_method": "wave"|"orange_money"|"mtn_momo"|"other_mobile_money"|"card","phone_policy": "required"|"optional"
+            "advertisement_status": "draft"|"active"|"paused"|"ended","app_role": "visitor"|"restaurateur"|"admin"|"superadmin","audit_outcome": "success"|"denied"|"error","economic_zone": "uemoa"|"cemac"|"other","hierarchy_level": "region"|"department"|"arrondissement"|"commune"|"locality","meal_service": "breakfast"|"lunch"|"snack"|"dinner","notification_channel": "in_app"|"email","notification_type": "subscription_expiring"|"subscription_expired"|"payment_succeeded"|"payment_failed"|"restaurant_suspended"|"restaurant_reactivated","payment_method": "wave"|"orange_money"|"mtn_momo"|"other_mobile_money"|"card","payment_purpose": "subscription"|"sponsorship","payment_status": "pending"|"succeeded"|"failed"|"canceled"|"refunded"|"partially_refunded","phone_policy": "required"|"optional","restaurant_status": "draft"|"pending_payment"|"active"|"inactive"|"suspended"|"archived","sponsorship_status": "pending"|"active"|"ended"|"canceled","subscription_status": "pending"|"active"|"expired"|"suspended"|"canceled"|"payment_failed","transaction_status": "pending"|"succeeded"|"failed","transaction_type": "charge"|"refund","webhook_processing_status": "received"|"processing"|"processed"|"failed"|"ignored"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -344,7 +746,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["visitor", "restaurateur", "admin", "superadmin"],"economic_zone": ["uemoa", "cemac", "other"],"hierarchy_level": ["region", "department", "arrondissement", "commune", "locality"],"payment_method": ["wave", "orange_money", "mtn_momo", "other_mobile_money", "card"],"phone_policy": ["required", "optional"]
+            "advertisement_status": ["draft", "active", "paused", "ended"],"app_role": ["visitor", "restaurateur", "admin", "superadmin"],"audit_outcome": ["success", "denied", "error"],"economic_zone": ["uemoa", "cemac", "other"],"hierarchy_level": ["region", "department", "arrondissement", "commune", "locality"],"meal_service": ["breakfast", "lunch", "snack", "dinner"],"notification_channel": ["in_app", "email"],"notification_type": ["subscription_expiring", "subscription_expired", "payment_succeeded", "payment_failed", "restaurant_suspended", "restaurant_reactivated"],"payment_method": ["wave", "orange_money", "mtn_momo", "other_mobile_money", "card"],"payment_purpose": ["subscription", "sponsorship"],"payment_status": ["pending", "succeeded", "failed", "canceled", "refunded", "partially_refunded"],"phone_policy": ["required", "optional"],"restaurant_status": ["draft", "pending_payment", "active", "inactive", "suspended", "archived"],"sponsorship_status": ["pending", "active", "ended", "canceled"],"subscription_status": ["pending", "active", "expired", "suspended", "canceled", "payment_failed"],"transaction_status": ["pending", "succeeded", "failed"],"transaction_type": ["charge", "refund"],"webhook_processing_status": ["received", "processing", "processed", "failed", "ignored"]
           }
         }
 } as const
