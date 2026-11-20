@@ -23,11 +23,26 @@ function readEnvFile(name: string): Record<string, string> {
   return values;
 }
 
+/** Variables définies dans l'environnement du processus (valeurs vides ignorées). */
+function processEnv(): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (typeof value === 'string' && value !== '') values[name] = value;
+  }
+  return values;
+}
+
+/**
+ * Fichiers .env puis variables du processus, qui priment. En intégration continue il n'existe AUCUN fichier :
+ * `node scripts/write-local-env.mjs --github-env` pose les variables dans l'environnement (test :
+ * tests/security/e2e-environment.test.ts). Une adresse non locale reste refusée, d'où qu'elle vienne (voir plus bas).
+ */
 function localEnv(): Record<string, string> {
   return {
     ...readEnvFile('.env'),
     ...readEnvFile('.env.local'),
     ...readEnvFile('.env.test.local'),
+    ...processEnv(),
   };
 }
 
