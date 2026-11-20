@@ -11,8 +11,11 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return { title: t('title') };
 }
 
+// La liste des indicatifs vient de la base : la page est statique et régénérée toutes les heures (sans cookie, donc en cache).
+export const revalidate = 3600;
+
 // Page d'inscription : la page ne fait qu'assembler la fonctionnalité (aucune logique métier ici).
 export default async function SignUpPage({ params }: LocaleParams) {
-  await requireLocale(params);
-  return <SignUpScreen />;
+  const locale = await requireLocale(params);
+  return <SignUpScreen locale={locale} />;
 }

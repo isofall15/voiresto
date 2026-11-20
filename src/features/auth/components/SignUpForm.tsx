@@ -5,19 +5,23 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Text } from '@/components/ui/Text';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import { signUpAction } from '../actions/sign-up';
 import { feedbackFor, firstCodePerField, type FormFeedback } from '../services/action-feedback';
 import {
+  buildPhone,
   validateSignUp,
+  type PhoneContext,
   type SignUpErrors,
   type SignUpField,
   type SignUpValues,
 } from '../services/client-rules';
 import { fieldMessageKey } from '../services/field-messages';
 import { passwordStrength } from '../services/password-strength';
+import type { DialCodeOption } from '../types/dial-code';
 import { FormFeedbackAlert } from './FormFeedbackAlert';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
@@ -40,6 +44,11 @@ const FIELD_IDS: Record<SignUpField, string> = {
   confirmPassword: 'signup-confirm-password',
 };
 
+type SignUpFormProps = {
+  /** Pays et indicatifs lus dans la table `countries` ; liste vide : le numéro se tape avec son « + ». */
+  dialOptions: readonly DialCodeOption[];
+};
+
 /**
  * Formulaire d'inscription : une seule colonne, de grands champs, une seule soumission.
  *
@@ -48,7 +57,7 @@ const FIELD_IDS: Record<SignUpField, string> = {
  * référence, pas un état qui n'est relu qu'au prochain rendu) évite d'envoyer deux fois la même inscription. Si la
  * connexion est perdue pendant l'envoi, un message clair s'affiche et la saisie est conservée (aucun champ n'est vidé).
  */
-export function SignUpForm() {
+export function SignUpForm({ dialOptions }: SignUpFormProps) {
   const t = useTranslations('auth.signup');
   const te = useTranslations('auth.errors');
   const router = useRouter();
@@ -57,11 +66,15 @@ export function SignUpForm() {
   const [touched, setTouched] = useState<Partial<Record<SignUpField, boolean>>>({});
   const [serverCodes, setServerCodes] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<FormFeedback | null>(null);
+  // Pays choisi dans la liste des indicatifs (code ISO du pays) ; il ne fait pas partie des champs du profil.
+  const [phoneCountry, setPhoneCountry] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const hydrated = useIsHydrated();
 
-  const clientErrors: SignUpErrors = validateSignUp(values);
+  const dialCode = dialOptions.find((option) => option.iso2 === phoneCountry)?.dialCode ?? '';
+  const phoneContext: PhoneContext = { dialCode, hasDialList: dialOptions.length > 0 };
+  const clientErrors: SignUpErrors = validateSignUp(values, phoneContext);
 
   /** Code de problème à afficher pour un champ : celui du serveur tant que le champ n'a pas été modifié, sinon le nôtre. */
   function problemFor(field: SignUpField): string | undefined {
@@ -96,7 +109,7 @@ export function SignUpForm() {
     // Double clic : le verrou est posé avant tout `await` et avant le prochain rendu.
     if (submitLock.current) return;
 
-    const found = validateSignUp(values);
+    const found = validateSignUp(values, phoneContext);
     const firstInvalid = FIELD_ORDER.find((field) => found[field]);
     if (firstInvalid) {
       setTouched({
@@ -116,7 +129,8 @@ export function SignUpForm() {
     setFeedback(null);
 
     try {
-      const result = await signUpAction(values);
+      // Le numéro envoyé est complet : « + », indicatif du pays choisi, numéro (le serveur le revalide).
+      const result = await signUpAction({ ...values, phone: buildPhone(values.phone, dialCode) });
       if (result.ok) {
         // La page de vérification s'ouvre : le verrou reste posé jusqu'au changement de page.
         router.push('/verify-email');
@@ -147,6 +161,7 @@ export function SignUpForm() {
 
       <Input
         id={FIELD_IDS.fullName}
+        icon="user"
         label={t('fullName.label')}
         placeholder={t('fullName.placeholder')}
         autoComplete="name"
@@ -161,6 +176,7 @@ export function SignUpForm() {
         id={FIELD_IDS.email}
         type="email"
         inputMode="email"
+        icon="mail"
         label={t('email.label')}
         placeholder={t('email.placeholder')}
         autoComplete="email"
@@ -173,14 +189,29 @@ export function SignUpForm() {
         {...errorProps(messageFor('email'))}
       />
 
-      <Input
+      <PhoneInput
         id={FIELD_IDS.phone}
-        type="tel"
-        inputMode="tel"
+        icon="phone"
         label={t('phone.label')}
-        hint={t('phone.hint')}
-        placeholder={t('phone.placeholder')}
-        autoComplete="tel"
+        hint={dialOptions.length > 0 ? t('phone.hint') : t('phone.hintFallback')}
+        placeholder={
+          dialOptions.length > 0 ? t('phone.placeholder') : t('phone.placeholderFallback')
+        }
+        autoComplete="tel-national"
+        dialOptions={dialOptions.map((option) => ({ value: option.iso2, label: option.label }))}
+        dialValue={phoneCountry}
+        onDialChange={(country) => {
+          setPhoneCountry(country);
+          // Un autre pays : l'erreur du serveur sur l'ancien numéro n'a plus de sens.
+          setServerCodes((current) => {
+            if (!('phone' in current)) return current;
+            const next = { ...current };
+            delete next.phone;
+            return next;
+          });
+        }}
+        dialLabel={t('phone.dialLabel')}
+        dialPlaceholder={t('phone.dialPlaceholder')}
         value={values.phone}
         onChange={handleChange('phone')}
         onBlur={handleBlur('phone')}
@@ -190,6 +221,7 @@ export function SignUpForm() {
       <div className="flex flex-col gap-3">
         <PasswordInput
           id={FIELD_IDS.password}
+          icon="lock"
           label={t('password.label')}
           hint={t('password.hint')}
           showLabel={t('password.show')}
@@ -206,6 +238,7 @@ export function SignUpForm() {
 
       <PasswordInput
         id={FIELD_IDS.confirmPassword}
+        icon="lock"
         label={t('confirmPassword.label')}
         showLabel={t('password.show')}
         hideLabel={t('password.hide')}

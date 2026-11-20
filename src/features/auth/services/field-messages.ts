@@ -11,6 +11,7 @@ export type FieldMessageKey =
   | 'fullNameInvalid'
   | 'emailInvalid'
   | 'phoneInvalid'
+  | 'phoneDialRequired'
   | 'passwordTooShort'
   | 'passwordNoLetter'
   | 'passwordNoDigit'
@@ -34,7 +35,7 @@ export function fieldMessageKey(field: string, code: string): FieldMessageKey {
     case 'email':
       return code === 'too_small' ? 'required' : 'emailInvalid';
     case 'phone':
-      return 'phoneInvalid';
+      return code === 'phone_dial_required' ? 'phoneDialRequired' : 'phoneInvalid';
     case 'password':
       switch (code) {
         case 'too_small':

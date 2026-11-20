@@ -19,6 +19,7 @@ export type FieldProblem =
   | 'invalid_characters'
   | 'invalid_email'
   | 'invalid_phone'
+  | 'phone_dial_required'
   | 'mismatch'
   | PasswordProblem;
 
@@ -47,10 +48,46 @@ export function validateEmail(value: string): FieldProblem | undefined {
   return undefined;
 }
 
-/** Le téléphone est facultatif : vide, il est valide. Sinon : format international (« + » et l'indicatif du pays). */
-export function validatePhone(value: string): FieldProblem | undefined {
-  if (value.trim().length === 0) return undefined;
-  return E164_PATTERN.test(normalizePhoneInput(value)) ? undefined : 'invalid_phone';
+/**
+ * Contexte du champ téléphone : l'indicatif choisi dans la liste des pays (vide : aucun) et la présence de cette liste.
+ * Sans liste (lecture des pays impossible), le champ reste libre et le numéro se tape avec son « + ».
+ */
+export type PhoneContext = { dialCode: string; hasDialList: boolean };
+
+const NO_DIAL_LIST: PhoneContext = { dialCode: '', hasDialList: false };
+
+/** Vrai pour un numéro saisi déjà au format international (« + » ou « 00 » au début) : l'indicatif de la liste est alors inutile. */
+function isInternational(raw: string): boolean {
+  return /^(\+|00)/.test(raw);
+}
+
+/**
+ * Numéro envoyé au serveur : « + », indicatif de la liste, chiffres du numéro (séparateurs usuels retirés). Un numéro déjà
+ * international est envoyé tel quel ; sans indicatif choisi, la saisie est envoyée telle quelle (le serveur la refusera si
+ * elle n'est pas internationale). Champ vide : chaîne vide (téléphone facultatif).
+ */
+export function buildPhone(national: string, dialCode: string): string {
+  const raw = national.trim();
+  if (raw.length === 0) return '';
+  if (isInternational(raw) || dialCode.length === 0) return raw;
+  return `+${dialCode}${raw.replace(/[\s().-]/g, '')}`;
+}
+
+/**
+ * Le téléphone est facultatif : vide, il est valide. Sinon : format international une fois l'indicatif ajouté. Avec une liste
+ * d'indicatifs, un numéro national sans indicatif choisi demande de le choisir.
+ */
+export function validatePhone(
+  value: string,
+  context: PhoneContext = NO_DIAL_LIST,
+): FieldProblem | undefined {
+  const raw = value.trim();
+  if (raw.length === 0) return undefined;
+  if (context.hasDialList && context.dialCode.length === 0 && !isInternational(raw)) {
+    return 'phone_dial_required';
+  }
+  const phone = buildPhone(raw, context.dialCode);
+  return E164_PATTERN.test(normalizePhoneInput(phone)) ? undefined : 'invalid_phone';
 }
 
 /** Premier problème du mot de passe, dans l'ordre où il est le plus utile à l'utilisateur. */
@@ -77,12 +114,15 @@ export function validateConfirmation(
 }
 
 /** Tous les problèmes du formulaire (objet vide : rien à signaler). */
-export function validateSignUp(values: SignUpValues): SignUpErrors {
+export function validateSignUp(
+  values: SignUpValues,
+  phoneContext: PhoneContext = NO_DIAL_LIST,
+): SignUpErrors {
   const found: SignUpErrors = {};
   const checks: Array<[SignUpField, FieldProblem | undefined]> = [
     ['fullName', validateFullName(values.fullName)],
     ['email', validateEmail(values.email)],
-    ['phone', validatePhone(values.phone)],
+    ['phone', validatePhone(values.phone, phoneContext)],
     ['password', validatePassword(values.password)],
     ['confirmPassword', validateConfirmation(values.password, values.confirmPassword)],
   ];

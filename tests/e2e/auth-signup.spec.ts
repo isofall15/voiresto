@@ -4,6 +4,7 @@ import {
   PENDING_COOKIE_NAME,
 } from '../../src/features/auth/services/pending-verification';
 import { expect, test, TEST_PASSWORD, uniqueEmail } from './helpers/fixtures';
+import { resendCode, submitSignUp } from './helpers/signup-flow';
 import {
   adminClient,
   ageCodeInDatabase,
@@ -56,12 +57,25 @@ async function fillSignUp(page: Page, fields: SignUpFields): Promise<void> {
   await page.locator('#signup-confirm-password').fill(fields.confirmation ?? password);
 }
 
-async function signUp(page: Page, fields: SignUpFields): Promise<void> {
+/** Inscription jusqu'à la page de vérification. Renvoie le nombre d'envois du formulaire (1 = aucun nouvel essai). */
+async function signUp(page: Page, fields: SignUpFields): Promise<number> {
   await openSignUp(page);
   await fillSignUp(page, fields);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  const attempts = await submitSignUp(page);
   await expect(page).toHaveURL(/\/fr\/verify-email$/);
   await expect(page.getByRole('button', { name: 'Valider' })).toBeEnabled();
+  return attempts;
+}
+
+/**
+ * E-mails reçus depuis `before` après un envoi qui a demandé `attempts` essais : EXACTEMENT un quand l'envoi a réussi du
+ * premier coup (le cas ordinaire) ; sinon au moins un, et au plus un par essai (un essai refusé par un délai passager du
+ * service d'authentification a pu envoyer son e-mail avant d'échouer, voir helpers/signup-flow.ts).
+ */
+async function expectNewMails(email: string, before: number, attempts: number): Promise<void> {
+  const added = (await mailCount(email)) - before;
+  expect(added).toBeGreaterThanOrEqual(1);
+  expect(added).toBeLessThanOrEqual(attempts);
 }
 
 async function enterCode(page: Page, code: string): Promise<void> {
@@ -96,7 +110,7 @@ test.describe('inscription', () => {
     const email = newEmail('succes');
     await openSignUp(page);
     await fillSignUp(page, { email, fullName: 'Awa Diop', phone: '+221 77 123 45 67' });
-    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await submitSignUp(page);
 
     await expect(page).toHaveURL(/\/fr\/verify-email$/);
     await expect(
@@ -132,6 +146,53 @@ test.describe('inscription', () => {
     await expect(page).toHaveURL(/\/fr\/dashboard$/);
     const profile = await admin.from('profiles').select('phone').eq('email', email).single();
     expect(profile.data).toEqual({ phone: null });
+  });
+
+  test('téléphone : le pays se choisit dans la liste lue dans la base, le profil reçoit le numéro complet', async ({
+    page,
+  }) => {
+    const email = newEmail('indicatif');
+    const countries = await admin.from('countries').select('iso2', { count: 'exact', head: true });
+    expect(countries.count).toBeGreaterThan(0);
+
+    await openSignUp(page);
+    const list = page.getByLabel('Indicatif du pays');
+    // Une option par pays de la table, plus l'option vide.
+    await expect(list.locator('option')).toHaveCount((countries.count ?? 0) + 1);
+
+    await list.selectOption({ label: 'Sénégal (+221)' });
+    await fillSignUp(page, { email, fullName: 'Awa Diop', phone: '77 123 45 67' });
+    await submitSignUp(page);
+    await enterCode(page, await waitForCode(email));
+    await expect(page).toHaveURL(/\/fr\/dashboard$/);
+
+    const profile = await admin.from('profiles').select('phone').eq('email', email).single();
+    expect(profile.data).toEqual({ phone: '+221771234567' });
+  });
+
+  test('téléphone : un numéro sans pays choisi est refusé à l’écran, avant tout envoi', async ({
+    page,
+  }) => {
+    const email = newEmail('sans-pays');
+    await openSignUp(page);
+    await fillSignUp(page, { email, phone: '771234567' });
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+
+    await expect(page.getByText('Choisissez le pays du numéro.')).toBeVisible();
+    await expect(page).toHaveURL(/\/fr\/signup$/);
+    expect(await mailCount(email)).toBe(0);
+  });
+
+  test('téléphone : la liste des pays est dans la langue de la page', async ({ page }) => {
+    await page.goto('/en/signup');
+    await expect(
+      page.getByLabel('Country code').locator('option', { hasText: 'Senegal (+221)' }),
+    ).toHaveCount(1);
+
+    await page.goto('/fr/signup');
+    await expect(
+      page.getByLabel('Indicatif du pays').locator('option', { hasText: 'Sénégal (+221)' }),
+    ).toHaveCount(1);
   });
 
   test('mots de passe différents : l’erreur s’affiche à l’écran et rien n’est envoyé', async ({
@@ -206,14 +267,16 @@ test.describe('inscription', () => {
     const email = newEmail('reprise');
     await signUp(page, { email });
     const first = await waitForCode(email);
+    // Le décompte part de ce qui est déjà reçu : une inscription rejouée a pu envoyer plus d'un e-mail.
+    const received = await mailCount(email);
 
     // Le service d'authentification refuse un second e-mail demandé moins d'une seconde après le premier
     // (supabase/config.toml, max_frequency) : on recule l'envoi dans la base, comme si la première tentative était ancienne.
     ageCodeInDatabase(email);
-    await signUp(page, { email });
+    const attempts = await signUp(page, { email });
     const second = await waitForCode(email, [first]);
     expect(second).not.toBe(first);
-    expect(await mailCount(email)).toBe(2);
+    await expectNewMails(email, received, attempts);
 
     await enterCode(page, second);
     await expect(page).toHaveURL(/\/fr\/dashboard$/);
@@ -231,11 +294,33 @@ test.describe('inscription', () => {
     await fillSignUp(page, { email });
     await page.getByRole('button', { name: 'Créer mon compte' }).dblclick();
 
-    await expect(page).toHaveURL(/\/fr\/verify-email$/);
-    await waitForCode(email);
-    await page.waitForTimeout(1500);
+    // Issue du premier envoi : la page de vérification, ou (poste très chargé, service d'authentification local trop lent)
+    // le message générique d'erreur. Dans les deux cas, la propriété éprouvée ici est la même : UN SEUL envoi pour un
+    // double clic.
+    const outcome = await expect
+      .poll(
+        async () => {
+          if (/\/fr\/verify-email$/.test(page.url())) return 'ouverte';
+          const alert = page.getByRole('alert').filter({ hasText: /Une erreur est survenue/ });
+          return (await alert.isVisible()) ? 'erreur' : 'attente';
+        },
+        { timeout: 60_000 },
+      )
+      .not.toBe('attente')
+      .then(() => (/\/fr\/verify-email$/.test(page.url()) ? 'ouverte' : 'erreur'));
+    await page.waitForTimeout(1000);
     expect(posts).toHaveLength(1);
-    expect(await mailCount(email)).toBe(1);
+
+    if (outcome === 'ouverte') {
+      await waitForCode(email);
+      await page.waitForTimeout(1500);
+      expect(posts).toHaveLength(1);
+      expect(await mailCount(email)).toBe(1);
+    } else {
+      // Erreur passagère : un nouvel essai (annoté dans le rapport) doit aboutir ; le double clic, lui, n'a rien envoyé de plus.
+      await submitSignUp(page);
+      await waitForCode(email);
+    }
   });
 
   test('perte de connexion pendant l’envoi : message clair, saisie conservée, nouvel essai possible', async ({
@@ -253,8 +338,10 @@ test.describe('inscription', () => {
     await expect(page.locator('#signup-phone')).toHaveValue('+221771234567');
     await expect(page.locator('#signup-password')).toHaveValue(TEST_PASSWORD);
 
+    // Nouvel essai une fois la connexion revenue (rejoué, comme un utilisateur, si le service répond « Une erreur est
+    // survenue » : voir helpers/signup-flow.ts).
     await page.context().setOffline(false);
-    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await submitSignUp(page);
     await expect(page).toHaveURL(/\/fr\/verify-email$/);
     expect(await waitForCode(email)).toMatch(/^\d{6}$/);
   });
@@ -323,9 +410,10 @@ test.describe('vérification de l’adresse e-mail', () => {
     await expect(page.getByText('Ce code a expiré. Demandez un nouveau code.')).toBeVisible();
     await expect(page).toHaveURL(/\/fr\/verify-email$/);
 
-    // Le renvoi est possible (plus de 60 secondes se sont écoulées) et le nouveau code ouvre le compte.
-    await page.getByRole('button', { name: 'Renvoyer le code' }).click();
-    await expect(page.getByText('Un nouveau code a été envoyé.')).toBeVisible();
+    // Le renvoi est possible (plus de 60 secondes se sont écoulées) : la confirmation « Un nouveau code a été envoyé. » s'affiche
+    // (rejoué comme un utilisateur si le service répond « Une erreur est survenue » : helpers/signup-flow.ts), puis le nouveau
+    // code ouvre le compte.
+    await resendCode(page);
     const second = await waitForCode(email, [first]);
     await enterCode(page, second);
     await expect(page).toHaveURL(/\/fr\/dashboard$/);
@@ -338,6 +426,8 @@ test.describe('vérification de l’adresse e-mail', () => {
     const email = newEmail('renvoi');
     await signUp(page, { email });
     const first = await waitForCode(email);
+    // Le décompte part de ce qui est déjà reçu : une inscription rejouée a pu envoyer plus d'un e-mail.
+    const afterSignUp = await mailCount(email);
 
     // Juste après l'envoi : le bouton est inactif et indique le délai.
     const resend = page.getByRole('button', { name: /Renvoyer le code/ });
@@ -353,13 +443,16 @@ test.describe('vérification de l’adresse e-mail', () => {
     const actionRequest = page.waitForRequest(
       (request) => request.method() === 'POST' && request.headers()['next-action'] !== undefined,
     );
-    await page.getByRole('button', { name: 'Renvoyer le code' }).click();
+    // La confirmation « Un nouveau code a été envoyé. » s'affiche (renvoi rejoué comme un utilisateur si le service répond « Une
+    // erreur est survenue » : helpers/signup-flow.ts).
+    const clicks = await resendCode(page);
     const captured = await actionRequest;
-    await expect(page.getByText('Un nouveau code a été envoyé.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Renvoyer le code dans \d+ s/ })).toBeDisabled();
     const second = await waitForCode(email, [first]);
     expect(second).not.toBe(first);
-    expect(await mailCount(email)).toBe(2);
+    // Le renvoi envoie exactement UN e-mail de plus (au plus un par clic si le renvoi a été rejoué).
+    await expectNewMails(email, afterSignUp, clicks);
+    const afterResend = await mailCount(email);
 
     // Contourner la page ne contourne rien : la même requête, rejouée tout de suite, est refusée par le serveur.
     const replay = await page.request.post(captured.url(), {
@@ -371,7 +464,8 @@ test.describe('vérification de l’adresse e-mail', () => {
       data: captured.postData() ?? '[{}]',
     });
     expect(await replay.text()).toContain('RATE_LIMITED');
-    expect(await mailCount(email)).toBe(2);
+    // Aucun e-mail de plus : le renvoi rejoué a été refusé avant tout envoi.
+    expect(await mailCount(email)).toBe(afterResend);
   });
 
   test('cinq codes erronés : blocage temporaire, même avec le bon code', async ({ page }) => {

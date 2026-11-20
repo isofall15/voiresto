@@ -65,8 +65,12 @@
       },
       "phone": {
         "label": "الهاتف (اختياري)",
-        "hint": "مع رمز البلد، مثال: +221 77 123 45 67.",
-        "placeholder": "+221 77 123 45 67"
+        "hint": "اختر البلد ثم اكتب الرقم.",
+        "placeholder": "77 123 45 67",
+        "hintFallback": "مع رمز البلد، مثال: +221 77 123 45 67.",
+        "placeholderFallback": "+221 77 123 45 67",
+        "dialLabel": "رمز البلد",
+        "dialPlaceholder": "البلد"
       },
       "password": {
         "label": "كلمة المرور",
@@ -121,6 +125,7 @@
         "fullNameInvalid": "يحتوي الاسم على أحرف غير مسموح بها.",
         "emailInvalid": "بريد إلكتروني غير صالح. مثال: name@example.com.",
         "phoneInvalid": "رقم غير صالح. اكتبه مع رمز البلد، مثال: +221 77 123 45 67.",
+        "phoneDialRequired": "اختر بلد الرقم.",
         "passwordTooShort": "8 أحرف على الأقل.",
         "passwordNoLetter": "أضف حرفًا لاتينيًا واحدًا على الأقل (A-Z).",
         "passwordNoDigit": "أضف رقمًا واحدًا على الأقل (0-9).",

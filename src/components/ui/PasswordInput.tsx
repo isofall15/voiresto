@@ -3,13 +3,13 @@
 import { useState, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { FieldError } from './FieldError';
-import { controlClasses, invalidClasses, useFieldIds, type FieldProps } from './field-utils';
+import { controlClasses, invalidClasses, useFieldIds, type IconFieldProps } from './field-utils';
 import { Icon } from './Icon';
 import { Label } from './Label';
 import { Text } from './Text';
 
 export type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> &
-  FieldProps & {
+  IconFieldProps & {
     /** Libellé du bouton quand le mot de passe est masqué (« Afficher le mot de passe »). */
     showLabel: string;
     /** Libellé du bouton quand le mot de passe est visible (« Masquer le mot de passe »). */
@@ -21,6 +21,7 @@ export function PasswordInput({
   label,
   hint,
   error,
+  icon,
   id,
   showLabel,
   hideLabel,
@@ -32,7 +33,9 @@ export function PasswordInput({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={ids.control}>{label}</Label>
+      <Label htmlFor={ids.control} {...(icon ? { icon } : {})}>
+        {label}
+      </Label>
       {hint ? (
         <Text tone="muted" id={ids.hintId}>
           {hint}

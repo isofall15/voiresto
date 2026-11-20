@@ -65,8 +65,12 @@
       },
       "phone": {
         "label": "Telefone (opcional)",
-        "hint": "Com o indicativo do país, por exemplo +221 77 123 45 67.",
-        "placeholder": "+221 77 123 45 67"
+        "hint": "Escolha o país e escreva o número.",
+        "placeholder": "77 123 45 67",
+        "hintFallback": "Com o indicativo do país, por exemplo +221 77 123 45 67.",
+        "placeholderFallback": "+221 77 123 45 67",
+        "dialLabel": "Indicativo do país",
+        "dialPlaceholder": "País"
       },
       "password": {
         "label": "Palavra-passe",
@@ -121,6 +125,7 @@
         "fullNameInvalid": "O nome contém caracteres não permitidos.",
         "emailInvalid": "Endereço de e-mail inválido. Exemplo: nome@exemplo.com.",
         "phoneInvalid": "Número inválido. Escreva-o com o indicativo do país, por exemplo +221 77 123 45 67.",
+        "phoneDialRequired": "Escolha o país do número.",
         "passwordTooShort": "Pelo menos 8 caracteres.",
         "passwordNoLetter": "Adicione pelo menos uma letra.",
         "passwordNoDigit": "Adicione pelo menos um algarismo.",

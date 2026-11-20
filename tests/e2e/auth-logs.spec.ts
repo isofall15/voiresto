@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, TEST_PASSWORD, uniqueEmail } from './helpers/fixtures';
+import { submitSignUp } from './helpers/signup-flow';
 import { adminClient, waitForCode } from './helpers/local-stack';
 
 // Les journaux du VRAI serveur (celui que lance Playwright, scripts/e2e-server.mjs) ne contiennent ni adresse e-mail, ni mot
@@ -13,8 +14,9 @@ test('journaux du serveur et journal d’audit : aucune donnée personnelle', as
   page,
   clientIp,
 }) => {
-  // Deux inscriptions complètes, six essais de code et un blocage : plus long que le délai ordinaire d'un test.
-  test.setTimeout(120_000);
+  // Deux inscriptions complètes (chacune peut être rejouée, voir helpers/signup-flow.ts), six essais de code et un blocage :
+  // plafond relevé en conséquence (une exécution normale dure une minute environ).
+  test.setTimeout(480_000);
   test.skip(
     !existsSync(SERVER_LOG),
     'Journal du serveur absent : un serveur déjà lancé (sans scripts/e2e-server.mjs) a été réutilisé.',
@@ -34,7 +36,7 @@ test('journaux du serveur et journal d’audit : aucune donnée personnelle', as
     const posted = page.waitForRequest(
       (request) => request.method() === 'POST' && request.headers()['next-action'] !== undefined,
     );
-    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await submitSignUp(page);
     const request = await posted;
     onRequest?.(request.postData() ?? '');
     await expect(page).toHaveURL(/\/fr\/verify-email$/);

@@ -75,3 +75,14 @@ describe('PasswordInput', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('PasswordInput : pictogramme devant le libellé', () => {
+  it('affiche le cadenas devant le libellé, sans changer le nom accessible du champ', () => {
+    const { container } = render(
+      <PasswordInput label="Mot de passe" icon="lock" showLabel="Afficher" hideLabel="Masquer" />,
+    );
+
+    expect(container.querySelector('label svg')).not.toBeNull();
+    expect(screen.getByLabelText('Mot de passe', { exact: true })).not.toBeNull();
+  });
+});

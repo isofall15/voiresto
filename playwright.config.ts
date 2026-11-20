@@ -22,7 +22,16 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${productionPort}`,
+    // Trace seulement à la nouvelle tentative (intégration continue). Enregistrer une trace pendant TOUS les tests sature un
+    // poste de 8 Go : captures d'écran en continu et un fichier par image (le navigateur, le processus de test et
+    // l'observateur de fichiers de l'éditeur dépassent chacun un cœur), si bien que la pile locale (Docker) manque de
+    // processeur, que le service d'authentification dépasse son délai de 10 secondes et que les tests échouent au hasard
+    // (constaté le 20/11/2026). Pour diagnostiquer un échec : npx playwright test --trace=retain-on-failure.
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    // Animations coupées : l'interface respecte prefers-reduced-motion (indicateur de chargement immobile). Un indicateur
+    // animé fait produire des images en continu au navigateur sans interface (rendu logiciel) pendant chaque attente.
+    reducedMotion: 'reduce',
   },
   // Mobile d'abord (CLAUDE.md, section 7), puis ordinateur.
   projects: [

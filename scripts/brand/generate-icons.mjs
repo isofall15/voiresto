@@ -28,6 +28,8 @@ const ICONS = {
   clock: { source: 'lucide', file: 'clock' },
   basket: { source: 'lucide', file: 'shopping-basket' },
   user: { source: 'lucide', file: 'user' },
+  mail: { source: 'lucide', file: 'mail' },
+  lock: { source: 'lucide', file: 'lock' },
   logout: { source: 'lucide', file: 'log-out', directional: true },
   settings: { source: 'lucide', file: 'settings' },
   alert: { source: 'lucide', file: 'triangle-alert' },

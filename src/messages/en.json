@@ -33,8 +33,12 @@
       },
       "phone": {
         "label": "Phone (optional)",
-        "hint": "With the country code, for example +221 77 123 45 67.",
-        "placeholder": "+221 77 123 45 67"
+        "hint": "Choose the country, then type the number.",
+        "placeholder": "77 123 45 67",
+        "hintFallback": "With the country code, for example +221 77 123 45 67.",
+        "placeholderFallback": "+221 77 123 45 67",
+        "dialLabel": "Country code",
+        "dialPlaceholder": "Country"
       },
       "password": {
         "label": "Password",
@@ -89,6 +93,7 @@
         "fullNameInvalid": "The name contains characters that are not allowed.",
         "emailInvalid": "Invalid email address. Example: name@example.com.",
         "phoneInvalid": "Invalid number. Write it with the country code, for example +221 77 123 45 67.",
+        "phoneDialRequired": "Choose the number’s country.",
         "passwordTooShort": "At least 8 characters.",
         "passwordNoLetter": "Add at least one letter.",
         "passwordNoDigit": "Add at least one digit.",

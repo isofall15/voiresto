@@ -111,3 +111,42 @@ describe('Input', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('Label, Input et PasswordInput : pictogramme devant le libellé', () => {
+  it('Label affiche le pictogramme avant le texte, masqué aux lecteurs d’écran', () => {
+    const { container } = render(
+      <div>
+        <Label htmlFor="mail" icon="mail">
+          Adresse e-mail
+        </Label>
+        <input id="mail" />
+      </div>,
+    );
+
+    const label = screen.getByText('Adresse e-mail');
+    expect(label.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    // Le nom accessible du champ reste le texte du libellé : le pictogramme n'y ajoute rien.
+    expect(screen.getByLabelText('Adresse e-mail')).not.toBeNull();
+  });
+
+  it('Label sans pictogramme reste inchangé', () => {
+    const { container } = render(<Label>Nom</Label>);
+
+    expect(container.querySelector('svg')).toBeNull();
+    expect(screen.getByText('Nom').className).toContain('block');
+  });
+
+  it('Input transmet son pictogramme au libellé sans le laisser atteindre le champ', () => {
+    const { container } = render(<Input label="Téléphone" icon="phone" />);
+
+    expect(container.querySelector('label svg')).not.toBeNull();
+    expect(screen.getByLabelText('Téléphone').hasAttribute('icon')).toBe(false);
+  });
+
+  it('Input sans pictogramme n’en affiche aucun', () => {
+    const { container } = render(<Input label="Nom" />);
+
+    expect(container.querySelector('label svg')).toBeNull();
+  });
+});

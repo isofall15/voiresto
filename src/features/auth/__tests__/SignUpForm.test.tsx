@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/components/ui/__tests__/axe';
 import fr from '@/messages/fr.json';
 import { SignUpForm } from '../components/SignUpForm';
+import type { DialCodeOption } from '../types/dial-code';
 
 const { signUpAction, push } = vi.hoisted(() => ({ signUpAction: vi.fn(), push: vi.fn() }));
 
@@ -28,10 +29,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function renderForm() {
+// Liste d'indicatifs vide par défaut : le champ de téléphone est alors libre (numéro tapé avec son « + »).
+function renderForm(dialOptions: DialCodeOption[] = []) {
   return render(
     <NextIntlClientProvider locale="fr" messages={{ auth: fr.auth, errors: fr.errors }}>
-      <SignUpForm />
+      <SignUpForm dialOptions={dialOptions} />
     </NextIntlClientProvider>,
   );
 }
@@ -58,7 +60,7 @@ describe('SignUpForm : présentation', () => {
     expect(field(t.phone.label).hasAttribute('required')).toBe(false);
     expect(field(t.password.label).getAttribute('autocomplete')).toBe('new-password');
     expect(field(t.confirmPassword.label).getAttribute('autocomplete')).toBe('new-password');
-    expect(screen.getByText(t.phone.hint)).toBeTruthy();
+    expect(screen.getByText(t.phone.hintFallback)).toBeTruthy();
     expect(screen.getByText(t.password.hint)).toBeTruthy();
   });
 
@@ -319,5 +321,161 @@ describe('SignUpForm : réponses d’erreur du serveur', () => {
     await user.click(submitButton());
     await waitFor(() => expect(push).toHaveBeenCalledWith('/verify-email'));
     expect(signUpAction).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('SignUpForm : pictogrammes', () => {
+  it('chaque champ porte un pictogramme décoratif devant son libellé (compréhensible sans lire)', () => {
+    renderForm();
+
+    for (const label of [
+      t.fullName.label,
+      t.email.label,
+      t.phone.label,
+      t.password.label,
+      t.confirmPassword.label,
+    ]) {
+      const field = screen.getByLabelText(label, { exact: true });
+      const labelElement = document.querySelector(`label[for="${field.id}"]`);
+      const icon = labelElement?.firstElementChild;
+      expect(icon?.tagName.toLowerCase(), label).toBe('svg');
+      expect(icon?.getAttribute('aria-hidden'), label).toBe('true');
+    }
+  });
+});
+
+const DIAL_OPTIONS: DialCodeOption[] = [
+  { iso2: 'BF', dialCode: '226', label: 'Burkina Faso (+226)' },
+  { iso2: 'SN', dialCode: '221', label: 'Sénégal (+221)' },
+  { iso2: 'CI', dialCode: '225', label: 'Côte d’Ivoire (+225)' },
+];
+
+describe('SignUpForm : téléphone avec indicatif choisi dans la liste', () => {
+  const dialField = () => screen.getByLabelText(t.phone.dialLabel) as HTMLSelectElement;
+
+  it('affiche la liste des pays (lue dans la table countries) puis le champ du numéro', () => {
+    renderForm(DIAL_OPTIONS);
+
+    const options = Array.from(dialField().options).map((option) => option.textContent);
+    expect(options).toEqual([
+      t.phone.dialPlaceholder,
+      ...DIAL_OPTIONS.map((option) => option.label),
+    ]);
+    expect(dialField().value).toBe('');
+    expect(screen.getByText(t.phone.hint)).toBeTruthy();
+    expect(screen.queryByText(t.phone.hintFallback)).toBeNull();
+    expect((field(t.phone.label) as HTMLInputElement).placeholder).toBe(t.phone.placeholder);
+  });
+
+  it('sans liste (lecture des pays impossible) : aucun menu, champ libre avec « + »', () => {
+    renderForm([]);
+
+    expect(screen.queryByLabelText(t.phone.dialLabel)).toBeNull();
+    expect((field(t.phone.label) as HTMLInputElement).placeholder).toBe(
+      t.phone.placeholderFallback,
+    );
+  });
+
+  it('pays choisi + numéro national : le numéro envoyé est complet, séparateurs retirés', async () => {
+    signUpAction.mockResolvedValue({ ok: true, data: { next: 'verify-email' } });
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await fillValid(user);
+
+    await user.selectOptions(dialField(), 'SN');
+    await user.type(field(t.phone.label), '77 123 45 67');
+    await user.click(submitButton());
+
+    await waitFor(() => expect(signUpAction).toHaveBeenCalledOnce());
+    expect(signUpAction).toHaveBeenCalledWith(expect.objectContaining({ phone: '+221771234567' }));
+  });
+
+  it('le pays choisi ne fait pas partie des champs envoyés', async () => {
+    signUpAction.mockResolvedValue({ ok: true, data: { next: 'verify-email' } });
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await fillValid(user);
+    await user.selectOptions(dialField(), 'CI');
+    await user.type(field(t.phone.label), '0102030405');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(signUpAction).toHaveBeenCalledOnce());
+    const sent = signUpAction.mock.calls[0]?.[0] as Record<string, string>;
+    expect(Object.keys(sent).sort()).toEqual([
+      'confirmPassword',
+      'email',
+      'fullName',
+      'password',
+      'phone',
+    ]);
+    expect(sent.phone).toBe('+2250102030405');
+  });
+
+  it('un numéro sans pays choisi : demande de choisir le pays, rien n’est envoyé', async () => {
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await fillValid(user);
+
+    await user.type(field(t.phone.label), '771234567');
+    await user.click(submitButton());
+
+    expect(await screen.findByText(te.field.phoneDialRequired)).toBeTruthy();
+    expect(signUpAction).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(field(t.phone.label));
+  });
+
+  it('le message disparaît dès que le pays est choisi', async () => {
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await user.type(field(t.phone.label), '771234567');
+    await user.tab();
+    expect(screen.getByText(te.field.phoneDialRequired)).toBeTruthy();
+
+    await user.selectOptions(dialField(), 'SN');
+
+    expect(screen.queryByText(te.field.phoneDialRequired)).toBeNull();
+  });
+
+  it('téléphone facultatif : sans numéro, ni pays ni message', async () => {
+    signUpAction.mockResolvedValue({ ok: true, data: { next: 'verify-email' } });
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await fillValid(user);
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(signUpAction).toHaveBeenCalledOnce());
+    expect(signUpAction).toHaveBeenCalledWith(expect.objectContaining({ phone: '' }));
+  });
+
+  it('un numéro déjà international est accepté sans choisir de pays', async () => {
+    signUpAction.mockResolvedValue({ ok: true, data: { next: 'verify-email' } });
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await fillValid(user, '+221 77 123 45 67');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(signUpAction).toHaveBeenCalledOnce());
+    expect(signUpAction).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: '+221 77 123 45 67' }),
+    );
+  });
+
+  it('un numéro invalide pour le pays choisi est signalé', async () => {
+    const user = userEvent.setup();
+    renderForm(DIAL_OPTIONS);
+    await user.selectOptions(dialField(), 'SN');
+    await user.type(field(t.phone.label), '12ab');
+    await user.tab();
+
+    expect(screen.getByText(txt(te.field.phoneInvalid))).toBeTruthy();
+  });
+
+  it('n’a aucune violation d’accessibilité', async () => {
+    const { container } = renderForm(DIAL_OPTIONS);
+
+    await expectNoA11yViolations(container);
   });
 });

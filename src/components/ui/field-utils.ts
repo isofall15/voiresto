@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { IconName } from './icon-data';
 
 /** Classes communes aux champs de saisie : 48 px de haut, bordure de 2 px à contraste d'au moins 3:1. */
 export const controlClasses =
@@ -15,6 +16,12 @@ export type FieldProps = {
   hint?: string;
   /** Message d'erreur : il est lié au champ (aria-describedby) et signalé par une icône. */
   error?: string;
+};
+
+/** Propriétés d'un champ qui peut porter un pictogramme devant son libellé (champs de saisie de texte). */
+export type IconFieldProps = FieldProps & {
+  /** Pictogramme placé avant le libellé : l'interface reste compréhensible sans savoir lire. */
+  icon?: IconName;
 };
 
 /**

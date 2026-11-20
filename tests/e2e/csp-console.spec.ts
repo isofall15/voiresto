@@ -40,6 +40,11 @@ const pages = [
   '/ar',
   '/fr/search',
   '/ar/search',
+  // Pages d'inscription et de vérification (phase 10) : formulaires clients, cookie lu côté serveur.
+  '/fr/signup',
+  '/ar/signup',
+  '/fr/verify-email',
+  '/en/verify-email',
   '/fr/page-inexistante',
   '/en/page-inexistante',
 ];
