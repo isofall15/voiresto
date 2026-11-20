@@ -45,6 +45,24 @@
       "title": "Page introuvable",
       "description": "La page demandée n'existe pas ou a été déplacée.",
       "backHome": "Retour à l'accueil"
+    },
+    "boundary": {
+      "title": "Un problème est survenu",
+      "description": "Nous n'avons pas pu afficher cette page. Réessayez dans un instant.",
+      "retry": "Réessayer",
+      "reference": "Référence de l'erreur : {errorId}",
+      "backHome": "Retour à l'accueil"
+    },
+    "codes": {
+      "UNAUTHENTICATED": "Connectez-vous pour continuer.",
+      "FORBIDDEN": "Vous n'avez pas le droit d'effectuer cette action.",
+      "NOT_FOUND": "Cet élément est introuvable.",
+      "VALIDATION": "Certaines informations sont invalides. Vérifiez-les et réessayez.",
+      "RATE_LIMITED": "Trop de tentatives. Réessayez dans quelques instants.",
+      "INVALID_ORIGIN": "Cette demande n'a pas pu être vérifiée. Rechargez la page et réessayez.",
+      "UNSUPPORTED_MEDIA_TYPE": "Ce type de contenu n'est pas accepté.",
+      "PAYLOAD_TOO_LARGE": "Le contenu envoyé est trop volumineux.",
+      "INTERNAL": "Une erreur est survenue. Réessayez dans un instant."
     }
   },
   "seo": {

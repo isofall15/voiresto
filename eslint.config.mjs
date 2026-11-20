@@ -79,6 +79,9 @@ const eslintConfig = defineConfig([
     // logiques uniquement (RTL). Les fichiers de tests sont exclus plus bas.
     files: ['src/**/*.{ts,tsx}'],
     rules: {
+      // Journalisation : jamais de console.* dans le code applicatif. Le logger (src/lib/security/logger.ts)
+      // expurge les données personnelles et les secrets ; un console.log les laisserait passer.
+      'no-console': 'error',
       // Interdit les textes littéraux dans le JSX : <p>Bonjour</p> ou <p>{'Bonjour'}</p>.
       'react/jsx-no-literals': [
         'error',
@@ -140,6 +143,7 @@ const eslintConfig = defineConfig([
     rules: {
       'react/jsx-no-literals': 'off',
       'no-restricted-syntax': 'off',
+      'no-console': 'off',
     },
   },
   globalIgnores([

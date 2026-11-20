@@ -27,6 +27,24 @@
       "title": "Página não encontrada",
       "description": "A página solicitada não existe ou foi movida.",
       "backHome": "Voltar ao início"
+    },
+    "boundary": {
+      "title": "Ocorreu um problema",
+      "description": "Não foi possível mostrar esta página. Tente novamente dentro de instantes.",
+      "retry": "Tentar novamente",
+      "reference": "Referência do erro: {errorId}",
+      "backHome": "Voltar ao início"
+    },
+    "codes": {
+      "UNAUTHENTICATED": "Inicie sessão para continuar.",
+      "FORBIDDEN": "Não tem permissão para realizar esta ação.",
+      "NOT_FOUND": "Este elemento não foi encontrado.",
+      "VALIDATION": "Algumas informações são inválidas. Verifique-as e tente novamente.",
+      "RATE_LIMITED": "Demasiadas tentativas. Tente novamente dentro de instantes.",
+      "INVALID_ORIGIN": "Não foi possível verificar este pedido. Recarregue a página e tente novamente.",
+      "UNSUPPORTED_MEDIA_TYPE": "Este tipo de conteúdo não é aceite.",
+      "PAYLOAD_TOO_LARGE": "O conteúdo enviado é demasiado grande.",
+      "INTERNAL": "Ocorreu um erro. Tente novamente dentro de instantes."
     }
   },
   "seo": {

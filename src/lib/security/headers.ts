@@ -1,0 +1,131 @@
+import { locales } from '../../i18n/config';
+
+/**
+ * En-têtes de sécurité et politique de sécurité des contenus (CSP) : définitions PURES, partagées par
+ * next.config.ts (pages publiques, rendu statique) et par le proxy (espaces privés, avec nonce).
+ *
+ * Imports relatifs uniquement : next.config.ts charge ce fichier sans les alias de chemin du projet.
+ *
+ * ── Compromis nonce / rendu statique (vérifié dans la documentation de Next.js 16.4.6, « Content Security Policy ») ──
+ * Un nonce est généré à CHAQUE requête et Next.js ne l'applique qu'au rendu côté serveur : l'utiliser force le rendu
+ * dynamique, ce qui désactive la génération statique (SSG) et l'ISR et empêche la mise en cache par le réseau de
+ * diffusion. Nos pages publiques doivent rester statiques ou en ISR (docs/rendering-strategy.md). Donc :
+ *  - PAGES PUBLIQUES : en-tête statique (next.config.ts), SANS nonce. Next.js place dans la page des scripts en ligne
+ *    (amorçage de l'hydratation, données du rendu serveur) dont le contenu change à chaque page : ils ne peuvent être
+ *    ni énumérés ni condensés à la construction. `script-src` doit donc autoriser 'unsafe-inline' ; les autres
+ *    directives restent strictes (`default-src 'self'` interdit tout script venu d'ailleurs, `object-src 'none'`,
+ *    `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`). Le risque résiduel (un script en ligne injecté)
+ *    est contenu par l'absence totale de HTML saisi par l'utilisateur et l'échappement par défaut de React.
+ *  - ESPACES PRIVÉS (tableau de bord, administration) : ils sont de toute façon dynamiques (`force-dynamic`, données
+ *    de l'utilisateur) : le proxy génère un nonce par requête et applique une politique stricte sans 'unsafe-inline'
+ *    (`script-src 'self' 'nonce-…' 'strict-dynamic'`).
+ *  - 'unsafe-eval' n'est jamais autorisé.
+ */
+
+/** Segments d'URL des espaces privés dynamiques (précédés de la langue) : ils reçoivent la CSP à nonce. */
+export const PRIVATE_SEGMENTS = ['dashboard', 'admin'] as const;
+
+const privatePattern = new RegExp(
+  `^/(?:${locales.join('|')})/(?:${PRIVATE_SEGMENTS.join('|')})(?:/|$)`,
+);
+
+/** Vrai si le chemin appartient à un espace privé (par exemple « /fr/dashboard/restaurants »). */
+export function isPrivatePath(pathname: string): boolean {
+  return privatePattern.test(pathname);
+}
+
+/**
+ * Source de l'en-tête CSP statique de next.config.ts : toute page SAUF les routes API, les fichiers de Next.js et les
+ * espaces privés (dont le proxy pose sa propre CSP : deux en-têtes CSP se cumuleraient et se contrediraient).
+ */
+export const PUBLIC_PAGES_SOURCE = `/((?!api/|_next/|(?:${locales.join('|')})/(?:${PRIVATE_SEGMENTS.join('|')})(?:/|$)).*)`;
+
+export type CspOptions = {
+  /** Nonce de la requête (espaces privés). Absent : politique des pages publiques. */
+  nonce?: string;
+  /** NEXT_PUBLIC_SUPABASE_URL : seule origine externe autorisée (API, stockage, temps réel). */
+  supabaseUrl: string;
+  /** NEXT_PUBLIC_SITE_URL : « upgrade-insecure-requests » n'est demandé que pour un site en HTTPS. */
+  siteUrl: string;
+};
+
+function origins(url: string): string[] {
+  try {
+    const parsed = new URL(url);
+    const secure = parsed.protocol === 'https:';
+    // L'API Supabase et son temps réel (WebSocket) partagent la même origine.
+    return [parsed.origin, `${secure ? 'wss' : 'ws'}://${parsed.host}`];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Politique de sécurité des contenus. Toujours : `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`,
+ * `form-action 'self'`, `frame-ancestors 'none'`, jamais 'unsafe-eval'. Les images, les connexions et les polices ne
+ * viennent que de notre origine et de celle de Supabase.
+ */
+export function buildContentSecurityPolicy(options: CspOptions): string {
+  const supabase = origins(options.supabaseUrl);
+  const [supabaseOrigin] = supabase;
+
+  const scriptSrc = options.nonce
+    ? `script-src 'self' 'nonce-${options.nonce}' 'strict-dynamic'`
+    : "script-src 'self' 'unsafe-inline'";
+  // Les attributs « style="…" de React ne se couvrent pas par un nonce : style-src-attr les autorise seuls.
+  const styleSrc = options.nonce
+    ? `style-src 'self' 'nonce-${options.nonce}'; style-src-attr 'unsafe-inline'`
+    : "style-src 'self' 'unsafe-inline'";
+
+  const directives = [
+    "default-src 'self'",
+    scriptSrc,
+    styleSrc,
+    `img-src 'self' data: blob:${supabaseOrigin ? ` ${supabaseOrigin}` : ''}`,
+    "font-src 'self'",
+    `connect-src 'self'${supabase.length > 0 ? ` ${supabase.join(' ')}` : ''}`,
+    "manifest-src 'self'",
+    "media-src 'self'",
+    "worker-src 'self'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ];
+  if (options.siteUrl.startsWith('https://')) directives.push('upgrade-insecure-requests');
+  return directives.join('; ');
+}
+
+/** CSP des routes API : elles ne servent ni page ni ressource. */
+export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'";
+
+export type HeaderEntry = { key: string; value: string };
+
+/**
+ * En-têtes de sécurité communs à TOUTES les réponses (pages publiques, espaces privés, routes API).
+ *  - Strict-Transport-Security : un an, sous-domaines compris ; le préchargement ne se demande qu'après validation ;
+ *  - X-Content-Type-Options : le navigateur ne devine pas le type des fichiers ;
+ *  - Referrer-Policy : seule l'origine part vers d'autres sites ;
+ *  - Permissions-Policy : géolocalisation limitée à NOTRE origine, tout le reste coupé ;
+ *  - X-Frame-Options : doublon de `frame-ancestors 'none'` pour les navigateurs anciens ;
+ *  - Cross-Origin-Opener-Policy : isole la fenêtre des autres sites.
+ */
+export const BASE_SECURITY_HEADERS: readonly HeaderEntry[] = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value:
+      'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()',
+  },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+];
+
+/** Applique les en-têtes de sécurité communs (et la CSP donnée) à une réponse construite par le proxy. */
+export function applySecurityHeaders(headers: Headers, csp: string): void {
+  for (const { key, value } of BASE_SECURITY_HEADERS) headers.set(key, value);
+  headers.set('Content-Security-Policy', csp);
+}

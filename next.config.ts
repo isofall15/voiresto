@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { EnvValidationError, validateEnvironment } from './src/lib/env/schema';
+import {
+  API_CONTENT_SECURITY_POLICY,
+  BASE_SECURITY_HEADERS,
+  PUBLIC_PAGES_SOURCE,
+  buildContentSecurityPolicy,
+} from './src/lib/security/headers';
 import { supabaseImagePatterns } from './src/lib/utils/image-hosts';
 
 // Validation de l'environnement au démarrage (dev, build et start passent tous par ce fichier) : une variable
@@ -18,22 +24,17 @@ try {
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /**
- * En-têtes de sécurité de base, appliqués à toutes les routes.
- * La politique de sécurité des contenus (CSP) sera définie dans une phase ultérieure
- * (voir docs/security.md, section 12).
+ * En-têtes de sécurité (src/lib/security/headers.ts, docs/security.md section 12) :
+ *  - communs à toutes les réponses : HSTS, nosniff, Referrer-Policy, Permissions-Policy, anti-encadrement ;
+ *  - CSP statique des pages PUBLIQUES (sans nonce : le rendu statique et l'ISR sont conservés) ;
+ *  - CSP des routes API (aucune ressource).
+ * La CSP à nonce des espaces privés (dashboard, admin) est posée par le proxy (src/proxy.ts) : ces chemins sont exclus
+ * de la règle publique pour ne jamais cumuler deux CSP.
  */
-const securityHeaders = [
-  // Empêche le navigateur de deviner le type des fichiers.
-  { key: 'X-Content-Type-Options', value: 'nosniff' },
-  // Limite les informations de provenance envoyées aux autres sites.
-  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // Interdit l'affichage du site dans un cadre d'un autre site.
-  { key: 'X-Frame-Options', value: 'DENY' },
-  // La géolocalisation n'est autorisée que pour notre propre origine ; caméra et micro désactivés.
-  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=()' },
-  // Force HTTPS pendant un an (ignoré par les navigateurs en HTTP, donc sans effet en local).
-  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
-];
+const contentSecurityPolicy = buildContentSecurityPolicy({
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? '',
+});
 
 const nextConfig: NextConfig = {
   // Ne divulgue pas la technologie du serveur.
@@ -50,7 +51,17 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: [...BASE_SECURITY_HEADERS] },
+      {
+        source: PUBLIC_PAGES_SOURCE,
+        headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'Content-Security-Policy', value: API_CONTENT_SECURITY_POLICY }],
+      },
+    ];
   },
 
   // La documentation, la charte et les sources du logo ne doivent jamais être embarquées

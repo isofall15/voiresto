@@ -1,1 +1,18 @@
-Gardes d'accès, safe-action, limitation de débit, audit et journalisation sans donnée personnelle.
+Briques de sécurité de l'application (phase 9). **Toutes les fonctionnalités les utilisent, sans exception** ; règles d'usage dans [docs/security.md](../../../docs/security.md), section 21.
+
+| Fichier | Rôle |
+| --- | --- |
+| `guards.ts` | `requireUser`, `requireRole`, `requirePermission`, `requireRestaurantOwnership` : à appeler au début de chaque page privée, action serveur et route API |
+| `identity.ts` | Lecture des rôles, permissions et propriétés avec le client de l'utilisateur (RLS) ; aucune clé de service |
+| `permissions.ts` | Rôles et catalogue des permissions (copie testée de la table `permissions`) |
+| `safe-action.ts` | `safeAction` : enveloppe obligatoire de toute action serveur |
+| `safe-route.ts` | `safeRoute` : enveloppe des routes API (origine, type de contenu, taille, erreurs HTTP) |
+| `pipeline.ts` | Étapes communes : limitation, droit d'accès, validation stricte, propriété, audit, conversion des erreurs |
+| `rate-limit.ts`, `rate-limit-upstash.ts` | Interface `RateLimiter`, limiteur en mémoire (local, test) et Upstash Redis (préproduction, production), clés composées condensées, repli ouvert ou fermé |
+| `client-ip.ts`, `hash.ts`, `services.ts` | Adresse IP lue dans les seuls en-têtes de Vercel ; condensation HMAC ; limiteur, clé et contexte de la requête de l'environnement |
+| `audit.ts` | `auditLog()` : écriture dans `audit_logs` par le serveur, sans donnée personnelle |
+| `logger.ts`, `redact.ts` | Journal structuré avec expurgation automatique ; aucun `console.*` ailleurs (règle ESLint) |
+| `errors.ts` | Erreurs typées, codes traduisibles, identifiant de corrélation |
+| `headers.ts`, `csrf.ts`, `cors.ts` | En-têtes de sécurité, CSP (publique et à nonce), contrôle d'origine, CORS |
+
+Les tests sont dans `__tests__`. Le proxy (`src/proxy.ts`) et `src/instrumentation.ts` utilisent ces briques sans importer de module « server-only ».

@@ -1,0 +1,6 @@
+{
+  "title": "Un problème est survenu",
+  "description": "Nous n'avons pas pu afficher cette page. Réessayez dans un instant.",
+  "retry": "Réessayer",
+  "reference": "Référence de l'erreur : {errorId}"
+}

@@ -311,6 +311,9 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 - L'adresse IP utilisée est celle transmise par la plateforme d'hébergement, jamais un en-tête arbitraire fourni par le client (vérifié en phase 4).
 - Les clés de limitation ne contiennent aucune donnée personnelle en clair.
 
+**Mise à jour (phase 9).** Le limiteur applicatif est réalisé dans `src/lib/security/rate-limit.ts` : interface `RateLimiter`, Upstash Redis en préproduction et en production, mémoire en local et en test. La clé compose la règle, la route, l'identifiant et l'adresse IP, condensés par HMAC. L'adresse IP n'est lue que dans les en-têtes posés par Vercel. Comportement fermé pour l'authentification, l'écriture et le téléversement, ouvert avec journalisation pour la lecture publique. Voir [security.md](security.md), section 9.
+
+
 ### ADR-008 — Autorisations fondées sur la base de données (pas sur le jeton)
 
 **Contexte.** Le cahier exige quatre rôles, des permissions explicites pour l'administration et un contrôle serveur systématique (parties 3.1 et 10.3). Un rôle copié dans le jeton de session reste valable jusqu'à l'expiration du jeton, ce qui retarde la révocation.

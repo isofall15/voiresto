@@ -45,6 +45,24 @@
       "title": "Page not found",
       "description": "The page you requested does not exist or has been moved.",
       "backHome": "Back to home"
+    },
+    "boundary": {
+      "title": "Something went wrong",
+      "description": "We couldn't display this page. Please try again in a moment.",
+      "retry": "Try again",
+      "reference": "Error reference: {errorId}",
+      "backHome": "Back to home"
+    },
+    "codes": {
+      "UNAUTHENTICATED": "Sign in to continue.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "This item could not be found.",
+      "VALIDATION": "Some information is invalid. Check it and try again.",
+      "RATE_LIMITED": "Too many attempts. Please try again in a few moments.",
+      "INVALID_ORIGIN": "This request could not be verified. Reload the page and try again.",
+      "UNSUPPORTED_MEDIA_TYPE": "This type of content is not accepted.",
+      "PAYLOAD_TOO_LARGE": "The content you sent is too large.",
+      "INTERNAL": "Something went wrong. Please try again in a moment."
     }
   },
   "seo": {

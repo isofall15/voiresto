@@ -141,6 +141,7 @@ Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `
    | --- | --- | --- |
    | Confirmation de l'adresse e-mail | Obligatoire | Le compte n'est actif qu'après saisie du code |
    | Longueur du code à usage unique (`otp_length`) | 6 | Code à six chiffres (cahier des charges) |
+   | Longueur minimale du mot de passe | 10 | Même valeur que la validation de l'application (`src/lib/validation/password.ts`) ; la valeur locale est dans `supabase/config.toml` |
    | Validité du code (`otp_expiry`) | 600 secondes | Validité courte contre la force brute (menace M7 de [../security.md](../security.md)) |
    | Durée du jeton d'accès (`jwt_expiry`) | 3 600 secondes | Un jeton court limite l'impact d'un vol |
    | Rotation des jetons de rafraîchissement | Activée | Chaque jeton ne sert qu'une fois ; un jeton rejoué est détecté |

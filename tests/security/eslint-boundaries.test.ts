@@ -118,3 +118,67 @@ describe('ESLint : imports interdits depuis un fichier « use client »', () => 
     expect(rules).not.toContain(rule);
   });
 });
+
+// Journalisation : jamais de console.* dans le code applicatif (src/), seul le logger expurge les données personnelles
+// et les secrets. Le logger lui-même est la seule exception, déclarée par un commentaire ciblé.
+describe('ESLint : aucun console dans le code applicatif (no-console)', () => {
+  it.each(['log', 'info', 'warn', 'error', 'debug', 'trace', 'table'])(
+    'refuse console.%s dans une fonctionnalité',
+    async (method) => {
+      const rules = await rulesFor(feature, `export const x = () => console.${method}('essai');\n`);
+
+      expect(rules).toContain('no-console');
+    },
+  );
+
+  it.each([
+    'src/lib/security/exemple.ts',
+    'src/app/api/exemple/route.ts',
+    'src/proxy.ts',
+    'src/instrumentation.ts',
+  ])('refuse console.log dans %s', async (file) => {
+    const rules = await rulesFor(file, "export const x = () => console.log('essai');\n");
+
+    expect(rules).toContain('no-console');
+  });
+
+  it('autorise console dans un test (les essais écrivent librement)', async () => {
+    const rules = await rulesFor(
+      'src/features/exemple/__tests__/exemple.test.ts',
+      "export const x = () => console.log('essai');\n",
+    );
+
+    expect(rules).not.toContain('no-console');
+  });
+
+  it('le logger est la seule exception : sa sortie console est explicitement autorisée, une ligne à la fois', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(join(root, 'src/lib/security/logger.ts'), 'utf8');
+
+    expect(source.match(/eslint-disable-next-line no-console/g)).toHaveLength(2);
+    expect(source).not.toMatch(/eslint-disable(?!-next-line)/);
+    expect(await rulesFor('src/lib/security/logger.ts', source)).not.toContain('no-console');
+  });
+
+  it('aucun autre fichier de src/ ne désactive la règle', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (
+          /\.(ts|tsx)$/.test(name) &&
+          !/logger\.ts$/.test(name) &&
+          !/\.test\.tsx?$/.test(name)
+        ) {
+          if (/eslint-disable[^\n]*no-console/.test(readFileSync(path, 'utf8')))
+            offenders.push(path);
+        }
+      }
+    };
+    walk(join(root, 'src'));
+
+    expect(offenders).toEqual([]);
+  });
+});

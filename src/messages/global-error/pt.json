@@ -1,0 +1,6 @@
+{
+  "title": "Ocorreu um problema",
+  "description": "Não foi possível mostrar esta página. Tente novamente dentro de instantes.",
+  "retry": "Tentar novamente",
+  "reference": "Referência do erro: {errorId}"
+}

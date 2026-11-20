@@ -85,7 +85,7 @@ flowchart TD
   E -- Refus --> R4["403 ou 404 générique, refus audité"]
 ```
 
-Cette chaîne est implémentée une seule fois (`src/lib/security/safe-action`) et utilisée par toutes les actions serveur, les routes d'API et les pages privées. Aucune action ne peut s'en dispenser. Un refus d'accès à une ressource d'autrui renvoie `404` (indiscernable d'une ressource inexistante) ; un refus lié au rôle renvoie `403`. Les schémas Zod sont stricts : tout champ inconnu est rejeté, ce qui empêche l'affectation de masse (par exemple un champ `owner_id` ajouté par l'attaquant).
+**Réalisée en phase 9** : cette chaîne est implémentée une seule fois (`src/lib/security/safe-action.ts` pour les actions serveur, `safe-route.ts` pour les routes API, étapes communes dans `pipeline.ts`) et aucune action ne peut s'en dispenser. L'ordre réel est limitation de débit, authentification et droits, validation, propriété de la ressource (qui dépend de l'entrée validée), exécution, audit, conversion de l'erreur. Un refus d'accès à une ressource d'autrui renvoie `404` (indiscernable d'une ressource inexistante) ; un refus lié au rôle renvoie `403`. Les schémas Zod sont stricts : tout champ inconnu est refusé, et un schéma non strict est refusé dès le chargement du module. Détail et règles d'usage : section 21.
 
 ## 4. Modèle de menaces
 
@@ -456,7 +456,16 @@ Seaux `restaurant-photos` et `menu-photos`, **privés**, créés par la migratio
 
 ## 9. Limitation de débit
 
-La stratégie complète, avec les valeurs initiales et le comportement en cas d'indisponibilité, est décrite dans [architecture.md](architecture.md), ADR-007 : pare-feu de Vercel en périphérie, limiteur applicatif à stockage PostgreSQL, limites natives de Supabase Auth. Les actions couvertes sont la connexion, la récupération du mot de passe, la vérification et le renvoi du code, l'inscription, la recherche publique et le téléversement de fichiers.
+La stratégie complète, avec les valeurs initiales et le comportement en cas d'indisponibilité, est décrite dans [architecture.md](architecture.md), ADR-007 : pare-feu de Vercel en périphérie, limiteur applicatif à stockage Upstash Redis, limites natives de Supabase Auth. Les actions couvertes sont la connexion, la récupération du mot de passe, la vérification et le renvoi du code, l'inscription, la recherche publique et le téléversement de fichiers.
+
+**Réalisation (phase 9, `src/lib/security/rate-limit.ts`).**
+
+- **Interface `RateLimiter`** à une seule méthode (`consume`) et deux implémentations : Upstash Redis en préproduction et en production (`rate-limit-upstash.ts`, fenêtre glissante partagée entre les instances) ; mémoire en local et en test (`MemoryRateLimiter`, horloge injectable). Le choix suit `APP_ENV` (`services.ts`).
+- **Clé composée** `règle | route | identifiant | adresse IP`, où l'identifiant (e-mail de la saisie ou identifiant d'utilisateur) et l'adresse sont **condensés par HMAC-SHA256** avec `SECURITY_HMAC_KEY` : ni le magasin de limitation, ni les journaux ne contiennent d'e-mail ni d'adresse IP en clair.
+- **Adresse IP** : lue UNIQUEMENT dans les en-têtes posés par Vercel (`x-vercel-forwarded-for`, puis `x-real-ip`), et seulement quand le code s'exécute sur Vercel (`VERCEL=1`). `x-forwarded-for`, `forwarded`, `x-client-ip`, `cf-connecting-ip` et `true-client-ip` sont ignorés : un client pourrait les falsifier pour changer d'adresse à chaque requête ou usurper celle d'une victime. Hors Vercel, l'adresse vaut « unknown » (une clé partagée, sans danger en développement). Cette garantie suppose que l'application n'est joignable que par Vercel.
+- **Repli si le magasin est indisponible ou lent** (délai de 1,5 s, jamais attendu davantage) : mode **fermé** pour les routes d'authentification, de téléversement et d'écriture (la requête est refusée, 429, `Retry-After` de 30 s) ; mode **ouvert** pour la lecture publique (acceptée, protégée par le cache et le pare-feu). Dans les deux modes l'incident est journalisé (`rate_limit_store_unavailable`, adresse condensée) : une panne du limiteur se supervise.
+- **Règles** (`RATE_LIMIT_RULES`) : celles de l'ADR-007 (connexion 5 par 15 minutes, mot de passe oublié 5 par heure, code 5 essais par 10 minutes, renvoi 1 par minute, inscription 10 par heure, téléversement 20 par heure, recherche 60 par minute), plus deux règles génériques d'écriture. À calibrer pendant la phase 12.
+- Le délai propre à `@upstash/ratelimit` n'est pas utilisé : il accepterait la requête en silence en cas de lenteur, ce qui contredirait le mode fermé.
 
 ## 10. Politique d'audit
 
@@ -483,6 +492,7 @@ Ne sont pas journalisés : la consultation des pages publiques et les modificat
 - **Lecture :** réservée (`audit:read`), jamais d'écriture depuis l'interface.
 - **Conservation :** durée à fixer (question ouverte 24). Proposition : douze mois en ligne, puis archivage chiffré.
 - **Supervision :** alertes sur les motifs suspects (échecs de signature, divergences de paiement, pics de refus, créations d'administrateurs).
+- **Réalisation (phase 9, `src/lib/security/audit.ts`).** `auditLog()` écrit dans `audit_logs` avec la clé de service (aucun client n'y a accès) ; l'entrée est validée (action au format « ressource.verbe », uuid, résultat, empreinte d'adresse de 64 caractères hexadécimaux) ; les états avant et après passent par l'expurgation (jamais d'e-mail, de téléphone, de position précise, de mot de passe ni de jeton) et sont bornés à 32 Ko ; un échec d'écriture est réessayé une fois puis journalisé (`audit_write_failed`, niveau erreur, à superviser), jamais avalé. `safeAction` et `safeRoute` écrivent l'audit des actions déclarées sensibles, **y compris les refus** (`denied`) et les erreurs internes (`error`), et seulement pour des actions déclarées : les entrées invalides et les limites atteintes n'y figurent pas (bruit). Les écritures d'administration faites directement par l'API (phase 8) ne sont pas journalisées par la base : l'action serveur qui les porte doit les déclarer.
 
 ## 11. Journalisation applicative
 
@@ -490,19 +500,44 @@ Ne sont pas journalisés : la consultation des pages publiques et les modificat
 - Liste blanche de champs ; redaction automatique de toute clé sensible (e-mail, téléphone, mot de passe, jeton, cookie, en-tête d'autorisation, latitude, longitude).
 - Aucun corps de requête ni de réponse n'est journalisé.
 - Les erreurs détaillées (traces, messages internes) restent dans les journaux du serveur. Le client reçoit un message générique avec une référence de corrélation que l'utilisateur peut communiquer au support.
+- **Réalisation (phase 9).** `src/lib/security/logger.ts` écrit une ligne JSON par événement (niveaux `debug`, `info`, `warn`, `error` ; `LOG_LEVEL` optionnel) ; tous les champs passent par `redact` (`redact.ts`), qui expurge par NOM de champ (e-mail, téléphone, mot de passe, jeton, cookie, autorisation, clé d'API, adresse IP, latitude, longitude...) et par FORME de la valeur dans les textes libres (e-mails, jetons JWT et Bearer, clés d'API, numéros de téléphone, couples de coordonnées). Les identifiants de corrélation (`errorId`, `requestId`, `digest`) restent lisibles. Une règle ESLint (`no-console`) interdit tout `console.*` dans `src/` ; le logger est la seule exception (une ligne `console.info` ou `console.error` déjà expurgée, compatible avec tous les environnements d'exécution de Next.js).
+- **Corrélation des erreurs.** `src/instrumentation.ts` (`onRequestError`) journalise toute erreur serveur non gérée avec l'empreinte (`digest`) que Next.js attache à l'erreur, dans le champ `errorId` ; la page d'erreur (`src/app/[locale]/error.tsx`, et `global-error.tsx` en dernier recours) affiche la même valeur, traduite, sans aucun détail technique. Pour les actions et les routes, `errorId` est généré par `safeAction` et `safeRoute` (`err_` suivi de 12 caractères hexadécimaux) et écrit avec l'erreur d'origine.
 
 ## 12. En-têtes, politique de contenu, origines croisées et CSRF
 
-| Mesure | Détail |
+**Réalisés en phase 9** (`src/lib/security/headers.ts`, `next.config.ts`, `src/proxy.ts`). Vérifiés de bout en bout par `tests/e2e/security-headers.spec.ts` et `tests/e2e/csp-console.spec.ts` (aucune erreur de console ni violation de la CSP sur les pages existantes).
+
+| Mesure | Réalisation |
 | --- | --- |
-| HTTPS | Forcé ; en-tête `Strict-Transport-Security` (durée d'un an, sous-domaines ; préchargement seulement après validation) |
-| Politique de sécurité des contenus (CSP) | Objectif : politique stricte. L'usage d'un nonce impose le rendu dynamique des pages, ce qui nuit à la mise en cache ; l'arbitrage entre nonce, hachages d'intégrité et politique allégée pour les pages publiques sans contenu actif sera tranché en phase 2 sur la version de Next.js installée |
+| HTTPS | `Strict-Transport-Security: max-age=31536000; includeSubDomains` sur toutes les réponses ; le préchargement ne se demandera qu'après validation du domaine |
+| CSP des pages publiques | En-tête statique de `next.config.ts`, **sans nonce** : voir le compromis ci-dessous |
+| CSP des espaces privés | Posée par le proxy avec un **nonce par requête** : `script-src 'self' 'nonce-…' 'strict-dynamic'`, `style-src 'self' 'nonce-…'` |
+| CSP des routes API | `default-src 'none'; frame-ancestors 'none'` |
+| Directives communes | `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `frame-src 'none'` ; images, polices et connexions limitées à notre origine et à celle de Supabase (API, stockage, temps réel) ; **jamais `'unsafe-eval'`** ; `upgrade-insecure-requests` seulement pour un site en HTTPS |
 | Anti-encadrement | `frame-ancestors 'none'` et `X-Frame-Options: DENY` |
 | Type de contenu | `X-Content-Type-Options: nosniff` |
 | Référent | `Referrer-Policy: strict-origin-when-cross-origin` |
-| Permissions du navigateur | `Permissions-Policy` : géolocalisation limitée au site, caméra et micro désactivés |
-| CORS | Aucun en-tête permissif : les API du site répondent uniquement à leur propre origine ; jamais de caractère générique ; aucune origine sur les webhooks (échanges de serveur à serveur). L'API de Supabase ayant sa propre politique d'origines, la protection de la base repose sur la RLS et non sur le CORS (point à vérifier en phase 2) |
-| CSRF | Voir M11 |
+| Permissions du navigateur | `Permissions-Policy` : `geolocation=(self)` (notre origine seulement) ; caméra, micro, paiement, USB et capteurs coupés |
+| Isolation | `Cross-Origin-Opener-Policy: same-origin` |
+| CORS | **Aucune ouverture.** Les routes API sont same-origin et n'envoient aucun en-tête CORS ; une pré-requête venue d'une autre origine est refusée (403). Si une route devait répondre à une autre origine, `corsHeadersFor()` (`cors.ts`) n'autorise QUE l'origine de `NEXT_PUBLIC_SITE_URL` : jamais de joker, jamais la valeur reçue recopiée, jamais d'identifiants partagés. Les webhooks sont des appels de serveur à serveur : pas de CORS |
+| CSRF | Voir ci-dessous |
+
+### 12.1. Compromis nonce et rendu statique (documentation de Next.js 16.4.6, « Content Security Policy »)
+
+La documentation de la version installée est formelle : un nonce est généré à chaque requête et Next.js ne l'applique qu'au **rendu côté serveur**. L'utiliser « force le rendu dynamique », désactive la génération statique (SSG) et l'ISR, empêche la mise en cache par le réseau de diffusion, et le rendu partiel (PPR) y est incompatible. Nos pages publiques doivent rester statiques ou en ISR ([rendering-strategy.md](rendering-strategy.md)). D'où l'arbitrage :
+
+- **Pages publiques** : pas de nonce. Next.js place dans chaque page des scripts en ligne (amorçage de l'hydratation, données du rendu serveur) dont le contenu change à chaque page : ils ne peuvent être ni énumérés ni condensés à la construction. `script-src` doit donc autoriser `'unsafe-inline'`. Le risque résiduel (un script en ligne injecté) est contenu par `default-src 'self'` (aucun script venu d'une autre origine, aucun `eval`), par l'absence totale de HTML saisi par l'utilisateur (descriptions en texte brut) et par l'échappement par défaut de React. Le moyen sans compromis de la documentation, l'intégrité des sous-ressources (`experimental.sri`), est expérimental : non retenu.
+- **Espaces privés** (tableau de bord, administration) : dynamiques de toute façon (`force-dynamic`, données de l'utilisateur) ; le proxy génère un nonce par requête et applique une politique stricte sans `'unsafe-inline'` pour les scripts ni les styles (seuls les attributs `style="…"` de React sont autorisés, par `style-src-attr`). **Toute page de ces espaces doit être dynamique** : une page statique n'aurait pas de nonce et ses scripts seraient bloqués.
+- **Une seule CSP par réponse** : deux en-têtes CSP se cumulent et se contredisent. La règle publique de `next.config.ts` exclut donc les espaces privés et les routes API (un test le vérifie).
+- Les espaces privés reconnus sont `/{langue}/dashboard` et `/{langue}/admin` (liste `PRIVATE_SEGMENTS`) ; les pages d'authentification s'y ajouteront avec la phase d'authentification.
+- `'unsafe-eval'` n'est jamais autorisé, développement compris : la CSP du serveur de développement est la même que celle de la production. Conséquence mesurée : React affiche dans la console du serveur de développement un avertissement « eval() is not supported in this environment » (il s'en sert, en développement seulement, pour reconstituer les piles d'appels). Il est sans effet sur le fonctionnement ; la documentation de Next.js 16.4.6 précise que React n'utilise jamais `eval` en production.
+
+### 12.2. CSRF et origine des requêtes
+
+- **Actions serveur** : Next.js compare l'en-tête `Origin` à l'hôte de l'application (`x-forwarded-host` ou `host`) et refuse un écart ; une requête sans `Origin` passe avec un avertissement, ce que la documentation indique. `safeAction` ajoute le refus d'une requête que le navigateur déclare `Sec-Fetch-Site: cross-site`. `serverActions.allowedOrigins` ne sera renseigné que si un domaine intermédiaire l'exige.
+- **Routes API modifiantes** (POST, PUT, PATCH, DELETE) : le proxy refuse toute requête dont `Origin` n'est ni notre domaine (`NEXT_PUBLIC_SITE_URL`) ni l'origine de la requête elle-même (prévisualisations) ; `Origin: null`, un autre schéma, un autre port et un sous-domaine sont refusés ; sans `Origin`, seule une déclaration `Sec-Fetch-Site: same-origin` ou `none` passe. Un `Origin` étranger ne se rattrape jamais par un `Sec-Fetch-Site` flatteur. `safeRoute` refait le contrôle et **exige le type de contenu attendu** (`application/json` par défaut, 415 sinon), borne le corps (413) et refuse un JSON illisible (422).
+- **Exemptés** : `/api/webhooks/*` et `/api/cron/*`, appels de serveur à serveur authentifiés par signature ou par secret.
+
 
 ## 13. Fichiers
 
@@ -634,3 +669,53 @@ Correspondance fondée sur les catégories de l'édition 2021, dont l'intitulé 
 - La sécurité du prestataire de paiement ne peut pas être décrite avant l'obtention de sa documentation (question ouverte 11).
 - Les valeurs de limitation et de durée sont des propositions à calibrer.
 - Aucun test d'intrusion réel n'a été réalisé à ce stade : ce document décrit une conception, pas un résultat.
+
+
+## 21. Briques de sécurité de l'application (phase 9)
+
+Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code dans `src/lib/security/` et `src/lib/validation/`, tests colocalisés dans `__tests__`.
+
+| Brique | Fichier | Rôle |
+| --- | --- | --- |
+| Gardes | `guards.ts`, `identity.ts` | `requireUser()`, `requireRole(rôle)`, `requirePermission(code)`, `requireRestaurantOwnership(id)` : authentification par `auth.getUser()`, rôles, permissions et propriété lus dans la base avec le client de l'utilisateur (RLS). Erreurs typées : `UnauthenticatedError` (401), `ForbiddenError` (403), `NotFoundError` (404) |
+| Action serveur | `safe-action.ts` | `safeAction({ name, access, rateLimit, schema, audit?, handler })` : enveloppe obligatoire de toute action serveur |
+| Route API | `safe-route.ts` | `safeRoute({ name, method, access, rateLimit, schema, handler })` : même chaîne, plus origine, type de contenu et taille du corps |
+| Limitation de débit | `rate-limit.ts`, `rate-limit-upstash.ts`, `client-ip.ts`, `hash.ts` | Section 9 |
+| Audit | `audit.ts` | `auditLog()`, section 10 |
+| Journal | `logger.ts`, `redact.ts` | Section 11 |
+| Erreurs | `errors.ts` | Codes stables et traduisibles (`errors.codes` dans `src/messages`), identifiant de corrélation |
+| En-têtes, CSP, CSRF, CORS | `headers.ts`, `csrf.ts`, `cors.ts`, `src/proxy.ts` | Section 12 |
+| Validation | `src/lib/validation/` | E-mail, téléphone, coordonnées, identifiants, mot de passe, fichiers image |
+
+### 21.1. Règles d'usage
+
+1. **Chaque page privée, action serveur et route API appelle une garde ou déclare son droit d'accès** (`access`). Il n'existe pas de valeur par défaut : `{ kind: 'public' }` se déclare explicitement, ce qui le rend visible en revue.
+2. **Aucune action serveur n'est écrite sans `safeAction`**, aucune route API modifiante sans `safeRoute` (hors webhooks et tâches planifiées, qui vérifient une signature ou un secret).
+3. **Le schéma est strict** (`z.strictObject`) ; les erreurs de validation ne renvoient que des codes par champ (`too_small`, `invalid_format`, `too_short`...), jamais les valeurs reçues.
+4. **Aucune erreur détaillée n'atteint le client** : `{ ok: false, error: { code, errorId } }` ; l'erreur d'origine est dans les journaux avec le même `errorId`.
+5. **Une action sensible déclare son audit** (`audit: { action, resourceType, resourceId }`), refus compris.
+6. **La clé de service n'est jamais utilisée pour l'opération d'un utilisateur ordinaire** : les gardes et `safeAction` utilisent le client de l'utilisateur ; seul `auditLog()` écrit avec la clé de service.
+7. **Aucun `console.*`** dans `src/` : le logger expurge.
+
+### 21.2. Gardes : décisions
+
+- `requireUser` refuse aussi un compte suspendu ou sans profil (`ForbiddenError`) et laisse remonter, sans accorder l'accès, une erreur de lecture des autorisations (réponse interne générique).
+- `requireRole` compare le rôle EXACT : le superadministrateur n'est pas « administrateur ».
+- `requirePermission` reproduit la règle SQL `private.has_permission` : permissions du rôle (superadministrateur, par `role_permissions`) ou permissions accordées individuellement **à un administrateur**. Un test d'intégration (`tests/supabase/guards.test.ts`) confronte ces décisions à la RLS réelle pour huit permissions et cinq identités (restaurateur, deux administrateurs, superadministrateur, administrateur suspendu) : la décision de l'application égale l'effet de la RLS.
+- `requireRestaurantOwnership` valide l'identifiant (uuid) avant toute requête, puis vérifie `restaurants.owner_id` : l'inexistant et l'étranger donnent la même réponse « introuvable ».
+- La liste TypeScript des permissions (`permissions.ts`) est comparée au catalogue de la migration par un test.
+
+### 21.3. Validation partagée
+
+- **E-mail** : espaces retirés, minuscules, 254 caractères, vérification de forme de Zod.
+- **Téléphone** : E.164 (`+`, 7 à 15 chiffres, premier non nul) ou indicatif et numéro national (4 à 14 chiffres, 7 à 15 au total), séparateurs usuels acceptés en saisie, préfixe `00` converti. **Les longueurs par pays ne sont pas dans la base** (elle ne porte que l'indicatif) : aucune n'est inventée ; `phoneNumberSchemaFor(règles)` les applique dès qu'elles seront fournies. Aucune bibliothèque de numéros n'est installée (poids, maintenance) ; si elle le devenait, seule sa version minimale serait utilisée, côté serveur.
+- **Coordonnées** : nombre ou chaîne décimale stricte (ni `NaN`, ni infini, ni écriture scientifique, ni chaîne vide convertie en 0), bornes −90 à 90 et −180 à 180, arrondi à 6 décimales, refus du point (0, 0) ; la vérification contre l'emprise du pays se fera côté serveur.
+- **Identifiants** : uuid normalisé en minuscules ; slug de 3 à 80 caractères (même règle que la base).
+- **Mot de passe** : 10 caractères au moins (réglé aussi dans Supabase Auth), 72 octets au plus (limite du hachage), jamais modifié ; refus d'un caractère répété et des mots de passe courants.
+- **Fichiers image** : type RÉEL par signature binaire (JPEG, PNG, WebP) ; SVG, GIF, HTML, exécutables et archives refusés ; un vrai JPEG annoncé comme PNG est refusé ; 5 Mio au plus. Barrière légère : le serveur ré-encode ensuite en WebP et contrôle les dimensions (menace M5).
+
+### 21.4. Limites
+
+- Les pages privées (tableau de bord, administration) n'existent pas encore : leurs en-têtes sont testés sur la réponse du proxy, et la règle « chaque page privée appelle une garde » sera vérifiée page par page avec leur construction.
+- Aucune route d'API de lecture publique n'existe encore : `safeRoute` est couvert par des tests unitaires et par le proxy de bout en bout.
+- Le limiteur Upstash est couvert par l'interface et le limiteur en mémoire ; son comportement réel (latence, panne) se mesure en préproduction.
