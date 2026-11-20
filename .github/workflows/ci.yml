@@ -97,6 +97,8 @@ jobs:
         run: node scripts/write-local-env.mjs --github-env
       - name: Types de base de données à jour
         run: npm run db:types:check
+      - name: Vérificateur de la base (supabase db lint)
+        run: npm run db:lint
       - name: Tests pgTAP
         run: npm run test:db
       - name: Tests de connexion à Supabase local

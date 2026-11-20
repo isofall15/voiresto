@@ -245,6 +245,167 @@ Le détail est dans [database.md](database.md), section 8 ; les principes sont�
 7. Les rôles ne sont pas lus dans les métadonnées modifiables par l'utilisateur.
 8. Tous les accès sont testés avec pgTAP, autorisés et interdits, par rôle.
 
+### 5.1. Politiques RLS réalisées (phase 8)
+
+Le principe est « refusé par défaut » : sans privilège ET sans politique pour un rôle, l'accès est refusé. Chaque accès franchit quatre barrières, dans cet ordre :
+
+1. **Privilège (`GRANT`)** : explicite, par table ou par colonne. Aucun privilège par défaut n'existe pour `anon` ni `authenticated` (phase 6). Une colonne que le client ne doit jamais écrire n'a aucun `GRANT`.
+2. **Politique RLS** : choisit les lignes visibles ou modifiables, par rôle (`anon`, `authenticated`) et par opération. Aucune politique ne vise `PUBLIC`, aucune politique d'écriture n'est « toujours vraie ».
+3. **Déclencheur de contrôle** : là où seule une permission précise autorise un changement de colonne (statut d'un restaurant, état d'un compte, statut d'un abonnement), un déclencheur ajoute le contrôle fin que ni un `GRANT` ni une politique ne savent exprimer. Les colonnes réservées au serveur (phase 7) restent gardées de la même façon.
+4. **Surface publique** : le visiteur ne lit jamais une table de restaurants ; il lit quatre vues et le stockage, qui appliquent le critère d'éligibilité.
+
+Le rôle serveur (`service_role`, clé secrète) contourne la RLS : il n'a donc pas de politique. Il n'est jamais nécessaire pour l'opération d'un utilisateur ordinaire.
+
+#### Fonctions d'aide
+
+Elles vivent dans le schéma `private` (non exposé par l'API), sont `SECURITY DEFINER` avec un `search_path` vide, et n'ont **jamais** `EXECUTE` pour `PUBLIC`. Les autorisations viennent des seules tables `user_roles`, `role_permissions` et `user_permissions`, jamais du jeton de session ni de `user_metadata` (menace M2). Un compte suspendu (`profiles.is_active = false`) n'a plus aucun rôle ni aucune permission, dès la requête suivante.
+
+| Fonction | Sens | `EXECUTE` |
+| --- | --- | --- |
+| `has_role(role)` | L'appelant détient ce rôle (compte actif) | `authenticated` |
+| `has_permission(code)` | Permission détenue d'office par un rôle, ou accordée individuellement **à un administrateur** | `authenticated` |
+| `has_any_permission(codes)` | Au moins une des permissions | `authenticated` |
+| `is_admin()` | Administrateur ou superadministrateur actif ; ne donne **aucun** droit en soi | `authenticated` |
+| `is_restaurant_owner(restaurant_id)` | Propriétaire (`restaurants.owner_id`) | `authenticated` |
+| `can_edit_restaurant(restaurant_id)` | Propriétaire actif d'un restaurant ni suspendu ni archivé | `authenticated` |
+| `is_payment_owner(payment_id)` | Propriétaire du restaurant du paiement | `authenticated` |
+| `is_active_account()` | Profil actif | `authenticated` |
+| `user_has_role(user_id, role)` | Rôle d'un autre compte (contrôle de la suspension d'un superadministrateur) | `authenticated` |
+| `is_restaurant_eligible(restaurant_id)` | Restaurant visible du public : actif, abonnement actif et non échu | `anon`, `authenticated` |
+| `storage_restaurant_id(chemin)` | Restaurant désigné par le premier dossier d'un chemin ; nul si le chemin est mal formé | `anon`, `authenticated` |
+
+#### Identités testées
+
+Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est vérifiée pour sept identités : le visiteur, le propriétaire, un autre restaurateur, un administrateur sans permission, un administrateur détenant **uniquement** la permission requise, un administrateur détenant **toutes les autres** permissions non réservées, et le superadministrateur. Les deux administrateurs « à permission unique » et « toutes sauf une » sont créés pour chaque permission non réservée du catalogue : le moindre privilège est prouvé permission par permission.
+
+#### Politiques
+
+| Table | Opération | Rôle de l'API | Règle | Politique |
+| --- | --- | --- | --- | --- |
+| `storage.objects` | Lire | authenticated | Images éligibles ; images de ses restaurants, tous statuts ; images que `restaurants:read_all` ou `restaurants:moderate` (photos), `menus:read_all` ou `menus:moderate` (menus) ouvrent | `storage_photos_select_authenticated` |
+| `storage.objects` | Lire | anon | Images des restaurants éligibles (seaux `restaurant-photos` et `menu-photos`) | `storage_photos_select_public` |
+| `storage.objects` | Créer | authenticated | Dossier d'un restaurant que l'appelant peut modifier, nom imposé `{uuid}/{uuid}.webp`, `.jpg` ou `.png` | `storage_photos_insert_owner` |
+| `storage.objects` | Supprimer | authenticated | Restaurant que l'appelant peut modifier, ou `restaurants:moderate` (photos) ou `menus:moderate` (menus) | `storage_photos_delete_owner_or_moderator` |
+| `administrative_regions` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `administrative_regions_select_public` |
+| `administrative_regions` | Créer | authenticated | `geography:manage` | `administrative_regions_insert_geography` |
+| `administrative_regions` | Modifier | authenticated | `geography:manage` | `administrative_regions_update_geography` |
+| `administrative_regions` | Supprimer | authenticated | `geography:manage` | `administrative_regions_delete_geography` |
+| `advertisements` | Lire | anon | Publicités actives dans leur période, colonnes d'affichage seulement | `advertisements_select_active_anon` |
+| `advertisements` | Lire | authenticated | Publicités actives dans leur période, ou `ads:manage` | `advertisements_select_active_or_manager` |
+| `advertisements` | Créer | authenticated | `ads:manage` | `advertisements_insert_manager` |
+| `advertisements` | Modifier | authenticated | `ads:manage` | `advertisements_update_manager` |
+| `advertisements` | Supprimer | authenticated | `ads:manage` | `advertisements_delete_manager` |
+| `audit_logs` | Lire | authenticated | `audit:read` | `audit_logs_select_auditor` |
+| `countries` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `countries_select_public` |
+| `countries` | Créer | authenticated | `geography:manage` | `countries_insert_geography` |
+| `countries` | Modifier | authenticated | `geography:manage` | `countries_update_geography` |
+| `country_admin_levels` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `country_admin_levels_select_public` |
+| `country_admin_levels` | Créer | authenticated | `geography:manage` | `country_admin_levels_insert_geography` |
+| `country_admin_levels` | Modifier | authenticated | `geography:manage` | `country_admin_levels_update_geography` |
+| `country_admin_levels` | Supprimer | authenticated | `geography:manage` | `country_admin_levels_delete_geography` |
+| `country_payment_methods` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `country_payment_methods_select_public` |
+| `country_payment_methods` | Créer | authenticated | `geography:manage` | `country_payment_methods_insert_geography` |
+| `country_payment_methods` | Modifier | authenticated | `geography:manage` | `country_payment_methods_update_geography` |
+| `country_payment_methods` | Supprimer | authenticated | `geography:manage` | `country_payment_methods_delete_geography` |
+| `currencies` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `currencies_select_public` |
+| `currencies` | Créer | authenticated | `geography:manage` | `currencies_insert_geography` |
+| `currencies` | Modifier | authenticated | `geography:manage` | `currencies_update_geography` |
+| `menu_categories` | Lire | authenticated | Propriétaire du restaurant, `menus:read_all` ou `menus:moderate` | `menu_categories_select_own_or_admin` |
+| `menu_categories` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` ; colonnes `start_time`, `end_time`, `is_active` | `menu_categories_update_owner_or_moderator` |
+| `notifications` | Lire | authenticated | `user_id` = identité authentifiée | `notifications_select_own` |
+| `notifications` | Modifier | authenticated | Ses notifications ; seule la colonne `read_at` | `notifications_update_own` |
+| `payment_transactions` | Lire | authenticated | Propriétaire du paiement ou `payments:read_all` ; charge utile exclue | `payment_transactions_select_own_or_admin` |
+| `payments` | Lire | authenticated | Propriétaire du restaurant ou `payments:read_all` | `payments_select_own_or_admin` |
+| `permissions` | Lire | authenticated | Permissions que l'appelant détient | `permissions_select_held` |
+| `platform_settings` | Lire | authenticated | Paramètre ordinaire : `settings:manage` ; paramètre sensible : `settings:manage_sensitive` (réservée) | `platform_settings_select_manager` |
+| `platform_settings` | Créer | authenticated | Paramètre ordinaire : `settings:manage` ; paramètre sensible : `settings:manage_sensitive` (réservée) | `platform_settings_insert_manager` |
+| `platform_settings` | Modifier | authenticated | Paramètre ordinaire : `settings:manage` ; paramètre sensible : `settings:manage_sensitive` (réservée) | `platform_settings_update_manager` |
+| `platform_settings` | Supprimer | authenticated | Paramètre ordinaire : `settings:manage` ; paramètre sensible : `settings:manage_sensitive` (réservée) | `platform_settings_delete_manager` |
+| `pricing_plans` | Lire | anon | Versions actives | `pricing_plans_select_active_anon` |
+| `pricing_plans` | Lire | authenticated | Versions actives, ou `pricing:manage` (réservée) | `pricing_plans_select_active_or_manager` |
+| `pricing_plans` | Créer | authenticated | `pricing:manage` (réservée) | `pricing_plans_insert_manager` |
+| `pricing_plans` | Modifier | authenticated | `pricing:manage` (réservée) ; colonnes `is_active`, `effective_to` | `pricing_plans_update_manager` |
+| `profiles` | Lire | authenticated | Son profil, `users:read` ou `users:suspend` | `profiles_select_own_or_admin` |
+| `profiles` | Modifier | authenticated | Son profil (compte actif) ou `users:suspend` ; le déclencheur réserve nom, téléphone et langue au titulaire, et l'état du compte à `users:suspend` | `profiles_update_own_or_suspend` |
+| `refunds` | Lire | authenticated | Propriétaire du paiement ou `payments:read_all` | `refunds_select_own_or_admin` |
+| `restaurant_menus` | Lire | authenticated | Propriétaire du restaurant, `menus:read_all` ou `menus:moderate` | `restaurant_menus_select_own_or_admin` |
+| `restaurant_menus` | Créer | authenticated | Restaurant modifiable par l'appelant (quinze menus au plus par catégorie : déclencheur) | `restaurant_menus_insert_owner` |
+| `restaurant_menus` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_update_owner_or_moderator` |
+| `restaurant_menus` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_delete_owner_or_moderator` |
+| `restaurant_photos` | Lire | authenticated | Propriétaire du restaurant, `restaurants:read_all` ou `restaurants:moderate` | `restaurant_photos_select_own_or_admin` |
+| `restaurant_photos` | Créer | authenticated | Restaurant modifiable par l'appelant | `restaurant_photos_insert_owner` |
+| `restaurant_photos` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `restaurants:moderate` ; colonnes `position`, `is_primary`, `alt_text` | `restaurant_photos_update_owner_or_moderator` |
+| `restaurant_photos` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `restaurants:moderate` | `restaurant_photos_delete_owner_or_moderator` |
+| `restaurants` | Lire | authenticated | Propriétaire, ou l'une des permissions `restaurants:read_all`, `moderate`, `activate`, `suspend`, `deactivate`, `delete` | `restaurants_select_own_or_admin` |
+| `restaurants` | Créer | authenticated | `owner_id` = identité, compte actif, rôle restaurateur ; brouillon seulement (déclencheur) | `restaurants_insert_own` |
+| `restaurants` | Modifier | authenticated | Propriétaire d'un restaurant ni suspendu ni archivé, ou l'une des cinq permissions d'écriture `restaurants:*` ; le déclencheur contrôle le statut (une permission par transition) et le contenu (`restaurants:moderate`) | `restaurants_update_owner_or_admin` |
+| `role_permissions` | Lire | authenticated | Rôle superadministrateur | `role_permissions_select_superadmin` |
+| `sponsored_restaurants` | Lire | authenticated | Propriétaire du restaurant ou `ads:manage` | `sponsored_restaurants_select_own_or_admin` |
+| `subscriptions` | Lire | authenticated | Propriétaire du restaurant, `subscriptions:read_all` ou `subscriptions:manage` | `subscriptions_select_own_or_admin` |
+| `subscriptions` | Modifier | authenticated | `subscriptions:manage` ; le déclencheur limite aux colonnes `status` (actif, suspendu, annulé, expiré) et `expires_at` | `subscriptions_update_manager` |
+| `user_permissions` | Lire | authenticated | Les siennes, ou `permissions:grant` (réservée) | `user_permissions_select_own_or_grantor` |
+| `user_permissions` | Créer | authenticated | `permissions:grant` (réservée) ; une permission réservée n'est jamais accordée (déclencheur) | `user_permissions_insert_grantor` |
+| `user_permissions` | Supprimer | authenticated | `permissions:grant` (réservée) | `user_permissions_delete_grantor` |
+| `user_roles` | Lire | authenticated | Ses rôles, `users:read` ou `roles:manage` | `user_roles_select_own_or_admin` |
+| `user_roles` | Créer | authenticated | `roles:manage` (réservée) ; le rôle `visitor` n'est attribué à personne | `user_roles_insert_roles_manage` |
+| `user_roles` | Supprimer | authenticated | `roles:manage` (réservée) ; le dernier superadministrateur est protégé (déclencheur) | `user_roles_delete_roles_manage` |
+| `webhook_events` | Lire | authenticated | `webhooks:read` (réservée) | `webhook_events_select_webhooks_read` |
+
+Les tables sans aucune politique d'écriture ne sont écrites que par le serveur : `payments`, `payment_transactions`, `refunds`, `webhook_events`, `sponsored_restaurants`, `audit_logs`, `permissions` et `role_permissions` (modifiées par migration seulement). Des politiques d'écriture existent pour les autres tables, mais certaines opérations restent réservées au serveur : création et suppression des profils, des abonnements, des notifications et des catégories de menu, suppression d'un restaurant, d'un pays ou d'une devise, d'un tarif.
+
+#### Privilèges de colonnes
+
+| Table | Colonnes ouvertes à l'écriture | Colonnes jamais ouvertes |
+| --- | --- | --- |
+| `restaurants` | Création : identité, localisation, contact, `owner_id` (imposé par la politique). Modification : les mêmes sans `owner_id`, plus `status` (contrôlé par permission) | `is_publicly_visible`, `published_at`, `archived_at`, dates de modération, `location` |
+| `profiles` | `full_name`, `phone`, `preferred_locale`, `is_active` (contrôlé par permission) | `id`, `email`, dates |
+| `restaurant_photos` | Création : tout sauf `id` et dates. Modification : `position`, `is_primary`, `alt_text` | Chemin, type, dimensions, poids (fichier immuable) |
+| `restaurant_menus` | Création et modification des champs de contenu, `category_id` | `restaurant_id` à la modification |
+| `menu_categories` | `start_time`, `end_time`, `is_active` | `restaurant_id`, `kind` ; création et suppression |
+| `subscriptions` | `status`, `expires_at` (administrateur autorisé) | Montant, devise, dates de paiement, références, `restaurant_id` |
+| `user_roles`, `user_permissions` | Création : identifiant de l'utilisateur et rôle ou permission. Pas de modification | `granted_by` (posé par la base à partir de l'identité) |
+| `notifications` | `read_at` | Tout le reste ; création et suppression |
+| `advertisements` | Contenu et statut | `created_by` (posé par la base) |
+| `pricing_plans` | Création ; modification de `is_active` et `effective_to` | Montant, devise, durée, début : une version ne change jamais |
+| `platform_settings` | `value`, `description`, `is_sensitive` | `updated_by` (posé par la base), `key` |
+| `payment_transactions` | Aucune écriture ; lecture sans `payload` | `payload` (charge utile brute : permission réservée `webhooks:read`) |
+
+Conséquence pour les clients : un `select *` échoue sur `payment_transactions` (colonne `payload` sans privilège) et, pour le visiteur, sur `advertisements`. Les requêtes listent leurs colonnes, ce qui est de toute façon la règle (légèreté sur réseau faible).
+
+#### Surface publique de lecture
+
+Quatre vues exposées par l'API, en `security_invoker` : `public_restaurants`, `public_restaurant_photos`, `public_menu_categories`, `public_restaurant_menus`. Chacune relit une vue du schéma non exposé `private.visible_*`, qui lit les tables avec les droits de son propriétaire et ne garde que les colonnes publiques et les restaurants **éligibles** : restaurant `active`, `is_publicly_visible`, et abonnement `active` dont `expires_at` est postérieur à l'instant courant (si la tâche planifiée a du retard, un restaurant échu n'est jamais servi). Ni propriétaire, ni statut, ni donnée de modération, ni e-mail n'y figurent. Cette construction en deux couches remplace la vue « `SECURITY DEFINER` » de l'ADR-009 : l'analyseur de Supabase signale toute vue exposée qui n'est pas en `security_invoker` (erreur), et les quatre vues n'en déclenchent aucune.
+
+#### Stockage
+
+Seaux `restaurant-photos` et `menu-photos`, **privés**, créés par la migration `20261119230600` (rien à créer à la main dans un nouvel environnement). Limites au niveau du seau : 5 Mio par fichier, types `image/jpeg`, `image/png` et `image/webp` (SVG refusé). Chemin imposé `{restaurant_id}/{uuid}.{webp|jpg|png}` : la politique d'envoi refuse tout autre nom, sous-dossier ou extension, et le dossier doit être celui d'un restaurant que l'appelant peut modifier. Aucune politique de modification : un fichier est immuable, y compris contre l'écrasement. La lecture publique passe par les politiques (adresses signées ou en-tête d'autorisation), jamais par une adresse publique permanente : un restaurant suspendu ou échu perd ses images publiques sans action supplémentaire. Contrepartie : pas de mise en cache publique par adresse stable ; la mise en cache se fera par adresses signées à durée limitée.
+
+#### Contrôles automatiques
+
+| Fichier | Contenu |
+| --- | --- |
+| `supabase/tests/database/13-authz-helpers.test.sql` | Fonctions d'aide, suspension immédiate, permission individuelle sans effet hors administrateur, droits d'exécution |
+| `14` à `18`, `20`, `21` (`rls-*.test.sql`) | Matrice table × opération × sept identités : profils et rôles, restaurants et vues publiques, menus, abonnements, paiements, administration, audit et notifications |
+| `19-rls-storage.test.sql` | Stockage : lecture, envoi, noms refusés, suppression, configuration des seaux |
+| `22-rls-posture.test.sql` | Listes figées de ce que chaque rôle peut lire et écrire, colonnes jamais ouvertes, vues, fonctions |
+| `23-advisors.test.sql` | Règles des analyseurs de Supabase reproduites en local |
+| `tests/supabase/rls-api.test.ts` | Les mêmes garanties par l'API réelle : jetons de connexion, PostgREST et Storage (types, poids, chemins) |
+| `scripts/db-lint.mjs` | `supabase db lint` : aucun avertissement sur les schémas `public` et `private` |
+
+#### Décisions d'interprétation et limites
+
+1. **Statut d'un restaurant.** Le restaurateur ne le modifie jamais (prompt 08), contrairement à la matrice de la phase 1 (retrait volontaire, réactivation). Ces opérations passeront par des fonctions serveur dédiées lors de la construction de l'espace restaurateur. Un administrateur change le statut avec la permission de la transition (`activate`, `suspend`, `deactivate`, `delete`).
+2. **Écrire implique voir.** Une écriture ciblée par `WHERE` exige que la ligne soit lisible (règle de PostgreSQL) : les permissions d'écriture d'une famille (`restaurants:moderate`, `menus:moderate`, `subscriptions:manage`, `users:suspend`) ouvrent donc aussi la lecture des lignes concernées.
+3. **Restaurant suspendu ou archivé : lecture seule pour son propriétaire.** Il ne peut plus remanier la fiche, les photos ni les menus, ni envoyer de fichier ; la modération ne se contourne pas.
+4. **Une permission individuelle ne compte que pour un administrateur.** Oubliée sur un compte qui n'est plus administrateur, elle est sans effet. Un compte suspendu n'a plus aucune permission.
+5. **Refus silencieux ou erreur.** Une modification ou une suppression qui vise une ligne invisible ne produit aucune erreur : zéro ligne affectée. Une colonne sans privilège, une création refusée par une politique ou un contrôle d'un déclencheur produisent l'erreur `42501`. Pour une permission réservée inconnue du demandeur, le déclencheur de la phase 6 répond `23514` avant la politique : l'accès est refusé dans les deux cas.
+6. **Journal d'audit.** Les écritures d'administration faites directement par l'API (statut, rôles, permissions, suspension) ne sont pas journalisées par la base : l'action serveur qui les porte doit écrire dans `audit_logs` (CLAUDE.md, section 5). Un déclencheur d'audit automatique est une amélioration à décider en phase d'administration.
+7. **Paramètres de la plateforme.** Un administrateur détenant `settings:manage` gère les paramètres ordinaires ; les paramètres sensibles exigent la permission réservée `settings:manage_sensitive`, donc le superadministrateur (lecture, création, modification et suppression).
+8. **Performance.** Les politiques des tables enfants appellent `is_restaurant_owner(restaurant_id)` ligne par ligne ; les requêtes sont toujours filtrées par restaurant. Si une requête sans filtre devenait nécessaire à grande échelle, la forme `restaurant_id in (select id from restaurants where owner_id = ...)` pourra la remplacer.
+9. **Analyseurs de Supabase.** Les analyseurs officiels (« advisors ») tournent sur un projet hébergé. Leurs règles sont reproduites en local (`23-advisors.test.sql`) ; à la création de la préproduction, les lancer une fois (Database, Advisors) et corriger toute alerte de niveau erreur.
+10. **Suppression directe dans le stockage.** Supabase refuse un `DELETE` SQL direct sur `storage.objects` ; l'API Storage supprime avec le rôle de l'appelant, donc les politiques s'appliquent. Les tests SQL lèvent cette protection pour vérifier les politiques elles-mêmes, et le test par l'API vérifie la suppression réelle.
+
+
 ## 6. Authentification
 
 - Service de connexion reconnu : Supabase Auth, aucune authentification maison.

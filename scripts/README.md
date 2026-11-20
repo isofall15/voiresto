@@ -5,6 +5,7 @@ Scripts d'outillage : vérification des dépendances, des traductions et de l'en
 | `assert-safe-env.mjs` | Garde-fou : refuse que les tests ciblent la production et les mélanges d'environnements. Appelé par tous les scripts de test (`npm run guard:env`). |
 | `write-local-env.mjs` | `npm run db:env` : écrit `.env.local` à partir de la pile Supabase locale (`--github-env` pour l'intégration continue). |
 | `db-types.mjs` | `npm run db:types` : génère `src/lib/supabase/database.types.ts` (`--check` : échoue s'il est périmé). |
+| `db-lint.mjs` | `npm run db:lint` : `supabase db lint` sur les schémas `public` et `private` ; échoue au moindre avertissement. |
 | `scan-secrets.mjs` | `npm run scan:secrets` : cherche des secrets dans l'historique Git complet et l'arbre de travail. |
 | `check-translations.mjs` | Cohérence des fichiers de traduction. |
 | `brand/` | Génération et contrôle des ressources de marque. |

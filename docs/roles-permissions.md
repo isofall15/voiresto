@@ -1,6 +1,6 @@
 # Rôles et permissions
 
-- **Statut :** proposition de la phase 1, à valider.
+- **Statut :** proposition de la phase 1, **réalisée en phase 8** (politiques RLS, privilèges de colonnes, vues publiques, stockage). Les écarts entre la matrice ci-dessous et le réalisé sont listés en section 8.
 - **Date :** 19 novembre 2026.
 - **Sources :** cahier des charges, parties 3.1, 10.1 et 10.3 ; CLAUDE.md, section 5.
 - **Documents liés :** [architecture.md](architecture.md) (ADR-008, ADR-009), [database.md](database.md), [security.md](security.md).
@@ -212,3 +212,26 @@ Le serveur génère les noms de fichiers (identifiants aléatoires) ; le nom d'
 ## 7. Tests exigés
 
 Chaque ligne de la matrice de la section 5 devient au moins un test pgTAP (accès autorisé et accès interdit, avec des comptes de rôles différents) et, pour les actions serveur, un test d'intégration vérifiant le refus en l'absence d'identité, avec une identité sans droit et avec une identité d'un autre restaurateur. Ces tests sont référencés dans [non-regression-matrix.md](non-regression-matrix.md).
+
+
+## 8. Réalisation (phase 8) et écarts avec la matrice
+
+Les politiques sont décrites et testées dans [security.md](security.md), section 5.1. Quand cette section 8 diffère de la matrice de la section 5, **c'est cette section 8 qui prévaut** (le prompt 08 précise la matrice de la phase 1).
+
+| Sujet | Matrice de la phase 1 | Réalisé | Raison |
+| --- | --- | --- | --- |
+| Statut d'un restaurant par le restaurateur | Retrait volontaire, réactivation, suppression logique | Jamais ; un administrateur avec la permission de la transition | Prompt 08 : le restaurateur ne modifie jamais le statut. Fonctions serveur dédiées à prévoir pour le retrait volontaire |
+| Restaurant suspendu ou archivé | Non précisé | Lecture seule pour le propriétaire (fiche, photos, menus, fichiers) | La modération ne doit pas se contourner |
+| Compte suspendu | À confirmer | Plus aucun rôle ni aucune permission, immédiatement | Une suspension ne doit pas attendre l'expiration du jeton |
+| Permission individuelle | Accordée à un administrateur | Compte uniquement si l'utilisateur est administrateur | Une permission oubliée sur un compte sans rôle d'administrateur est sans effet |
+| `user_roles` : modifier | Créer, modifier, supprimer | Créer et supprimer seulement ; jamais `visitor` | Un changement de rôle = retirer puis attribuer (deux opérations tracées) |
+| `profiles` : correction par le superadministrateur | Oui | Serveur (clé de service) | Écriture sensible, journalisée par l'action serveur |
+| `profiles` : suspendre | `users:suspend` | `users:suspend`, jamais soi-même, et seul un superadministrateur suspend un superadministrateur | Éviter le verrouillage de l'administration |
+| `subscriptions` : gestion manuelle | `subscriptions:manage` | Statut (actif, suspendu, annulé, expiré) et échéance seulement ; le reste est réservé au serveur | Montants et références viennent des paiements |
+| `sponsored_restaurants`, `refunds` : création | Administrateur autorisé | Serveur | Elles découlent d'un paiement confirmé |
+| `plans` et `plan_prices` | Prix validés lisibles | Table `pricing_plans` : versions actives lisibles, `pricing:manage` (réservée) crée et active, aucune suppression | Voir [database.md](database.md), section 0.2 |
+| `payment_webhook_events` | Lecture `webhooks:read` | Table `webhook_events`, lecture `webhooks:read` (réservée) | Même règle, nom réalisé |
+| Notifications : administrateur | Non | Non : un administrateur ne lit pas les notifications d'autrui | Données personnelles |
+| Lecture liée à l'écriture | Non précisé | `restaurants:moderate`, `menus:moderate`, `subscriptions:manage` et `users:suspend` ouvrent aussi la lecture des lignes concernées | PostgreSQL exige de voir une ligne pour la modifier par `WHERE` |
+| `platform_settings` | Perm. `settings:manage`, sensibles réservés | Idem : lecture, création, modification et suppression ; un paramètre sensible exige `settings:manage_sensitive` | Conforme |
+| Stockage : lecture | Images des restaurants éligibles | Seaux privés, politique de lecture publique des restaurants éligibles | Un restaurant échu ou suspendu perd ses images publiques |

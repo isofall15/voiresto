@@ -1,13 +1,13 @@
 # Base de données
 
-- **Statut :** le schéma **complet** est **réalisé** (phases 6 et 7, migrations de `supabase/migrations/`) : comptes, droits, géographie, restaurants, menus, tarifs, abonnements, paiements, publicité, notifications et audit. La section 0 en donne l'état réel et les écarts avec la conception initiale ; la section 2 les diagrammes ; la section 11 le dictionnaire de toutes les colonnes. Les politiques RLS et les privilèges de colonnes arrivent au prompt 08.
+- **Statut :** le schéma **complet** est **réalisé** (phases 6 et 7, migrations de `supabase/migrations/`) : comptes, droits, géographie, restaurants, menus, tarifs, abonnements, paiements, publicité, notifications et audit. La section 0 en donne l'état réel et les écarts avec la conception initiale ; la section 2 les diagrammes ; la section 11 le dictionnaire de toutes les colonnes. Les politiques RLS, les privilèges de colonnes, les vues publiques et le stockage sont **réalisés** (phase 8, [security.md](security.md), section 5.1).
 - **Date :** 19 novembre 2026.
 - **Sources :** cahier des charges, parties 9.3 et 14 ; CLAUDE.md, sections 3 et 5.
 - **Documents liés :** [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md), [security.md](security.md), [geography-strategy.md](geography-strategy.md), [pricing-currency-policy.md](pricing-currency-policy.md).
 
 Les noms de tables et de colonnes sont en anglais, les commentaires en français (CLAUDE.md, section 1). Les noms de fonctions SQL cités sont provisoires.
 
-## 0. Schéma réel (phases 6 et 7) et écarts avec la conception initiale
+## 0. Schéma réel (phases 6 à 8) et écarts avec la conception initiale
 
 Les migrations ci-dessous sont **la source de vérité** du schéma ; ce document la décrit. En cas de différence entre une section de conception (sections 3 à 10) et cette section, c'est cette section qui prévaut.
 
@@ -35,6 +35,15 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261119220600_platform_features.sql` | `advertisements`, `sponsored_restaurants`, `notifications`, `audit_logs` (ajout seul), `platform_settings` |
 | `20261119220700_visibility_and_lifecycle.sql` | Recalcul de `is_publicly_visible` ; création de l'abonnement en attente et des quatre catégories de menu |
 | `20261119220800_rls_and_privileges_audit.sql` | Droits explicites du rôle serveur ; **fait échouer la migration** si une table de `public` n'a pas la RLS forcée, si `anon` ou `authenticated` détient un privilège, ou si une fonction `SECURITY DEFINER` n'a pas de `search_path` vide |
+| `20261119230000_authorization_helpers.sql` | Fonctions d'aide à l'autorisation du schéma `private` (rôle, permission, propriété, éligibilité) ; `USAGE` du schéma `private` pour les rôles de l'API ; déclencheurs de protection des rôles en `SECURITY DEFINER` |
+| `20261119230100_policies_accounts_and_reference.sql` | Politiques et privilèges de colonnes : profils, rôles, permissions, référentiels géographiques, tarifs |
+| `20261119230200_policies_restaurants_and_content.sql` | Politiques et privilèges de colonnes : restaurants (statut et contenu contrôlés par permission), photos, catégories et menus |
+| `20261119230300_policies_billing.sql` | Politiques : abonnements, paiements, transactions, remboursements, événements de prestataire, sponsorisations (lecture seule pour les clients) |
+| `20261119230400_policies_platform.sql` | Politiques : publicités, notifications, journal d'audit, paramètres |
+| `20261119230500_public_views.sql` | Quatre vues publiques en `security_invoker` au-dessus de vues du schéma `private` (restaurants éligibles) |
+| `20261119230600_storage_buckets_and_policies.sql` | Seaux `restaurant-photos` et `menu-photos` (privés, 5 Mio, JPEG, PNG, WebP) et leurs politiques |
+| `20261119230700_policy_posture_audit.sql` | **Fait échouer la migration** si une règle de posture est rompue (RLS forcée, politique sans rôle ou toujours vraie, écriture du visiteur, vue sans `security_invoker`, fonction exposée ou sans `search_path`) |
+| `20261119230800_foreign_key_indexes.sql` | Index des deux clés étrangères composites signalées par l'analyseur de performance |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays) et `003_pricing_plans.sql` (prix de base de l'abonnement en XOF et XAF). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), section 4.3 et [pricing-currency-policy.md](pricing-currency-policy.md). **Les tarifs des autres devises ne sont pas chargés** : ils seront ajoutés après validation par le propriétaire. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -72,6 +81,10 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Notifications | `status`, `params`, `scheduled_for`, `sent_at` | `payload`, `channel`, `locale`, `dedupe_key`, `read_at` | Version minimale : l'envoi par e-mail relèvera de la tâche planifiée (phase 9) |
 | Journal d'audit | `metadata`, clé étrangère sur l'auteur, partitionnement | `before_state` et `after_state` (JSON bornés), **aucune clé étrangère** sur `actor_id`, pas de partition | Un compte supprimé ou anonymisé ne doit jamais bloquer ni modifier le journal ; le partitionnement mensuel sera étudié à la montée en charge |
 | Sponsorisation | Pas de priorité | Colonne `priority` (0 à 100) | Prompt 07 ; son effet sur le classement reste la question ouverte 19 |
+| Lecture publique des restaurants | Vue `public_restaurants` à privilèges élevés (ADR-009) | Vue exposée en `security_invoker` au-dessus d'une vue du schéma `private` ; éligibilité contrôlée aussi sur la date d'expiration | Phase 8. L'analyseur de Supabase signale en erreur toute vue exposée non `security_invoker` ; la construction en deux couches l'évite sans perdre l'usage des index |
+| Statut d'un restaurant par le propriétaire | Retrait volontaire et réactivation par le restaurateur | Jamais par le restaurateur ; un administrateur autorisé par transition | Prompt 08 ; les opérations du propriétaire passeront par des fonctions serveur dédiées |
+| Écriture d'un administrateur | Selon la matrice de la phase 1 | Directe par l'API pour les restaurants (statut, contenu), photos, menus, suspension de compte, statut et échéance d'un abonnement, géographie, publicités, paramètres, rôles et permissions ; serveur pour le reste | Les permissions d'écriture ouvrent aussi la lecture des lignes concernées (une écriture ciblée exige de voir la ligne) |
+| Fichiers | Seaux publics ou signés, noms générés par le serveur | Seaux privés ; chemin `{restaurant_id}/{uuid}.{extension}` imposé par la politique d'envoi ; fichiers immuables | Phase 8 ; limites de 5 Mio et de types au niveau du seau |
 
 ### 0.3. Garanties de la base
 
@@ -87,6 +100,11 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 - **Limite de quinze menus par catégorie sous charge concurrente** : le déclencheur verrouille la ligne de la catégorie avant de compter ; deux insertions simultanées ne peuvent pas dépasser la limite (test d'insertions parallèles par l'API, `tests/supabase/menu-limit-concurrency.test.ts`).
 - **Visibilité publique dérivée** : `is_publicly_visible` n'est jamais écrite par l'application ; la base la recalcule à chaque changement de statut du restaurant ou de l'abonnement (section 0.4).
 - **Contrôle à l'application** : la dernière migration fait échouer `db reset` si une table de `public` n'a pas la RLS forcée, si `anon` ou `authenticated` détient un privilège, ou si une fonction `SECURITY DEFINER` n'a pas un `search_path` vide.
+
+- **Droits explicites, politiques séparées** (phase 8) : aucun privilège par défaut ; chaque droit de lecture ou d'écriture d'`anon` et `authenticated` est accordé table par table ou colonne par colonne, avec au moins une politique de la même opération (jamais de politique pour `PUBLIC`, ni `ALL`, ni d'écriture « toujours vraie »). La liste exacte de ce que chaque rôle lit et écrit est figée par un test ([security.md](security.md), section 5.1).
+- **Autorisations dans la base** : rôles et permissions lus dans `user_roles`, `role_permissions` et `user_permissions` par des fonctions `SECURITY DEFINER` à `search_path` vide ; un compte suspendu n'a plus aucun droit dès la requête suivante.
+- **Lecture publique par vues** : le visiteur ne lit aucune table de restaurants, seulement quatre vues qui n'exposent ni propriétaire, ni statut, ni donnée de modération.
+- **Stockage** : seaux privés, chemins et types imposés, fichiers immuables.
 
 ### 0.4. Statuts, cycle de vie et visibilité publique (phase 7)
 
@@ -608,6 +626,8 @@ Chaque clé étrangère reçoit un index. Les plans d'exécution des requêtes c
 
 ## 7. Lecture publique : vues et fonctions
 
+> **Réalisé en phase 8.** La surface publique est constituée des quatre vues `public_restaurants`, `public_restaurant_photos`, `public_menu_categories` et `public_restaurant_menus`, en `security_invoker` au-dessus de vues du schéma `private` (voir [security.md](security.md), section 5.1). Les fonctions de recherche de proximité viendront avec la phase de recherche.
+
 Aucune politique n'ouvre `restaurants`, `restaurant_photos`, `menu_categories` ni `restaurant_menus` au rôle anonyme. Les objets suivants, à colonnes explicites et filtre d'éligibilité intégré, constituent toute la surface publique (noms provisoires) :
 
 - vues `public_restaurants`, `public_restaurant_photos`, `public_menu_categories`, `public_restaurant_menus` ;
@@ -618,6 +638,8 @@ Fonctions d'aide, non exposées (schéma `private`) : appartenance d'un restaur
 
 ## 8. Politiques RLS : principes
 
+> **Réalisé en phase 8.** Les politiques, leurs règles et leurs tests sont décrits dans [security.md](security.md), section 5.1, et prévalent sur ces principes en cas de différence.
+
 - RLS activée et forcée sur chaque table ; aucune politique signifie aucun accès.
 - Chaque politique cite explicitement le rôle visé (`anon`, `authenticated`) et l'opération (lecture, insertion, modification, suppression).
 - L'identité est lue par un appel de sous-requête unique par instruction pour permettre au moteur de la mettre en cache.
@@ -627,6 +649,8 @@ Fonctions d'aide, non exposées (schéma `private`) : appartenance d'un restaur
 - Chaque politique est couverte par au moins un test d'accès autorisé et un test d'accès interdit ([roles-permissions.md](roles-permissions.md), section 7).
 
 ## 9. Stockage de fichiers
+
+> **Réalisé en phase 8.** Seaux privés, limites de 5 Mio et de types au niveau du seau, chemin `{restaurant_id}/{uuid}.{extension}` imposé, fichiers immuables : voir [security.md](security.md), section 5.1.
 
 Deux seaux : `restaurant-photos` et `menu-photos`. Chemins `{restaurant_id}/{uuid}.webp`. Types autorisés limités (JPEG, PNG, WebP à l'envoi), taille maximale configurée au niveau du seau et revérifiée côté serveur, noms générés par le serveur, politiques sur `storage.objects` conformes à la matrice de [roles-permissions.md](roles-permissions.md), section 5.6. Le traitement des images est décrit dans [security.md](security.md) et [scalability.md](scalability.md).
 

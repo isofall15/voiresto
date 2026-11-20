@@ -16,6 +16,24 @@ let restaurantId: string | undefined;
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } } as const;
 
+// Erreurs d'INFRASTRUCTURE passagères (délai de la base dépassé, connexion coupée) : sur un poste chargé, quelques
+// requêtes d'un lot de 40 simultanées peuvent échouer AVANT d'atteindre la règle métier. Elles sont rejouées ; une
+// réponse « Limite atteinte » ne l'est jamais. La propriété vérifiée ne change pas : jamais plus de 15 menus par
+// catégorie, et exactement 15 acceptés quand plus de 15 sont tentés.
+function isInfrastructureError(error: { message?: string; code?: string } | null): boolean {
+  if (!error || error.message?.includes('Limite atteinte')) return false;
+  return error.code === '57014' || /fetch failed|timeout|ECONN/i.test(error.message ?? '');
+}
+
+async function insertMenu(row: { restaurant_id: string; category_id: string; name: string }) {
+  let result = await admin.from('restaurant_menus').insert(row);
+  for (let attempt = 0; attempt < 3 && isInfrastructureError(result.error); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    result = await admin.from('restaurant_menus').insert(row);
+  }
+  return result;
+}
+
 beforeAll(async () => {
   local = localSupabase();
   admin = createClient(local.url, local.serviceKey, noSession);
@@ -37,21 +55,29 @@ beforeAll(async () => {
   const country = await admin.from('countries').select('id').eq('iso2', 'SN').single();
   expect(country.error, 'lecture du Sénégal (données de départ chargées ?)').toBeNull();
 
-  const restaurant = await admin
-    .from('restaurants')
-    .insert({
-      owner_id: userId!,
-      slug: `concurrence-${randomUUID().slice(0, 8)}`,
-      name: 'Essai concurrence',
-      country_id: country.data!.id,
-      neighborhood: 'Plateau',
-      phone_country_code: '221',
-      phone_number: '771234567',
-      latitude: 14.6928,
-      longitude: -17.4467,
-    })
-    .select('id')
-    .single();
+  const slug = `concurrence-${randomUUID().slice(0, 8)}`;
+  const insertRestaurant = () =>
+    admin
+      .from('restaurants')
+      .insert({
+        owner_id: userId!,
+        slug,
+        name: 'Essai concurrence',
+        country_id: country.data!.id,
+        neighborhood: 'Plateau',
+        phone_country_code: '221',
+        phone_number: '771234567',
+        latitude: 14.6928,
+        longitude: -17.4467,
+      })
+      .select('id')
+      .single();
+  let restaurant = await insertRestaurant();
+  for (let attempt = 0; attempt < 3 && isInfrastructureError(restaurant.error); attempt++) {
+    // Réponse perdue : le restaurant a pu être créé malgré tout (le « slug » est unique) ; sinon on rejoue.
+    const existing = await admin.from('restaurants').select('id').eq('slug', slug).single();
+    restaurant = existing.error ? await insertRestaurant() : existing;
+  }
   expect(restaurant.error, 'création du restaurant').toBeNull();
   restaurantId = restaurant.data!.id;
 }, 60_000);
@@ -81,7 +107,7 @@ describe('limite de 15 menus par catégorie, insertions simultanées', () => {
 
     const results = await Promise.all(
       Array.from({ length: 20 }, (_, index) =>
-        admin.from('restaurant_menus').insert({
+        insertMenu({
           restaurant_id: restaurantId!,
           category_id: category.data!.id,
           name: `Menu simultané ${index + 1}`,
@@ -117,7 +143,7 @@ describe('limite de 15 menus par catégorie, insertions simultanées', () => {
     const results = await Promise.all(
       categories.data!.flatMap((category) =>
         Array.from({ length: 20 }, (_, index) =>
-          admin.from('restaurant_menus').insert({
+          insertMenu({
             restaurant_id: restaurantId!,
             category_id: category.id,
             name: `${category.kind} ${index + 1}`,

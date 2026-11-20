@@ -22,13 +22,14 @@
     "db:env": "node scripts/write-local-env.mjs",
     "db:types": "node scripts/db-types.mjs",
     "db:types:check": "node scripts/db-types.mjs --check",
+    "db:lint": "node scripts/db-lint.mjs",
     "test": "npm run guard:env && vitest run --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\"",
     "test:build-output": "npm run guard:env && vitest run tests/security/build-output.test.ts tests/security/client-bundle.test.ts",
     "test:supabase": "npm run guard:env && vitest run tests/supabase",
     "test:e2e": "npm run guard:env && playwright test",
     "test:db": "npm run guard:env && node scripts/test-db.mjs",
     "test:db:fast": "npm run guard:env && node scripts/test-db.mjs --no-reset",
-    "check": "npm run scan:secrets && npm run lint && npm run typecheck && npm run check:translations && npm test && npm run build && npm run test:build-output && npm run db:types:check && npm run test:supabase && npm run test:db"
+    "check": "npm run scan:secrets && npm run lint && npm run typecheck && npm run check:translations && npm test && npm run build && npm run test:build-output && npm run db:types:check && npm run db:lint && npm run test:supabase && npm run test:db"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

@@ -405,6 +405,10 @@ grant select, insert, update on public.restaurants to authenticated;
 grant select on public.countries to authenticated;
 create policy zz_pays on public.countries for select to authenticated using (true);
 create policy zz_ouvert on public.restaurants for all to authenticated using (true) with check (true);
+-- Phase 8 : le client est désormais un propriétaire IDENTIFIÉ (jeton de l'utilisateur c2). Sans identité, la base
+-- refuse la modification d'une fiche (private.can_edit_restaurant) : le scénario d'origine simulait un client
+-- anonyme qui n'existe plus. Toutes les assertions ci-dessous sont inchangées.
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000c2", "role": "authenticated"}', true);
 set local role authenticated;
 
 select lives_ok(

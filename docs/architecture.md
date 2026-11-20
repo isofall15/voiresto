@@ -327,6 +327,8 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 
 **Conséquences.** La surface publique est petite et explicite. Les vues et fonctions à privilèges élevés déclenchent des alertes des outils d'analyse de Supabase : chacune sera documentée comme exception volontaire.
 
+**Mise à jour (phase 8).** La vue publique n'est pas « `SECURITY DEFINER` » : l'analyseur de Supabase signale en erreur toute vue exposée qui n'est pas en `security_invoker`. Réalisation : quatre vues exposées en `security_invoker` (`public_restaurants`, `public_restaurant_photos`, `public_menu_categories`, `public_restaurant_menus`) qui relisent des vues du schéma non exposé `private`, lues avec les droits du propriétaire des migrations. Le critère d'éligibilité contrôle aussi la date d'expiration de l'abonnement. Les fonctions de recherche (proximité, zone, nom) seront des fonctions `SECURITY DEFINER` du schéma `private` appelées par une vue ou une fonction exposée, documentées comme exceptions volontaires.
+
 ### ADR-010 — PWA avec Serwist
 
 **Contexte.** Le cahier demande une PWA basée sur Serwist (partie 11.3). Les paquets `@serwist/next` et `@serwist/turbopack` existent tous deux (version 9.5.15 au 19 novembre 2026). Next.js 16 utilisant Turbopack par défaut, le choix du paquet adapté est un risque technique réel.

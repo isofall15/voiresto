@@ -624,7 +624,45 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "public_menu_categories": {
+                  Row: {
+                    "end_time": string | null,"id": string,"kind": Database["public"]['Enums']["meal_service"],"restaurant_id": string,"start_time": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"public_restaurant_menus": {
+                  Row: {
+                    "category_id": string,"description": string | null,"id": string,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"public_restaurant_photos": {
+                  Row: {
+                    "alt_text": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"width": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"public_restaurants": {
+                  Row: {
+                    "arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"department_id": string | null,"description": string | null,"id": string,"latitude": number,"locality_id": string | null,"longitude": number,"manual_locality": string | null,"name": string,"neighborhood": string,"phone_country_code": string,"phone_number": string,"region_id": string | null,"slug": string,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: string | null,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
+                         }
+                        Update: {
+                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: string | null,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             [_ in never]: never
