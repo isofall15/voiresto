@@ -114,7 +114,12 @@ describe('vérification de l’adresse e-mail par un code à six chiffres', () =
   it('exige la confirmation de l’adresse e-mail avant de connecter l’utilisateur', async () => {
     const publicClient = createClient(local.url, local.anonKey, noSession);
 
-    const { data, error } = await publicClient.auth.signUp({ email, password });
+    // La gâchette d'inscription exige un nom complet dans les métadonnées de l'inscription.
+    const { data, error } = await publicClient.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: 'Essai Connexion' } },
+    });
 
     expect(error).toBeNull();
     userId = data.user?.id;
@@ -183,7 +188,12 @@ describe('rotation des jetons : un ancien jeton rejoué est refusé', () => {
 
   it('refuse un ancien jeton rejoué une fois la tolérance (10 s) écoulée', async () => {
     // Utilisateur créé déjà confirmé par l'administration : le parcours du code est testé plus haut.
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const created = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: 'Essai Rotation' },
+    });
     userId = created.data.user?.id;
     expect(userId).toBeDefined();
     const publicClient = createClient(local.url, local.anonKey, noSession);

@@ -32,14 +32,23 @@ const webp = Uint8Array.from(
 async function createAccount(role: 'restaurateur' | 'admin', label: string): Promise<Account> {
   const email = `${label}-${randomUUID()}@exemple.test`;
   const password = `Essai-${randomUUID()}`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  // La gâchette d'inscription exige un nom complet dans les métadonnées : elle crée le profil et le rôle « restaurateur ».
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: `Essai ${label}` },
+  });
   expect(created.error, `création du compte ${label}`).toBeNull();
   const id = created.data.user!.id;
   createdUsers.push(id);
 
   expect(
-    (await admin.from('profiles').insert({ id, full_name: `Essai ${label}`, email })).error,
+    (await admin.from('profiles').select('id').eq('id', id).single()).error,
+    'profil créé par la gâchette',
   ).toBeNull();
+  // Le rôle par défaut est remplacé par celui que ce test veut éprouver.
+  expect((await admin.from('user_roles').delete().eq('user_id', id)).error).toBeNull();
   expect((await admin.from('user_roles').insert({ user_id: id, role })).error).toBeNull();
 
   // Client de connexion JETABLE : le client « anon » du visiteur ne doit jamais porter de session (sinon il agirait

@@ -9,7 +9,7 @@ Briques de sécurité de l'application (phase 9). **Toutes les fonctionnalités 
 | `safe-route.ts` | `safeRoute` : enveloppe des routes API (origine, type de contenu, taille, erreurs HTTP) |
 | `pipeline.ts` | Étapes communes : limitation, droit d'accès, validation stricte, propriété, audit, conversion des erreurs |
 | `rate-limit.ts`, `rate-limit-upstash.ts` | Interface `RateLimiter`, limiteur en mémoire (local, test) et Upstash Redis (préproduction, production), clés composées condensées, repli ouvert ou fermé |
-| `client-ip.ts`, `hash.ts`, `services.ts` | Adresse IP lue dans les seuls en-têtes de Vercel ; condensation HMAC ; limiteur, clé et contexte de la requête de l'environnement |
+| `client-ip.ts`, `hash.ts`, `services.ts` | Adresse IP lue dans les seuls en-têtes de Vercel (et, pour les tests de parcours uniquement, avec `E2E_TRUST_IP_HEADER=1` en environnement local) ; condensation HMAC ; limiteur, clé et contexte de la requête de l’environnement |
 | `audit.ts` | `auditLog()` : écriture dans `audit_logs` par le serveur, sans donnée personnelle |
 | `logger.ts`, `redact.ts` | Journal structuré avec expurgation automatique ; aucun `console.*` ailleurs (règle ESLint) |
 | `errors.ts` | Erreurs typées, codes traduisibles, identifiant de corrélation |

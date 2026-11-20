@@ -57,6 +57,29 @@ export const RATE_LIMIT_RULES = {
   verifyCode: { name: 'auth.verify-code', limit: 5, windowSeconds: 10 * 60, failureMode: 'closed' },
   resendCode: { name: 'auth.resend-code', limit: 1, windowSeconds: 60, failureMode: 'closed' },
   signup: { name: 'auth.signup', limit: 10, windowSeconds: 60 * 60, failureMode: 'closed' },
+  // Limites PAR ADRESSE E-MAIL (prompt 10), indépendantes de l'adresse IP : elles complètent les règles ci-dessus,
+  // appliquées par adresse IP. Une même adresse e-mail ne peut recevoir qu'un nombre limité de codes, quel que soit le
+  // nombre d'adresses IP d'où l'on essaie (réseau mobile partagé, attaque distribuée).
+  signupByEmail: {
+    name: 'auth.signup-email',
+    limit: 5,
+    windowSeconds: 60 * 60,
+    failureMode: 'closed',
+  },
+  /** Vérification du code : par adresse IP, large (réseaux partagés) ; la limite stricte est `verifyCode` par e-mail. */
+  verifyCodeByIp: {
+    name: 'auth.verify-code-ip',
+    limit: 30,
+    windowSeconds: 10 * 60,
+    failureMode: 'closed',
+  },
+  /** Renvoi du code : par adresse IP ; la limite stricte est `resendCode` (une par minute) par e-mail. */
+  resendCodeByIp: {
+    name: 'auth.resend-code-ip',
+    limit: 10,
+    windowSeconds: 60 * 60,
+    failureMode: 'closed',
+  },
   upload: { name: 'files.upload', limit: 20, windowSeconds: 60 * 60, failureMode: 'closed' },
   /** Action d'écriture ordinaire d'un utilisateur connecté. */
   write: { name: 'action.write', limit: 60, windowSeconds: 60, failureMode: 'closed' },

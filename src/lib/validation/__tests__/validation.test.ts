@@ -275,21 +275,38 @@ describe('identifiants', () => {
   });
 });
 
+// Règle du prompt 10 (remplace celle de la phase 9) : 8 caractères au moins, dont une lettre et un chiffre.
+// Justification des cinq assertions adaptées (aucune n'est supprimée ni affaiblie sans raison) : le seuil passe de 10 à 8
+// caractères et l'exigence d'une lettre et d'un chiffre s'ajoute ; les cas limites sont déplacés autour des nouveaux
+// seuils, et le mot de passe de 72 octets exactement reçoit le chiffre désormais exigé.
 describe('mot de passe', () => {
   it('accepte un mot de passe long, tel quel (jamais modifié)', () => {
-    const password = '  Une phrase de passe très longue  ';
+    const password = '  Une phrase de passe très longue 2026  ';
 
     expect(passwordSchema.parse(password)).toBe(password);
   });
 
   it('refuse un mot de passe trop court, en donnant le code', () => {
     expect(codes(passwordSchema, 'court')).toContain('too_small');
-    expect(codes(passwordSchema, '123456789')).toContain('too_small');
+    expect(codes(passwordSchema, '1234567')).toContain('too_small');
+    expect(codes(passwordSchema, 'abcde1')).toContain('too_small');
+    // Exactement 8 caractères, avec une lettre et un chiffre : accepté.
+    expect(passwordSchema.safeParse('1234567x').success).toBe(true);
     expect(passwordSchema.safeParse('1234567x90').success).toBe(true);
   });
 
+  it('exige au moins une lettre et au moins un chiffre', () => {
+    expect(codes(passwordSchema, '98765432')).toContain('no_letter');
+    expect(codes(passwordSchema, 'abcdefghij')).toContain('no_digit');
+    expect(codes(passwordSchema, 'Une phrase sans chiffre')).toContain('no_digit');
+    expect(passwordSchema.safeParse('abcdefg1').success).toBe(true);
+    expect(passwordSchema.safeParse('1abcdefg').success).toBe(true);
+    // Lettres et chiffres au sens de Supabase Auth (« letters_digits ») : A à Z et 0 à 9.
+    expect(codes(passwordSchema, 'éééééééé1')).toContain('no_letter');
+  });
+
   it('limite à 72 octets (pas 72 caractères)', () => {
-    expect(passwordSchema.safeParse('a'.repeat(PASSWORD_MAX_BYTES - 1) + 'b').success).toBe(true);
+    expect(passwordSchema.safeParse('a'.repeat(PASSWORD_MAX_BYTES - 2) + 'b1').success).toBe(true);
     expect(codes(passwordSchema, 'a'.repeat(PASSWORD_MAX_BYTES + 1) + 'b')).toContain('too_long');
     // 40 caractères « é » = 80 octets : trop long bien que court en caractères.
     expect(codes(passwordSchema, 'é'.repeat(40))).toContain('too_long');
@@ -297,7 +314,7 @@ describe('mot de passe', () => {
 
   it('refuse un seul caractère répété et les mots de passe courants, quelle que soit la casse', () => {
     expect(codes(passwordSchema, 'aaaaaaaaaaaa')).toContain('repeated_character');
-    expect(codes(passwordSchema, 'PassWord1')).toContain('too_small');
+    expect(codes(passwordSchema, 'PassWord1')).toContain('too_common');
     expect(codes(passwordSchema, '1234567890')).toContain('too_common');
     expect(codes(passwordSchema, 'AZERTYUIOP')).toContain('too_common');
   });

@@ -22,11 +22,22 @@ function runsOnVercel(env: Record<string, string | undefined>): boolean {
   return env.VERCEL === '1';
 }
 
+/**
+ * Tests de parcours (Playwright) uniquement : le serveur lancé par la configuration de test pose E2E_TRUST_IP_HEADER=1
+ * et les tests envoient « x-vercel-forwarded-for », comme le ferait Vercel, avec une adresse différente par test. Sans
+ * cela, tous les tests partageraient l'adresse « unknown » et épuiseraient les limites par adresse IP (dix
+ * inscriptions par heure...). Double verrou : l'environnement doit être « local » ; en préproduction et en
+ * production, la variable est sans effet même si elle était posée par erreur.
+ */
+function trustsTestIpHeader(env: Record<string, string | undefined>): boolean {
+  return env.APP_ENV === 'local' && env.E2E_TRUST_IP_HEADER === '1';
+}
+
 export function getClientIp(
   headers: Pick<Headers, 'get'>,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  if (!runsOnVercel(env)) return UNKNOWN_IP;
+  if (!runsOnVercel(env) && !trustsTestIpHeader(env)) return UNKNOWN_IP;
 
   for (const name of VERCEL_IP_HEADERS) {
     const value = headers.get(name);

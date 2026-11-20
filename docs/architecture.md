@@ -299,9 +299,9 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 | --- | --- | --- | --- |
 | Connexion | 5 échecs par 15 minutes | e-mail condensé et IP | Refus |
 | Mot de passe oublié | 5 demandes par heure | e-mail condensé, puis IP | Refus |
-| Vérification du code à six chiffres | 5 essais par code, puis invalidation du code | utilisateur et code | Refus |
-| Renvoi du code | 1 par minute, 5 par heure | utilisateur et IP | Refus |
-| Inscription | 10 par heure | IP | Refus |
+| Vérification du code à six chiffres | 5 essais par 10 minutes et par adresse e-mail (toutes IP), plus 30 par 10 minutes par IP (réalisé en phase 10 : le sixième essai est refusé même avec le bon code) | e-mail condensé ; IP condensée | Refus |
+| Renvoi du code | 1 par minute par adresse e-mail, avec un délai de 60 secondes imposé par le serveur ; 10 par heure par IP (phase 10) | e-mail condensé ; IP condensée | Refus |
+| Inscription | 10 par heure par IP, et 5 par heure par adresse e-mail (phase 10) | IP condensée ; e-mail condensé | Refus |
 | Recherche publique | 60 par minute | IP | Acceptation, protégée par le cache et le pare-feu |
 | Téléversement de fichiers | 20 par heure | utilisateur | Refus |
 

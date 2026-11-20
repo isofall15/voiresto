@@ -1,0 +1,23 @@
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
+import type { ReactNode } from 'react';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
+import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
+
+type AuthLayoutProps = LocaleParams & { children: ReactNode };
+
+// Gabarit des pages d'authentification : en-tête, page, pied de page. Les formulaires sont des composants clients : ils
+// reçoivent leurs textes (« auth ») et les erreurs (« errors »), et seulement eux, pour garder les pages légères.
+export default async function AuthLayout({ children, params }: AuthLayoutProps) {
+  const locale = await requireLocale(params);
+  const { auth, errors } = await getMessages();
+
+  return (
+    <NextIntlClientProvider locale={locale} messages={{ auth, errors }}>
+      <Header />
+      {children}
+      <Footer />
+    </NextIntlClientProvider>
+  );
+}

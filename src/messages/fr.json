@@ -19,10 +19,100 @@
     "provisionalNotice": "Page provisoire : le site est en construction."
   },
   "auth": {
-    "title": "Authentification"
+    "title": "Authentification",
+    "signup": {
+      "title": "Créer mon compte",
+      "intro": "Quelques informations suffisent. Un code de vérification vous sera envoyé par e-mail.",
+      "fullName": {
+        "label": "Nom complet",
+        "placeholder": "Awa Diop"
+      },
+      "email": {
+        "label": "Adresse e-mail",
+        "placeholder": "nom@exemple.com"
+      },
+      "phone": {
+        "label": "Téléphone (facultatif)",
+        "hint": "Avec l’indicatif du pays, par exemple +221 77 123 45 67.",
+        "placeholder": "+221 77 123 45 67"
+      },
+      "password": {
+        "label": "Mot de passe",
+        "hint": "8 caractères au moins, avec une lettre et un chiffre.",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmer le mot de passe"
+      },
+      "strength": {
+        "summary": "Solidité du mot de passe : {level}",
+        "weak": "Faible",
+        "medium": "Moyen",
+        "strong": "Solide"
+      },
+      "submit": "Créer mon compte",
+      "submitting": "Création du compte…",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter"
+    },
+    "verify": {
+      "title": "Vérifiez votre e-mail",
+      "intro": "Nous avons envoyé un code à six chiffres à {email}.",
+      "codeLabel": "Code de vérification",
+      "codeHint": "Saisissez ou collez le code reçu.",
+      "submit": "Valider",
+      "submitting": "Vérification…",
+      "resend": "Renvoyer le code",
+      "resendIn": "Renvoyer le code dans {seconds} s",
+      "resent": "Un nouveau code a été envoyé.",
+      "changeEmail": "Changer d’adresse e-mail",
+      "notReceived": "Vous ne recevez rien ? Regardez dans vos courriers indésirables. Vous avez peut-être déjà un compte : connectez-vous ou réinitialisez votre mot de passe.",
+      "signIn": "Se connecter",
+      "forgotPassword": "Mot de passe oublié",
+      "noPending": {
+        "title": "Inscription introuvable",
+        "text": "Votre demande n’est plus en cours. Recommencez l’inscription.",
+        "action": "Créer mon compte"
+      },
+      "errors": {
+        "incorrect": "Code incorrect. Vérifiez le code et réessayez.",
+        "expired": "Ce code a expiré. Demandez un nouveau code.",
+        "tooMany": "Trop d’essais. Réessayez dans {minutes} min.",
+        "incomplete": "Le code contient six chiffres."
+      }
+    },
+    "errors": {
+      "field": {
+        "required": "Ce champ est obligatoire.",
+        "fullNameTooLong": "Le nom est trop long (120 caractères au plus).",
+        "fullNameInvalid": "Le nom contient des caractères non autorisés.",
+        "emailInvalid": "Adresse e-mail invalide. Exemple : nom@exemple.com.",
+        "phoneInvalid": "Numéro invalide. Écrivez-le avec l’indicatif, par exemple +221 77 123 45 67.",
+        "passwordTooShort": "8 caractères au moins.",
+        "passwordNoLetter": "Ajoutez au moins une lettre.",
+        "passwordNoDigit": "Ajoutez au moins un chiffre.",
+        "passwordTooLong": "Mot de passe trop long.",
+        "passwordRepeated": "Évitez de répéter le même caractère.",
+        "passwordCommon": "Ce mot de passe est trop courant. Choisissez-en un autre.",
+        "passwordWeak": "Mot de passe trop faible. Ajoutez des lettres et des chiffres.",
+        "passwordMismatch": "Les deux mots de passe sont différents.",
+        "invalid": "Valeur invalide."
+      },
+      "form": {
+        "offline": "Connexion perdue. Vos informations sont conservées : réessayez dans un instant.",
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "rateLimitedSeconds": "Trop de tentatives. Réessayez dans {seconds} s.",
+        "rateLimitedMinutes": "Trop de tentatives. Réessayez dans {minutes} min.",
+        "reference": "Référence : {errorId}",
+        "fixErrors": "Corrigez les champs signalés."
+      }
+    }
   },
   "dashboard": {
-    "title": "Espace restaurateur"
+    "title": "Espace restaurateur",
+    "welcome": "Bienvenue, {name} !",
+    "emailConfirmed": "Votre adresse e-mail est confirmée. Votre compte est prêt."
   },
   "restaurant": {
     "title": "Restaurant"

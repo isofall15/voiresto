@@ -5,11 +5,15 @@ begin;
 select plan(25);
 
 -- Comptes d'essai. Aucun superadministrateur n'existe dans une base neuve : le premier est créé ici.
+-- Fixtures : ce test crée lui-même profils et rôles. La gâchette d'inscription (testée dans 24-signup-trigger) est
+-- donc contournée le temps de créer les comptes Auth (replica = les gâchettes ordinaires ne s'exécutent pas).
+set local session_replication_role = replica;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'root@exemple.test'),
   ('00000000-0000-0000-0000-0000000000b2', 'admin@exemple.test'),
   ('00000000-0000-0000-0000-0000000000b3', 'resto@exemple.test'),
   ('00000000-0000-0000-0000-0000000000b4', 'root2@exemple.test');
+set local session_replication_role = origin;
 insert into public.profiles (id, full_name, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'Root Un', 'root@exemple.test'),
   ('00000000-0000-0000-0000-0000000000b2', 'Admin', 'admin@exemple.test'),

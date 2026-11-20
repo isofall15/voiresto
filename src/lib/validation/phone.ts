@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { E164_PATTERN, normalizePhoneInput } from './phone-rules';
 
 /**
  * Numéros de téléphone (téléphone et WhatsApp). Validation LÉGÈRE par expressions régulières, sans bibliothèque de
@@ -18,13 +19,10 @@ import { z } from 'zod';
 /** Longueur permise du numéro national pour un indicatif donné. */
 export type NationalLengthRules = Record<string, { min: number; max: number }>;
 
-/** Retire les séparateurs usuels (espaces, points, tirets, parenthèses) et remplace un préfixe « 00 » par « + ». */
-export function normalizePhoneInput(value: string): string {
-  const compact = value.trim().replace(/[\s().-]/g, '');
-  return compact.startsWith('00') ? `+${compact.slice(2)}` : compact;
-}
+// Normalisation et format E.164 : règles sans dépendance (phone-rules.ts), partagées avec les formulaires du navigateur.
+export { normalizePhoneInput };
 
-const E164 = /^\+[1-9][0-9]{6,14}$/;
+const E164 = E164_PATTERN;
 
 /** Numéro au format international E.164 (`+221771234567`), séparateurs usuels acceptés en saisie. */
 export const e164Schema = z.string().transform(normalizePhoneInput).pipe(z.string().regex(E164));

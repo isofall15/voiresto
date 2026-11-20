@@ -4,10 +4,14 @@ begin;
 select plan(24);
 
 -- Deux comptes Auth d'essai (insertion minimale dans auth.users).
+-- Fixtures : ce test crée lui-même profils et rôles. La gâchette d'inscription (testée dans 24-signup-trigger) est
+-- donc contournée le temps de créer les comptes Auth (replica = les gâchettes ordinaires ne s'exécutent pas).
+set local session_replication_role = replica;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alice@exemple.test'),
   ('00000000-0000-0000-0000-0000000000a2', 'bob@exemple.test'),
   ('00000000-0000-0000-0000-0000000000a3', 'carole@exemple.test');
+set local session_replication_role = origin;
 
 -- Cas valide : champs obligatoires seulement, puis avec téléphone.
 select lives_ok(

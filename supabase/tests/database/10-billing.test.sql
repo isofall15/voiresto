@@ -5,7 +5,11 @@ begin;
 
 select plan(79);
 
+-- Fixtures : ce test crée lui-même profils et rôles. La gâchette d'inscription (testée dans 24-signup-trigger) est
+-- donc contournée le temps de créer les comptes Auth (replica = les gâchettes ordinaires ne s'exécutent pas).
+set local session_replication_role = replica;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'payeur@exemple.test');
+set local session_replication_role = origin;
 insert into public.profiles (id, full_name, email) values ('00000000-0000-0000-0000-0000000000e1', 'Payeur', 'payeur@exemple.test');
 insert into public.restaurants (id, owner_id, slug, name, country_id, neighborhood, phone_country_code, phone_number, latitude, longitude)
 select v.id::uuid, '00000000-0000-0000-0000-0000000000e1', v.slug, v.name, c.id, 'Plateau', '221', '771234567', 14.69, -17.44

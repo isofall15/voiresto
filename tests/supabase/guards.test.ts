@@ -44,18 +44,23 @@ async function createAccount(
 ): Promise<Account> {
   const email = `${label}-${randomUUID()}@exemple.test`;
   const password = `Essai-${randomUUID()}`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  // La gâchette d'inscription exige un nom complet dans les métadonnées : elle crée le profil et le rôle « restaurateur ».
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: `Essai ${label}` },
+  });
   expect(created.error, label).toBeNull();
   const id = created.data.user!.id;
   users.push(id);
 
   expect(
-    (
-      await admin
-        .from('profiles')
-        .insert({ id, full_name: `Essai ${label}`, email, is_active: active })
-    ).error,
+    (await admin.from('profiles').update({ is_active: active }).eq('id', id)).error,
+    'état du profil créé par la gâchette',
   ).toBeNull();
+  // Le rôle par défaut est remplacé par celui que ce test veut éprouver.
+  expect((await admin.from('user_roles').delete().eq('user_id', id)).error).toBeNull();
   expect((await admin.from('user_roles').insert({ user_id: id, role })).error).toBeNull();
   for (const permission_code of permissions) {
     expect(

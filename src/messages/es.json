@@ -50,5 +50,99 @@
   "seo": {
     "defaultTitle": "Nearesto",
     "defaultDescription": "Encuentra los restaurantes más cercanos a ti."
+  },
+  "auth": {
+    "signup": {
+      "title": "Crear mi cuenta",
+      "intro": "Bastan unos pocos datos. Recibirás un código de verificación por correo electrónico.",
+      "fullName": {
+        "label": "Nombre completo",
+        "placeholder": "Awa Diop"
+      },
+      "email": {
+        "label": "Correo electrónico",
+        "placeholder": "nombre@ejemplo.com"
+      },
+      "phone": {
+        "label": "Teléfono (opcional)",
+        "hint": "Con el prefijo del país, por ejemplo +221 77 123 45 67.",
+        "placeholder": "+221 77 123 45 67"
+      },
+      "password": {
+        "label": "Contraseña",
+        "hint": "Al menos 8 caracteres, con una letra y un número.",
+        "show": "Mostrar la contraseña",
+        "hide": "Ocultar la contraseña"
+      },
+      "confirmPassword": {
+        "label": "Confirmar la contraseña"
+      },
+      "strength": {
+        "summary": "Seguridad de la contraseña: {level}",
+        "weak": "Débil",
+        "medium": "Media",
+        "strong": "Fuerte"
+      },
+      "submit": "Crear mi cuenta",
+      "submitting": "Creando la cuenta…",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "signIn": "Iniciar sesión"
+    },
+    "verify": {
+      "title": "Verifica tu correo",
+      "intro": "Hemos enviado un código de seis dígitos a {email}.",
+      "codeLabel": "Código de verificación",
+      "codeHint": "Escribe o pega el código recibido.",
+      "submit": "Validar",
+      "submitting": "Verificando…",
+      "resend": "Reenviar el código",
+      "resendIn": "Reenviar el código en {seconds} s",
+      "resent": "Se ha enviado un código nuevo.",
+      "changeEmail": "Cambiar de correo electrónico",
+      "notReceived": "¿No recibes nada? Revisa la carpeta de correo no deseado. Quizá ya tengas una cuenta: inicia sesión o restablece tu contraseña.",
+      "signIn": "Iniciar sesión",
+      "forgotPassword": "Contraseña olvidada",
+      "noPending": {
+        "title": "Registro no encontrado",
+        "text": "Tu solicitud ya no está en curso. Vuelve a empezar el registro.",
+        "action": "Crear mi cuenta"
+      },
+      "errors": {
+        "incorrect": "Código incorrecto. Comprueba el código e inténtalo de nuevo.",
+        "expired": "Este código ha caducado. Solicita uno nuevo.",
+        "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "incomplete": "El código tiene seis dígitos."
+      }
+    },
+    "errors": {
+      "field": {
+        "required": "Este campo es obligatorio.",
+        "fullNameTooLong": "El nombre es demasiado largo (120 caracteres como máximo).",
+        "fullNameInvalid": "El nombre contiene caracteres no permitidos.",
+        "emailInvalid": "Correo electrónico no válido. Ejemplo: nombre@ejemplo.com.",
+        "phoneInvalid": "Número no válido. Escríbelo con el prefijo del país, por ejemplo +221 77 123 45 67.",
+        "passwordTooShort": "Al menos 8 caracteres.",
+        "passwordNoLetter": "Añade al menos una letra.",
+        "passwordNoDigit": "Añade al menos un número.",
+        "passwordTooLong": "Contraseña demasiado larga.",
+        "passwordRepeated": "Evita repetir el mismo carácter.",
+        "passwordCommon": "Esta contraseña es demasiado común. Elige otra.",
+        "passwordWeak": "Contraseña demasiado débil. Añade letras y números.",
+        "passwordMismatch": "Las dos contraseñas son distintas.",
+        "invalid": "Valor no válido."
+      },
+      "form": {
+        "offline": "Conexión perdida. Tus datos se conservan: inténtalo de nuevo en un momento.",
+        "generic": "Se ha producido un error. Inténtalo de nuevo en un momento.",
+        "rateLimitedSeconds": "Demasiados intentos. Inténtalo de nuevo en {seconds} s.",
+        "rateLimitedMinutes": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "reference": "Referencia: {errorId}",
+        "fixErrors": "Corrige los campos señalados."
+      }
+    }
+  },
+  "dashboard": {
+    "welcome": "Te damos la bienvenida, {name}.",
+    "emailConfirmed": "Tu correo electrónico está confirmado. Tu cuenta está lista."
   }
 }

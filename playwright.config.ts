@@ -38,8 +38,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm run start -- --port ${productionPort}`,
+      // « next start » via scripts/e2e-server.mjs, qui recopie sa sortie dans un fichier de journal relu par le test
+      // des journaux (tests/e2e/auth-logs.spec.ts). E2E_TRUST_IP_HEADER : le serveur de test lit « x-vercel-forwarded-for »
+      // (adresse IP propre à chaque test, sans quoi les tests épuiseraient les limites par adresse IP) ; sans effet hors
+      // de l'environnement local (src/lib/security/client-ip.ts). Un serveur déjà lancé sans cette variable est réutilisé
+      // tel quel : les tests d'authentification y seraient alors freinés par les limites par adresse IP.
+      command: `node scripts/e2e-server.mjs ${productionPort}`,
       url: `http://localhost:${productionPort}`,
+      env: { E2E_TRUST_IP_HEADER: '1' },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

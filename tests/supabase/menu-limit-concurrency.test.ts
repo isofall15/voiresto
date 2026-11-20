@@ -39,18 +39,18 @@ beforeAll(async () => {
   admin = createClient(local.url, local.serviceKey, noSession);
 
   const email = `concurrence-${randomUUID()}@exemple.test`;
+  // La gâchette d'inscription exige un nom complet dans les métadonnées : elle crée le profil et le rôle « restaurateur ».
   const created = await admin.auth.admin.createUser({
     email,
     password: `Essai-${randomUUID()}`,
     email_confirm: true,
+    user_metadata: { full_name: 'Essai Concurrence' },
   });
   userId = created.data.user?.id;
   expect(userId, 'création du compte d’essai').toBeDefined();
 
-  const profile = await admin
-    .from('profiles')
-    .insert({ id: userId!, full_name: 'Essai Concurrence', email });
-  expect(profile.error, 'création du profil').toBeNull();
+  const profile = await admin.from('profiles').select('id').eq('id', userId!).single();
+  expect(profile.error, 'profil créé par la gâchette').toBeNull();
 
   const country = await admin.from('countries').select('id').eq('iso2', 'SN').single();
   expect(country.error, 'lecture du Sénégal (données de départ chargées ?)').toBeNull();

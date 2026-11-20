@@ -50,5 +50,99 @@
   "seo": {
     "defaultTitle": "Nearesto",
     "defaultDescription": "Encontre os restaurantes mais próximos de você."
+  },
+  "auth": {
+    "signup": {
+      "title": "Criar a minha conta",
+      "intro": "Bastam alguns dados. Receberá um código de verificação por e-mail.",
+      "fullName": {
+        "label": "Nome completo",
+        "placeholder": "Awa Diop"
+      },
+      "email": {
+        "label": "Endereço de e-mail",
+        "placeholder": "nome@exemplo.com"
+      },
+      "phone": {
+        "label": "Telefone (opcional)",
+        "hint": "Com o indicativo do país, por exemplo +221 77 123 45 67.",
+        "placeholder": "+221 77 123 45 67"
+      },
+      "password": {
+        "label": "Palavra-passe",
+        "hint": "Pelo menos 8 caracteres, com uma letra e um algarismo.",
+        "show": "Mostrar a palavra-passe",
+        "hide": "Ocultar a palavra-passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmar a palavra-passe"
+      },
+      "strength": {
+        "summary": "Segurança da palavra-passe: {level}",
+        "weak": "Fraca",
+        "medium": "Média",
+        "strong": "Forte"
+      },
+      "submit": "Criar a minha conta",
+      "submitting": "A criar a conta…",
+      "haveAccount": "Já tem uma conta?",
+      "signIn": "Iniciar sessão"
+    },
+    "verify": {
+      "title": "Verifique o seu e-mail",
+      "intro": "Enviámos um código de seis algarismos para {email}.",
+      "codeLabel": "Código de verificação",
+      "codeHint": "Escreva ou cole o código recebido.",
+      "submit": "Validar",
+      "submitting": "A verificar…",
+      "resend": "Reenviar o código",
+      "resendIn": "Reenviar o código dentro de {seconds} s",
+      "resent": "Foi enviado um novo código.",
+      "changeEmail": "Alterar o endereço de e-mail",
+      "notReceived": "Não recebe nada? Veja a pasta de correio não solicitado. Talvez já tenha uma conta: inicie sessão ou reponha a sua palavra-passe.",
+      "signIn": "Iniciar sessão",
+      "forgotPassword": "Palavra-passe esquecida",
+      "noPending": {
+        "title": "Registo não encontrado",
+        "text": "O seu pedido já não está em curso. Recomece o registo.",
+        "action": "Criar a minha conta"
+      },
+      "errors": {
+        "incorrect": "Código incorreto. Verifique o código e tente novamente.",
+        "expired": "Este código expirou. Peça um novo código.",
+        "tooMany": "Demasiadas tentativas. Tente novamente dentro de {minutes} min.",
+        "incomplete": "O código tem seis algarismos."
+      }
+    },
+    "errors": {
+      "field": {
+        "required": "Este campo é obrigatório.",
+        "fullNameTooLong": "O nome é demasiado longo (120 caracteres no máximo).",
+        "fullNameInvalid": "O nome contém caracteres não permitidos.",
+        "emailInvalid": "Endereço de e-mail inválido. Exemplo: nome@exemplo.com.",
+        "phoneInvalid": "Número inválido. Escreva-o com o indicativo do país, por exemplo +221 77 123 45 67.",
+        "passwordTooShort": "Pelo menos 8 caracteres.",
+        "passwordNoLetter": "Adicione pelo menos uma letra.",
+        "passwordNoDigit": "Adicione pelo menos um algarismo.",
+        "passwordTooLong": "Palavra-passe demasiado longa.",
+        "passwordRepeated": "Evite repetir o mesmo caractere.",
+        "passwordCommon": "Esta palavra-passe é demasiado comum. Escolha outra.",
+        "passwordWeak": "Palavra-passe demasiado fraca. Adicione letras e algarismos.",
+        "passwordMismatch": "As duas palavras-passe são diferentes.",
+        "invalid": "Valor inválido."
+      },
+      "form": {
+        "offline": "Ligação perdida. Os seus dados foram conservados: tente novamente dentro de instantes.",
+        "generic": "Ocorreu um erro. Tente novamente dentro de instantes.",
+        "rateLimitedSeconds": "Demasiadas tentativas. Tente novamente dentro de {seconds} s.",
+        "rateLimitedMinutes": "Demasiadas tentativas. Tente novamente dentro de {minutes} min.",
+        "reference": "Referência: {errorId}",
+        "fixErrors": "Corrija os campos assinalados."
+      }
+    }
+  },
+  "dashboard": {
+    "welcome": "Bem-vindo(a), {name}!",
+    "emailConfirmed": "O seu e-mail está confirmado. A sua conta está pronta."
   }
 }

@@ -79,6 +79,16 @@ Les identifiants SMTP sont des **secrets**. Ils sont saisis **uniquement dans le
 
 Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config push`) : il contient des réglages locaux (adresses `localhost`, aucun SMTP) qui écraseraient ceux du projet hébergé. Les réglages distants se font dans le tableau de bord et sont consignés dans [environments.md](environments.md).
 
+### Inscription et vérification : ce que fait l’application (phase 10)
+
+- **Envoi du code.** `signUpAction` appelle `supabase.auth.signUp` (nom et téléphone en métadonnées) : le service envoie le code à six chiffres. L’utilisateur arrive sur `/{langue}/verify-email` ; `verifyEmailAction` appelle `supabase.auth.verifyOtp` côté serveur et ouvre la session.
+- **Renvoi.** Le bouton « Renvoyer le code » est actif après 60 secondes ; le serveur impose le même délai (heure d’envoi lue dans un cookie signé) et une limite d’un renvoi par minute et par adresse e-mail (`auth.resend`).
+- **« Expiré » ou « incorrect ».** Le service répond la même erreur (`otp_expired`) dans les deux cas ; l’application les distingue avec l’heure d’envoi du cookie. La constante `OTP_EXPIRY_SECONDS` (`src/features/auth/services/otp.ts`) doit rester égale à `otp_expiry` : un test la compare à `supabase/config.toml`. **Si `otp_expiry` change** (fichier ou tableau de bord), changer aussi la constante.
+- **Limites de Supabase Auth en local.** `email_sent`, `sign_in_sign_ups` et `token_verifications` sont relevées à 1 000 dans `supabase/config.toml` : les tests de parcours envoient des dizaines de codes par exécution, depuis la même adresse. Ce sont les limites de l’application (par adresse IP et par adresse e-mail, [../security.md](../security.md) §6.1 et §9) qui s’appliquent et que les tests éprouvent. **En préproduction et en production**, régler dans le tableau de bord des valeurs prudentes, jamais inférieures à celles de l’application (sinon Supabase bloque avant elle) ; ces valeurs sont à fixer lors de la création des environnements.
+- **Compte non vérifié qui recommence.** Le service envoie un nouveau code (un second message), mais conserve le mot de passe et les métadonnées de la première tentative : si l’utilisateur ne s’en souvient pas, « mot de passe oublié ».
+- **Adresse déjà inscrite.** Aucun e-mail n’est envoyé et l’application répond comme pour une nouvelle inscription (pas de révélation de l’existence d’un compte) ; la page de vérification propose la connexion et « mot de passe oublié ».
+- **Lire un code en local.** Dans Mailpit (`http://127.0.0.1:54424`) ou par son API (`/api/v1/search?query=to:adresse`), comme le font les tests de parcours (`tests/e2e/helpers/local-stack.ts`). Ces tests « vieillissent » un code en reculant d’une heure `auth.users.confirmation_sent_at` dans le conteneur de la base.
+
 ## 4. Tester un environnement en ligne
 
 1. Créer un compte d'essai avec une adresse que vous contrôlez.

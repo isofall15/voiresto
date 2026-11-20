@@ -63,3 +63,38 @@ describe('getClientIp : seuls les en-têtes posés par Vercel sont crus', () => 
     expect(getClientIp(new Headers(), onVercel)).toBe(UNKNOWN_IP);
   });
 });
+
+describe('getClientIp : adresse IP propre à chaque test de parcours (E2E_TRUST_IP_HEADER)', () => {
+  const header = new Headers({ 'x-vercel-forwarded-for': '10.20.30.40' });
+
+  it('en local, avec la variable de test : lit l’en-tête de Vercel', () => {
+    expect(getClientIp(header, { APP_ENV: 'local', E2E_TRUST_IP_HEADER: '1' })).toBe('10.20.30.40');
+  });
+
+  it('en local, sans la variable : « unknown » (comportement habituel)', () => {
+    expect(getClientIp(header, { APP_ENV: 'local' })).toBe(UNKNOWN_IP);
+  });
+
+  it.each(['staging', 'production', 'preview', undefined])(
+    'environnement « %s » : la variable de test est sans effet (double verrou)',
+    (appEnv) => {
+      const env: Record<string, string | undefined> = { E2E_TRUST_IP_HEADER: '1' };
+      if (appEnv) env.APP_ENV = appEnv;
+
+      expect(getClientIp(header, env)).toBe(UNKNOWN_IP);
+    },
+  );
+
+  it.each(['0', 'true', 'oui', ''])('la valeur « %s » n’active pas le mode de test', (value) => {
+    expect(getClientIp(header, { APP_ENV: 'local', E2E_TRUST_IP_HEADER: value })).toBe(UNKNOWN_IP);
+  });
+
+  it('même avec la variable, x-forwarded-for reste ignoré et une adresse invalide aussi', () => {
+    const env = { APP_ENV: 'local', E2E_TRUST_IP_HEADER: '1' };
+
+    expect(getClientIp(new Headers({ 'x-forwarded-for': '6.6.6.6' }), env)).toBe(UNKNOWN_IP);
+    expect(getClientIp(new Headers({ 'x-vercel-forwarded-for': 'pas-une-ip' }), env)).toBe(
+      UNKNOWN_IP,
+    );
+  });
+});

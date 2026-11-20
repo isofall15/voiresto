@@ -53,7 +53,7 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 
 | Sujet | Conception initiale | Réalisé | Raison et conséquence |
 | --- | --- | --- | --- |
-| E-mail dans `profiles` | Non dupliqué : reste dans `auth.users` | Colonne `email` (`citext`, unique, obligatoire) | Exigé par le prompt (colonnes identiques aux champs d'inscription). **Donnée personnelle dupliquée** : copie de `auth.users.email`, à alimenter et resynchroniser par le déclencheur d'inscription (phase d'authentification) ; aucun client ne pourra la modifier (privilèges de colonnes, prompt 08) |
+| E-mail dans `profiles` | Non dupliqué : reste dans `auth.users` | Colonne `email` (`citext`, unique, obligatoire) | Exigé par le prompt (colonnes identiques aux champs d'inscription). **Donnée personnelle dupliquée** : copie de `auth.users.email`, alimentée à l’inscription par le déclencheur `handle_new_user` (phase 10) ; la resynchronisation lors d’un changement d’adresse reste à faire (phase de gestion du profil) ; aucun client ne pourra la modifier (privilèges de colonnes, prompt 08) |
 | Téléphone du profil | `phone_country_id` et `phone_e164` | Une colonne `phone`, format E.164 contrôlé, facultative | Prompt ; le pays se déduit de l'indicatif |
 | État du compte | Énumération `account_status` | Booléen `is_active` | Prompt ; deux états suffisent aujourd'hui |
 | Langue du profil | Table `languages` | Colonne `preferred_locale` avec contrainte (`fr`, `en`, `es`, `pt`, `ar`) | Prompt ; la table `languages` n'est pas créée (la gestion des langues par l'administration relève d'une phase ultérieure) |
@@ -432,7 +432,9 @@ Un profil par compte Supabase Auth, avec EXACTEMENT les champs du formulaire d'i
 | `created_at`, `updated_at` | `timestamptz` ; `updated_at` est tenu par déclencheur |
 
 - Le mot de passe n'existe que dans Supabase Auth, haché. L'adresse e-mail y reste la source de vérité ; la colonne `email` en est une copie (voir la section 0.2).
-- Le déclencheur d'inscription (création du profil et du rôle `restaurateur` dans la même transaction, depuis des métadonnées traitées comme non fiables) viendra avec la phase d'authentification.
+- **Déclencheur d’inscription (phase 10).** `private.handle_new_user`, déclenché après chaque insertion dans `auth.users` (migration `20261120090000_handle_new_user.sql`), crée dans la même transaction le profil (identifiant, nom complet, e-mail, téléphone facultatif) et le rôle `restaurateur` (écrit en dur : jamais lu des métadonnées). Les métadonnées reçues sont traitées comme non fiables et revalidées ; une erreur annule l’inscription entière. La fonction est `SECURITY DEFINER` avec un `search_path` vide et n’est exécutable ni par `PUBLIC`, ni par `anon`, ni par `authenticated`. Tests : `supabase/tests/database/24-signup-trigger.test.sql`.
+- **Conséquence pour les tests.** Tout compte créé dans `auth.users` reçoit désormais un profil et un rôle. Les tests pgTAP 03 à 21, qui construisent eux-mêmes profils et rôles, créent leurs comptes Auth avec `set local session_replication_role = replica` (les gâchettes ordinaires, donc celle d’inscription, ne s’exécutent pas le temps de l’insertion) ; les suites Vitest de `tests/supabase` donnent un nom complet aux comptes créés par l’API d’administration. Aucune assertion n’a été modifiée.
+- **Reste à faire.** La **resynchronisation** de `profiles.email` lors d’un changement d’adresse (la source de vérité reste `auth.users.email`) viendra avec la phase de gestion du profil.
 
 ### 4.2. Rôles et permissions
 

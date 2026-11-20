@@ -19,10 +19,100 @@
     "provisionalNotice": "Temporary page: the site is under construction."
   },
   "auth": {
-    "title": "Authentication"
+    "title": "Authentication",
+    "signup": {
+      "title": "Create my account",
+      "intro": "A few details are enough. A verification code will be sent to you by email.",
+      "fullName": {
+        "label": "Full name",
+        "placeholder": "Awa Diop"
+      },
+      "email": {
+        "label": "Email address",
+        "placeholder": "name@example.com"
+      },
+      "phone": {
+        "label": "Phone (optional)",
+        "hint": "With the country code, for example +221 77 123 45 67.",
+        "placeholder": "+221 77 123 45 67"
+      },
+      "password": {
+        "label": "Password",
+        "hint": "At least 8 characters, with a letter and a digit.",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "confirmPassword": {
+        "label": "Confirm password"
+      },
+      "strength": {
+        "summary": "Password strength: {level}",
+        "weak": "Weak",
+        "medium": "Medium",
+        "strong": "Strong"
+      },
+      "submit": "Create my account",
+      "submitting": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "verify": {
+      "title": "Check your email",
+      "intro": "We sent a six-digit code to {email}.",
+      "codeLabel": "Verification code",
+      "codeHint": "Enter or paste the code you received.",
+      "submit": "Confirm",
+      "submitting": "Checking…",
+      "resend": "Resend the code",
+      "resendIn": "Resend the code in {seconds} s",
+      "resent": "A new code has been sent.",
+      "changeEmail": "Change email address",
+      "notReceived": "Nothing received? Check your spam folder. You may already have an account: sign in or reset your password.",
+      "signIn": "Sign in",
+      "forgotPassword": "Forgot password",
+      "noPending": {
+        "title": "Sign-up not found",
+        "text": "Your request is no longer in progress. Please start the sign-up again.",
+        "action": "Create my account"
+      },
+      "errors": {
+        "incorrect": "Incorrect code. Check the code and try again.",
+        "expired": "This code has expired. Request a new code.",
+        "tooMany": "Too many attempts. Try again in {minutes} min.",
+        "incomplete": "The code has six digits."
+      }
+    },
+    "errors": {
+      "field": {
+        "required": "This field is required.",
+        "fullNameTooLong": "The name is too long (120 characters at most).",
+        "fullNameInvalid": "The name contains characters that are not allowed.",
+        "emailInvalid": "Invalid email address. Example: name@example.com.",
+        "phoneInvalid": "Invalid number. Write it with the country code, for example +221 77 123 45 67.",
+        "passwordTooShort": "At least 8 characters.",
+        "passwordNoLetter": "Add at least one letter.",
+        "passwordNoDigit": "Add at least one digit.",
+        "passwordTooLong": "Password too long.",
+        "passwordRepeated": "Avoid repeating the same character.",
+        "passwordCommon": "This password is too common. Choose another one.",
+        "passwordWeak": "Password too weak. Add letters and digits.",
+        "passwordMismatch": "The two passwords are different.",
+        "invalid": "Invalid value."
+      },
+      "form": {
+        "offline": "Connection lost. Your details are kept: try again in a moment.",
+        "generic": "Something went wrong. Please try again in a moment.",
+        "rateLimitedSeconds": "Too many attempts. Try again in {seconds} s.",
+        "rateLimitedMinutes": "Too many attempts. Try again in {minutes} min.",
+        "reference": "Reference: {errorId}",
+        "fixErrors": "Fix the highlighted fields."
+      }
+    }
   },
   "dashboard": {
-    "title": "Restaurant owner area"
+    "title": "Restaurant owner area",
+    "welcome": "Welcome, {name}!",
+    "emailConfirmed": "Your email address is confirmed. Your account is ready."
   },
   "restaurant": {
     "title": "Restaurant"

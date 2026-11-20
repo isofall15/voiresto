@@ -8,9 +8,13 @@ select plan(140);
 -- permission individuelle (users:read) et superadministrateur. Des administrateurs « à permission unique » et
 -- « toutes sauf une » sont créés pour CHAQUE permission non réservée du catalogue.
 -- ---------------------------------------------------------------------------------------------------------
+-- Fixtures : ce test crée lui-même profils et rôles. La gâchette d'inscription (testée dans 24-signup-trigger) est
+-- donc contournée le temps de créer les comptes Auth (replica = les gâchettes ordinaires ne s'exécutent pas).
+set local session_replication_role = replica;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@exemple.test'), ('00000000-0000-0000-0000-0000000000b1', 'b@exemple.test'), ('00000000-0000-0000-0000-0000000000c1', 'sans-permission@exemple.test'),
   ('00000000-0000-0000-0000-0000000000c2', 'users-read@exemple.test'), ('00000000-0000-0000-0000-0000000000d1', 'super@exemple.test');
+set local session_replication_role = origin;
 insert into public.profiles (id, full_name, email)
   select id, 'Essai ' || left(email, 3), email from auth.users where id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000d1');
 insert into public.user_roles (user_id, role) values
@@ -26,7 +30,9 @@ declare
 begin
   -- « ALL » : toutes les permissions non réservées (aucune permission réservée n'est attribuable à un administrateur).
   v_only := gen_random_uuid();
+  set local session_replication_role = replica;
   insert into auth.users (id, email) values (v_only, 'all-' || v_only || '@exemple.test');
+  set local session_replication_role = origin;
   insert into public.profiles (id, full_name, email) values (v_only, 'Essai ALL', 'all-' || v_only || '@exemple.test');
   insert into public.user_roles (user_id, role) values (v_only, 'admin');
   insert into public.user_permissions (user_id, permission_code) select v_only, code from public.permissions where not is_reserved;
@@ -34,7 +40,9 @@ begin
   for p in select code from public.permissions where not is_reserved loop
     v_only := gen_random_uuid();
     v_others := gen_random_uuid();
+    set local session_replication_role = replica;
     insert into auth.users (id, email) values (v_only, 'only-' || v_only || '@exemple.test'), (v_others, 'oth-' || v_others || '@exemple.test');
+    set local session_replication_role = origin;
     insert into public.profiles (id, full_name, email) values
       (v_only, 'Essai only', 'only-' || v_only || '@exemple.test'), (v_others, 'Essai oth', 'oth-' || v_others || '@exemple.test');
     insert into public.user_roles (user_id, role) values (v_only, 'admin'), (v_others, 'admin');
