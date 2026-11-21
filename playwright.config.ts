@@ -8,6 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
 // de lancer ces tests, ou le laisser (reuseExistingServer) s'il écoute déjà sur le port 3101.
 const productionPort = 3100;
 const developmentPort = 3101;
+const turnstilePort = 3199;
 const developmentSpec = /design-system-dev\.spec\.ts$/;
 
 export default defineConfig({
@@ -54,9 +55,25 @@ export default defineConfig({
       // tel quel : les tests d'authentification y seraient alors freinés par les limites par adresse IP.
       command: `node scripts/e2e-server.mjs ${productionPort}`,
       url: `http://localhost:${productionPort}`,
-      env: { E2E_TRUST_IP_HEADER: '1' },
+      env: {
+        E2E_TRUST_IP_HEADER: '1',
+        // Récupération du mot de passe (prompt 12) : délai minimal de 2 secondes entre deux demandes (60 par défaut) pour que
+        // le test des six demandes n'attende pas des minutes ; clés de test PUBLIÉES par Cloudflare (aucun secret) et faux
+        // service de validation local à la place de Cloudflare (tests/e2e/helpers/mock-turnstile.mjs ; sans effet hors local).
+        PASSWORD_RESET_MIN_INTERVAL_SECONDS: '2',
+        TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+        TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+        E2E_TURNSTILE_VERIFY_URL: `http://127.0.0.1:${turnstilePort}/siteverify`,
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+    },
+    {
+      // Faux service de validation Turnstile (voir ci-dessus).
+      command: `node tests/e2e/helpers/mock-turnstile.mjs ${turnstilePort}`,
+      url: `http://127.0.0.1:${turnstilePort}/calls`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
     },
     {
       command: `npm run dev -- --port ${developmentPort}`,

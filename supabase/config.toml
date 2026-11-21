@@ -270,6 +270,14 @@ content_path = "./supabase/templates/confirmation.html"
 subject = "Votre code de réinitialisation Nearesto"
 content_path = "./supabase/templates/recovery.html"
 
+# Notification de sécurité (prompt 12) : un e-mail prévient le titulaire à chaque changement de mot de passe, qu'il vienne de
+# la réinitialisation ou de « Mon profil ». Envoyé par le service d'authentification lui-même (aucun envoi depuis
+# l'application). À activer aussi dans le tableau de bord des projets hébergés (docs/runbooks/email.md).
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Votre mot de passe Nearesto a été modifié"
+content_path = "./supabase/templates/password_changed_notification.html"
+
 # Use a production-ready SMTP server
 # [auth.email.smtp]
 # enabled = true

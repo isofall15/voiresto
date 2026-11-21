@@ -57,7 +57,9 @@ Une page de restaurant devenue inéligible peut rester visible jusqu'à la fin d
 
 | Page | Mode | Indexation | Justification |
 | --- | --- | --- | --- |
-| Connexion, inscription, vérification du code, mot de passe oublié, réinitialisation | Dynamique (lecture des cookies pour rediriger un utilisateur déjà connecté) | Non | Faible trafic ; la redirection côté serveur est plus fiable et plus légère. Réponse `Cache-Control: no-store`. Formulaires par actions serveur, pages très légères |
+| Connexion, inscription | Statique (aucun cookie lu ; le proxy redirige un visiteur déjà connecté) | Non | Faible trafic ; pages très légères. Réalisé en phase 11 |
+| Vérification du code, réinitialisation du mot de passe (`reset-password`) | Dynamique (lecture des cookies signés de la demande en cours) | Non | Réponse jamais mise en cache. Formulaires par actions serveur, pages très légères |
+| Mot de passe oublié (`forgot-password`) | Statique (aucun cookie lu : le défi éventuel est décidé par le serveur à l’envoi, jamais au chargement) | Non | Faible trafic ; CSP propre à la page (défi Turnstile, chargé de façon différée) |
 
 ### 2.3. Espaces privés
 

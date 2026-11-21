@@ -108,6 +108,30 @@ const sessionMaxAgeDays = z.preprocess(
 );
 
 /**
+ * Délai minimal entre deux demandes de code de réinitialisation pour une même adresse e-mail, en secondes (entier de 1 à
+ * 3600 ; 60 par défaut) : voir docs/security.md, section 6.3. Les tests de parcours le réduisent pour ne pas attendre une
+ * minute entre deux demandes.
+ */
+const passwordResetMinInterval = z.preprocess(
+  emptyToUndefined,
+  z.coerce
+    .number({ error: 'nombre entier de secondes attendu' })
+    .int({ error: 'nombre entier de secondes attendu' })
+    .min(1, { error: '1 seconde au moins' })
+    .max(3600, { error: '3600 secondes au plus' })
+    .default(60),
+);
+
+/** Clé Cloudflare Turnstile (facultative, mais les deux vont ensemble) : au moins 10 caractères, sans espace. */
+const optionalTurnstileKey = z.preprocess(
+  emptyToUndefined,
+  text
+    .min(10, { error: 'trop courte (10 caractères au moins)' })
+    .refine((value) => !/\s/.test(value), { error: 'ne doit contenir aucune espace' })
+    .optional(),
+);
+
+/**
  * Variables publiques (mêmes règles que le schéma léger de client-schema.ts, chargé par le navigateur), avec
  * le contrôle côté serveur supplémentaire : la variable publique ne doit jamais contenir une clé SECRÈTE
  * (elle serait publiée dans le navigateur).
@@ -139,6 +163,15 @@ export const serverEnvSchema = z.object({
   SECURITY_HMAC_KEY: secret(32),
   /** Durée absolue maximale d'une session, en jours (facultative : 30 par défaut). */
   SESSION_MAX_AGE_DAYS: sessionMaxAgeDays,
+  /** Délai minimal entre deux demandes de réinitialisation du mot de passe (facultative : 60 secondes par défaut). */
+  PASSWORD_RESET_MIN_INTERVAL_SECONDS: passwordResetMinInterval,
+  /**
+   * Cloudflare Turnstile (défi après des demandes répétées de réinitialisation) : clé du widget (publique, mais transmise
+   * par le serveur au moment du défi, jamais publiée dans le code envoyé à tous) et clé SECRÈTE de validation. Facultatives,
+   * mais l'une ne va pas sans l'autre ; sans elles, aucun défi n'est proposé (les limites de débit s'appliquent toujours).
+   */
+  TURNSTILE_SITE_KEY: optionalTurnstileKey,
+  TURNSTILE_SECRET_KEY: optionalTurnstileKey,
   /** URL Supabase de production, déclarées dans tous les environnements : base du garde-fou. */
   PRODUCTION_SUPABASE_URLS: productionUrls,
 });
@@ -154,6 +187,7 @@ const SERVER_SECRET_NAMES = [
   'UPSTASH_REDIS_REST_TOKEN',
   'CRON_SECRET',
   'SECURITY_HMAC_KEY',
+  'TURNSTILE_SECRET_KEY',
 ] as const;
 
 /**
@@ -195,6 +229,16 @@ export function validateEnvironment(
 
   const server = serverEnvSchema.safeParse(env);
   if (!server.success) issues.push(...zodIssues(server.error));
+  // Les deux clés Turnstile vont ensemble : une seule ne permettrait ni d'afficher le défi ni de le valider.
+  if (
+    server.success &&
+    (server.data.TURNSTILE_SITE_KEY === undefined) !==
+      (server.data.TURNSTILE_SECRET_KEY === undefined)
+  ) {
+    issues.push(
+      'TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY : à renseigner ensemble (ou aucune des deux)',
+    );
+  }
 
   for (const name of findExposedSecrets(env)) {
     issues.push(

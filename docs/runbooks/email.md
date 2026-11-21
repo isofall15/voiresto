@@ -69,7 +69,7 @@ Dans le tableau de bord du projet Supabase de l'environnement (**Authentication*
 Puis :
 
 1. **Limite d'envois** (Authentication, **Rate Limits**) : relever la limite horaire d'envoi d'e-mails, qui est très basse tant que le SMTP personnalisé n'est pas actif, à une valeur cohérente avec le trafic attendu. Les autres limites (vérifications de code, connexions) complètent celles de l'application ([../architecture.md](../architecture.md), ADR-007).
-2. **Modèles d'e-mail** (Authentication, **Email Templates**) : coller le contenu de `supabase/templates/confirmation.html` dans « Confirm signup » et de `supabase/templates/recovery.html` dans « Reset Password ». Le code `{{ .Token }}` doit y figurer ; **ne pas utiliser** `{{ .ConfirmationURL }}`. Reprendre l'objet défini dans `config.toml`.
+2. **Modèles d'e-mail** (Authentication, **Email Templates**) : coller le contenu de `supabase/templates/confirmation.html` dans « Confirm signup », de `supabase/templates/recovery.html` dans « Reset Password » et de `supabase/templates/password_changed_notification.html` dans la notification de sécurité « Password changed » (à **activer** : Authentication, Email Templates, « Security notifications » ; objet : « Votre mot de passe Nearesto a été modifié »). Le code `{{ .Token }}` doit y figurer ; **ne pas utiliser** `{{ .ConfirmationURL }}`. Reprendre l'objet défini dans `config.toml`.
 3. **Durée de validité du code** et **longueur** : vérifier 600 secondes et 6 (voir [environments.md](environments.md), section 5).
 4. **Tester** (voir la section 4).
 
@@ -89,6 +89,13 @@ Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config p
 - **Adresse déjà inscrite.** Aucun e-mail n’est envoyé et l’application répond comme pour une nouvelle inscription (pas de révélation de l’existence d’un compte) ; la page de vérification propose la connexion et « mot de passe oublié ».
 - **Lire un code en local.** Dans Mailpit (`http://127.0.0.1:54424`) ou par son API (`/api/v1/search?query=to:adresse`), comme le font les tests de parcours (`tests/e2e/helpers/local-stack.ts`). Ces tests « vieillissent » un code en reculant d’une heure `auth.users.confirmation_sent_at` dans le conteneur de la base.
 
+### Récupération et modification du mot de passe : ce que fait l’application (phase 12)
+
+- **Un code, pas un lien.** `requestPasswordResetAction` appelle `supabase.auth.resetPasswordForEmail` **sans `redirectTo`** : le modèle `recovery.html` contient `{{ .Token }}` (le code) et aucun lien. La page `/{langue}/reset-password` ouvre la saisie du code ; `verifyResetCodeAction` appelle `verifyOtp` (type `recovery`), `resetPasswordAction` appelle `updateUser`. Voir [../security.md](../security.md), section 6.3.
+- **L’envoi se fait après la réponse.** Pour ne pas révéler l’existence d’un compte par la durée de la réponse (mesure locale du 21/11/2026 : 36 ms pour un compte existant, 7 ms pour un inconnu), l’appel au service est fait après la réponse ; une erreur passagère est retentée une fois, les autres sont journalisées (`password_reset_email_not_sent`, à superviser) et ne sont jamais montrées à l’utilisateur. **Un code qui n’arrive pas se diagnostique donc dans les journaux du serveur et dans ceux du service d’authentification, pas dans l’application.**
+- **Notification de changement de mot de passe.** Envoyée par le service d’authentification quand le mot de passe change (réinitialisation et « Mon profil »), si la notification de sécurité « Password changed » est activée (`[auth.email.notification.password_changed]` en local ; tableau de bord en ligne). L’écran de confirmation promet ce message.
+- **Compte non vérifié.** Un code de récupération valable confirme aussi l’adresse (vérifié en local).
+- **Lire un code de réinitialisation en local.** Dans Mailpit, message « Votre code de réinitialisation Nearesto » ; les tests de parcours le lisent avec `waitForResetCode` (`tests/e2e/helpers/password-reset.ts`) et vieillissent un code en reculant d’une heure `auth.users.recovery_sent_at` (`ageRecoveryCodeInDatabase`).
 ## 4. Tester un environnement en ligne
 
 1. Créer un compte d'essai avec une adresse que vous contrôlez.

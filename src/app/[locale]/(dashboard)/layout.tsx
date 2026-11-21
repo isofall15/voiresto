@@ -14,7 +14,7 @@ type DashboardLayoutProps = LocaleParams & { children: ReactNode };
 // fait que compléter, il ne remplace jamais la garde de la page).
 //
 // Les composants clients de l'espace (déconnexion, profil) ne reçoivent que leurs textes : « dashboard », « profile », les
-// textes de la déconnexion et les messages d'erreur des formulaires.
+// textes de la déconnexion, du changement de mot de passe et les messages d'erreur des formulaires.
 export default async function DashboardLayout({ children, params }: DashboardLayoutProps) {
   const locale = await requireLocale(params);
   await requireUserOrRedirect(locale);
@@ -23,7 +23,11 @@ export default async function DashboardLayout({ children, params }: DashboardLay
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{ dashboard, profile, auth: { signOut: auth.signOut, errors: auth.errors } }}
+      messages={{
+        dashboard,
+        profile,
+        auth: { signOut: auth.signOut, errors: auth.errors, changePassword: auth.changePassword },
+      }}
     >
       <Header />
       {children}

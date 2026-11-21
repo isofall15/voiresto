@@ -56,10 +56,24 @@ export function isAuthPagePath(pathname: string): boolean {
 export const PATHNAME_HEADER = 'x-nearesto-pathname';
 
 /**
- * Source de l'en-tête CSP statique de next.config.ts : toute page SAUF les routes API, les fichiers de Next.js et les
- * espaces privés (dont le proxy pose sa propre CSP : deux en-têtes CSP se cumuleraient et se contrediraient).
+ * Page « mot de passe oublié » (précédée de la langue) : la SEULE page publique qui peut charger le défi Cloudflare Turnstile
+ * (docs/security.md, section 6.3). Elle a sa propre CSP statique, qui autorise en plus l'origine de Cloudflare pour les scripts
+ * et les cadres ; aucune autre page ne l'autorise.
  */
-export const PUBLIC_PAGES_SOURCE = `/((?!api/|_next/|(?:${locales.join('|')})/(?:${PRIVATE_SEGMENTS.join('|')})(?:/|$)).*)`;
+export const CHALLENGE_SEGMENT = 'forgot-password';
+
+/** Origine unique de Cloudflare Turnstile (script du widget et cadre du défi). */
+export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
+
+/** Source de l'en-tête CSP statique de la page « mot de passe oublié » (même forme que celle des routes de Next.js). */
+export const CHALLENGE_PAGES_SOURCE = `/:locale(${locales.join('|')})/${CHALLENGE_SEGMENT}`;
+
+/**
+ * Source de l'en-tête CSP statique de next.config.ts : toute page SAUF les routes API, les fichiers de Next.js, les
+ * espaces privés (dont le proxy pose sa propre CSP : deux en-têtes CSP se cumuleraient et se contrediraient) et la page du défi
+ * (qui a sa propre CSP, pour la même raison).
+ */
+export const PUBLIC_PAGES_SOURCE = `/((?!api/|_next/|(?:${locales.join('|')})/(?:${PRIVATE_SEGMENTS.join('|')}|${CHALLENGE_SEGMENT})(?:/|$)).*)`;
 
 export type CspOptions = {
   /** Nonce de la requête (espaces privés). Absent : politique des pages publiques. */
@@ -68,6 +82,8 @@ export type CspOptions = {
   supabaseUrl: string;
   /** NEXT_PUBLIC_SITE_URL : « upgrade-insecure-requests » n'est demandé que pour un site en HTTPS. */
   siteUrl: string;
+  /** Page du défi Turnstile : autorise l'origine de Cloudflare pour les scripts et les cadres, et rien d'autre. */
+  challenge?: boolean;
 };
 
 function origins(url: string): string[] {
@@ -90,9 +106,10 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
   const supabase = origins(options.supabaseUrl);
   const [supabaseOrigin] = supabase;
 
+  const challenge = options.challenge ? ` ${TURNSTILE_ORIGIN}` : '';
   const scriptSrc = options.nonce
-    ? `script-src 'self' 'nonce-${options.nonce}' 'strict-dynamic'`
-    : "script-src 'self' 'unsafe-inline'";
+    ? `script-src 'self' 'nonce-${options.nonce}' 'strict-dynamic'${challenge}`
+    : `script-src 'self' 'unsafe-inline'${challenge}`;
   // Les attributs « style="…" de React ne se couvrent pas par un nonce : style-src-attr les autorise seuls.
   const styleSrc = options.nonce
     ? `style-src 'self' 'nonce-${options.nonce}'; style-src-attr 'unsafe-inline'`
@@ -108,7 +125,7 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
     "manifest-src 'self'",
     "media-src 'self'",
     "worker-src 'self'",
-    "frame-src 'none'",
+    options.challenge ? `frame-src ${TURNSTILE_ORIGIN}` : "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

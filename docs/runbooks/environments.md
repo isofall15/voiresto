@@ -33,6 +33,9 @@ Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variab
 | `CRON_SECRET` | **Secret** | Authentifie les appels des tâches planifiées | 32 caractères au moins |
 | `SECURITY_HMAC_KEY` | **Secret** | Clé de condensation des adresses IP et des clés de limitation | 32 caractères au moins |
 | `SESSION_MAX_AGE_DAYS` | Serveur | Durée absolue maximale d’une session, en jours : comptée depuis la connexion, jamais prolongée par l’activité (politique de [../security.md](../security.md), section 8) | Facultative : entier de 1 à 365 ; 30 par défaut |
+| `PASSWORD_RESET_MIN_INTERVAL_SECONDS` | Serveur | Délai minimal entre deux envois du code « mot de passe oublié » pour une même adresse e-mail, en secondes (politique de [../security.md](../security.md), section 6.3). Les tests de parcours le réduisent à 2 secondes (`playwright.config.ts`) | Facultative : entier de 1 à 3600 ; 60 par défaut |
+| `TURNSTILE_SITE_KEY` | Serveur | Clé du widget Cloudflare Turnstile. Publique par nature, mais transmise par le serveur au moment du défi (jamais écrite dans le code envoyé à tous) | Facultative, **avec** la suivante : 10 caractères au moins, sans espace |
+| `TURNSTILE_SECRET_KEY` | **Secret** | Clé secrète de validation des jetons du défi (appel de l’application à Cloudflare, jamais le navigateur) | Facultative, **avec** la précédente : 10 caractères au moins, sans espace ; refusée si une variable `NEXT_PUBLIC_` la reprend |
 
 Règles de sécurité appliquées par le code :
 
@@ -152,6 +155,8 @@ Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `
    | Durée maximale d’une session (« Time-box ») et inactivité maximale (« Inactivity timeout ») | Non réglées (plan Pro seulement, valables pour tout le projet) | L’inactivité (7 jours pour un restaurateur, 30 minutes pour un administrateur) et la durée absolue sont appliquées par l’application ([../security.md](../security.md), section 8). Si le plan Pro est pris, ces deux réglages peuvent s’ajouter comme renfort, **au moins aussi longs** que la politique des restaurateurs (7 jours d’inactivité, 30 jours de durée absolue) : plus courts, ils déconnecteraient les restaurateurs avant l’heure |
    | Adresse du site et redirections autorisées | Adresses de l'environnement | Liste d'autorisation des redirections |
    | Modèles d'e-mail | Voir [email.md](email.md) | Le code doit figurer dans l'e-mail |
+   | Notifications de sécurité (« Security notifications ») : mot de passe modifié | **Activée**, avec le modèle de `supabase/templates/password_changed_notification.html` (voir [email.md](email.md)) | Le service prévient le titulaire à chaque changement de mot de passe (réinitialisation comme « Mon profil ») ; l’application n’envoie rien elle-même et l’écran de confirmation le promet |
+   | Protection CAPTCHA de Supabase | **Désactivée** | Le défi est décidé et validé par l’application (Cloudflare Turnstile, après des demandes répétées) ; l’activer imposerait un jeton à d’autres appels du projet |
    | SMTP personnalisé | Voir [email.md](email.md) | **Obligatoire avant toute ouverture** |
 
 3. **Appliquer les migrations.** Se placer dans le projet (`supabase link --project-ref <référence>` ; une fois lié, la cible se désigne par `--remote`), vérifier avec `supabase db push --remote --dry-run`, puis appliquer avec `supabase db push --remote`. Dans la CLI 3.x, une commande qui modifie un projet hébergé demande une confirmation explicite ; ne jamais la contourner dans une automatisation sans l'avoir revue.
@@ -162,7 +167,8 @@ Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `
    - production : portée « Production », `APP_ENV=production`.
    - Les deux clés (publique et secrète) de **ce** projet, une `CRON_SECRET` et une `SECURITY_HMAC_KEY` **propres à l'environnement** (valeurs aléatoires de 32 caractères au moins, différentes d'un environnement à l'autre) et les accès Upstash de l'environnement.
    - `PRODUCTION_SUPABASE_URLS` : l'adresse du projet de production, **dans les trois environnements**. Tant que la production n'existe pas, la préproduction exige une valeur : y mettre une adresse réservée qui ne correspond à rien, comme `https://production-pas-encore-creee.invalid`, puis la remplacer à la création du projet.
-6. **Vérifier** : déployer, puis contrôler que le démarrage passe (la validation s'exécute au build) et qu'un compte d'essai reçoit bien le code à six chiffres ([email.md](email.md)).
+6. **Créer le widget Cloudflare Turnstile** de l’environnement (tableau de bord Cloudflare, « Turnstile », gratuit) : domaines autorisés = ceux de l’environnement, mode « géré » ; saisir **la clé du widget** dans `TURNSTILE_SITE_KEY` et **la clé secrète** dans `TURNSTILE_SECRET_KEY` (Vercel, même portée). Sans ces deux variables l’application démarre, mais **aucun défi n’est exigé** après des demandes répétées (les limites de débit s’appliquent toujours) et un avertissement `turnstile_not_configured` est journalisé. Ne jamais saisir les clés de test publiées par Cloudflare dans un environnement en ligne (elles acceptent n’importe quel visiteur). À essayer avec une vraie clé avant l’ouverture : trois demandes rapprochées pour une même adresse, la troisième doit afficher le défi.
+7. **Vérifier** : déployer, puis contrôler que le démarrage passe (la validation s'exécute au build) et qu'un compte d'essai reçoit bien le code à six chiffres ([email.md](email.md)).
 
 Les secrets de production ne sont **jamais** copiés vers un autre environnement ni stockés dans le dépôt. En cas de soupçon de fuite : les remplacer immédiatement (nouvelles clés dans Supabase, mise à jour dans Vercel, redéploiement).
 

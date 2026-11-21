@@ -77,6 +77,11 @@ if (!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(supabaseUrl)) {
 
 const mailpit = `http://${new URL(supabaseUrl).hostname}:${configValue('local_smtp', 'port')}`;
 
+/** Adresse de l'API de Mailpit (boîte de réception de la pile locale), pour les helpers de la récupération du mot de passe. */
+export function mailpitUrl(): string {
+  return mailpit;
+}
+
 /** Clé de signature des cookies (SECURITY_HMAC_KEY du serveur de test : la même, lue dans .env.local). */
 export function hmacKey(): string {
   const key = env.SECURITY_HMAC_KEY;
@@ -149,6 +154,32 @@ export function ageCodeInDatabase(email: string): void {
       'ON_ERROR_STOP=1',
       '-c',
       `update auth.users set confirmation_sent_at = now() - interval '1 hour' where email = '${email}'`,
+    ],
+    { stdio: 'pipe' },
+  );
+}
+
+/**
+ * Comme `ageCodeInDatabase`, pour le code de RÉINITIALISATION du mot de passe (date d'envoi du code de récupération reculée
+ * d'une heure) : le service d'authentification le considère comme expiré, comme après dix minutes.
+ */
+export function ageRecoveryCodeInDatabase(email: string): void {
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(email)) throw new Error('Adresse d’essai inattendue.');
+  const container = `supabase_db_${projectId()}`;
+  execFileSync(
+    'docker',
+    [
+      'exec',
+      container,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      `update auth.users set recovery_sent_at = now() - interval '1 hour' where email = '${email}'`,
     ],
     { stdio: 'pipe' },
   );

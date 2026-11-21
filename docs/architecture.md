@@ -298,7 +298,7 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 | Action | Limite proposée | Clé | En cas d'indisponibilité du limiteur |
 | --- | --- | --- | --- |
 | Connexion | 5 tentatives par 15 minutes et par couple e-mail + IP, plus 30 par 15 minutes par IP seule (réalisé en phase 11 : les tentatives réussies comptent aussi, la sixième est refusée même avec le bon mot de passe) | e-mail condensé et IP condensée ; IP condensée | Refus |
-| Mot de passe oublié | 5 demandes par heure | e-mail condensé, puis IP | Refus |
+| Mot de passe oublié | 5 tentatives par heure et par adresse e-mail (toute soumission compte), 20 par heure par IP, délai minimal de 60 secondes entre deux envois, défi Turnstile à partir de la troisième tentative (ou de la sixième par IP) ; code : 5 essais par 10 minutes et par adresse, 30 par IP ; changement depuis le profil : 5 essais par 15 minutes et par compte (réalisé en phase 12) | e-mail condensé ; IP condensée ; identifiant du compte | Refus (le seuil par IP exige alors le défi) |
 | Vérification du code à six chiffres | 5 essais par 10 minutes et par adresse e-mail (toutes IP), plus 30 par 10 minutes par IP (réalisé en phase 10 : le sixième essai est refusé même avec le bon code) | e-mail condensé ; IP condensée | Refus |
 | Renvoi du code | 1 par minute par adresse e-mail, avec un délai de 60 secondes imposé par le serveur ; 10 par heure par IP (phase 10) | e-mail condensé ; IP condensée | Refus |
 | Inscription | 10 par heure par IP, et 5 par heure par adresse e-mail (phase 10) | IP condensée ; e-mail condensé | Refus |

@@ -135,7 +135,9 @@
         "passwordCommon": "Esta contraseña es demasiado común. Elige otra.",
         "passwordWeak": "Contraseña demasiado débil. Añade letras y números.",
         "passwordMismatch": "Las dos contraseñas son distintas.",
-        "invalid": "Valor no válido."
+        "invalid": "Valor no válido.",
+        "passwordSameAsCurrent": "Elige una contraseña distinta de la anterior.",
+        "currentPasswordIncorrect": "Contraseña actual incorrecta."
       },
       "form": {
         "offline": "Conexión perdida. Tus datos se conservan: inténtalo de nuevo en un momento.",
@@ -170,6 +172,83 @@
     "signOut": {
       "label": "Cerrar sesión",
       "pending": "Cerrando sesión…"
+    },
+    "forgot": {
+      "title": "Contraseña olvidada",
+      "intro": "Escribe tu correo electrónico. Si existe una cuenta, te enviaremos un código de seis dígitos para elegir una nueva contraseña.",
+      "email": {
+        "label": "Correo electrónico",
+        "placeholder": "nombre@ejemplo.com"
+      },
+      "submit": "Recibir el código",
+      "submitting": "Enviando…",
+      "back": "Volver al inicio de sesión",
+      "challenge": {
+        "intro": "Por tu seguridad, confirma que no eres un robot.",
+        "failed": "La verificación ha fallado. Inténtalo de nuevo.",
+        "loading": "Cargando la verificación…",
+        "error": "No se ha podido cargar la verificación. Comprueba tu conexión y recarga la página."
+      }
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "codeIntro": "Si existe una cuenta con {email}, acabamos de enviar un código de seis dígitos. Escríbelo a continuación.",
+      "codeLabel": "Código recibido por correo",
+      "codeHint": "Escribe o pega el código recibido.",
+      "codeSubmit": "Validar el código",
+      "codeSubmitting": "Verificando…",
+      "notReceived": "¿No recibes nada? Revisa la carpeta de correo no deseado o solicita un código nuevo.",
+      "newCode": "Solicitar un código nuevo",
+      "signIn": "Iniciar sesión",
+      "noPending": {
+        "title": "Solicitud no encontrada",
+        "text": "Tu solicitud ya no está en curso. Solicita un código nuevo.",
+        "action": "Solicitar un código"
+      },
+      "passwordIntro": "Tu código es válido. Elige tu nueva contraseña.",
+      "password": {
+        "label": "Nueva contraseña",
+        "hint": "Al menos 8 caracteres, con una letra y un número.",
+        "show": "Mostrar la contraseña",
+        "hide": "Ocultar la contraseña"
+      },
+      "confirmPassword": {
+        "label": "Confirmar la nueva contraseña"
+      },
+      "passwordSubmit": "Cambiar mi contraseña",
+      "passwordSubmitting": "Guardando…",
+      "errors": {
+        "incorrect": "Código incorrecto o ya utilizado. Compruébalo o solicita un código nuevo.",
+        "expired": "Este código ha caducado. Solicita uno nuevo.",
+        "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "incomplete": "El código tiene seis dígitos.",
+        "suspended": "Esta cuenta está suspendida. Contacta con el servicio de asistencia."
+      },
+      "done": {
+        "title": "Contraseña cambiada",
+        "text": "Tu nueva contraseña se ha guardado. Se ha cerrado la sesión en tus otros dispositivos. Te enviamos un correo de confirmación.",
+        "action": "Abrir mi espacio"
+      }
+    },
+    "changePassword": {
+      "title": "Contraseña",
+      "intro": "Para cambiar tu contraseña, escribe la actual y después la nueva.",
+      "currentPassword": {
+        "label": "Contraseña actual"
+      },
+      "password": {
+        "label": "Nueva contraseña",
+        "hint": "Al menos 8 caracteres, con una letra y un número.",
+        "show": "Mostrar la contraseña",
+        "hide": "Ocultar la contraseña"
+      },
+      "confirmPassword": {
+        "label": "Confirmar la nueva contraseña"
+      },
+      "submit": "Cambiar mi contraseña",
+      "submitting": "Guardando…",
+      "success": "Tu contraseña se ha cambiado. Se ha cerrado la sesión en tus otros dispositivos.",
+      "forgot": "Contraseña actual olvidada"
     }
   },
   "dashboard": {

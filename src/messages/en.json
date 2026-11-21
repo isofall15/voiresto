@@ -103,7 +103,9 @@
         "passwordCommon": "This password is too common. Choose another one.",
         "passwordWeak": "Password too weak. Add letters and digits.",
         "passwordMismatch": "The two passwords are different.",
-        "invalid": "Invalid value."
+        "invalid": "Invalid value.",
+        "passwordSameAsCurrent": "Choose a password different from the old one.",
+        "currentPasswordIncorrect": "Incorrect current password."
       },
       "form": {
         "offline": "Connection lost. Your details are kept: try again in a moment.",
@@ -138,6 +140,83 @@
     "signOut": {
       "label": "Sign out",
       "pending": "Signing out…"
+    },
+    "forgot": {
+      "title": "Forgot your password",
+      "intro": "Enter your email address. If an account exists, we will send you a six-digit code to choose a new password.",
+      "email": {
+        "label": "Email address",
+        "placeholder": "name@example.com"
+      },
+      "submit": "Send me the code",
+      "submitting": "Sending…",
+      "back": "Back to sign in",
+      "challenge": {
+        "intro": "For your security, please confirm you are not a robot.",
+        "failed": "The check failed. Please try again.",
+        "loading": "Loading the check…",
+        "error": "The check could not load. Check your connection, then reload the page."
+      }
+    },
+    "reset": {
+      "title": "New password",
+      "codeIntro": "If an account exists for {email}, we have just sent a six-digit code. Enter it below.",
+      "codeLabel": "Code received by email",
+      "codeHint": "Enter or paste the code you received.",
+      "codeSubmit": "Confirm the code",
+      "codeSubmitting": "Checking…",
+      "notReceived": "Nothing received? Check your spam folder, or request a new code.",
+      "newCode": "Request a new code",
+      "signIn": "Sign in",
+      "noPending": {
+        "title": "Request not found",
+        "text": "Your request is no longer in progress. Request a new code.",
+        "action": "Request a code"
+      },
+      "passwordIntro": "Your code is valid. Choose your new password.",
+      "password": {
+        "label": "New password",
+        "hint": "At least 8 characters, with a letter and a digit.",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "confirmPassword": {
+        "label": "Confirm the new password"
+      },
+      "passwordSubmit": "Change my password",
+      "passwordSubmitting": "Saving…",
+      "errors": {
+        "incorrect": "Incorrect or already used code. Check it or request a new code.",
+        "expired": "This code has expired. Request a new code.",
+        "tooMany": "Too many attempts. Try again in {minutes} min.",
+        "incomplete": "The code has six digits.",
+        "suspended": "This account is suspended. Please contact support."
+      },
+      "done": {
+        "title": "Password changed",
+        "text": "Your new password is saved. Your other devices have been signed out. A confirmation email is being sent to you.",
+        "action": "Open my account"
+      }
+    },
+    "changePassword": {
+      "title": "Password",
+      "intro": "To change your password, enter your current password, then the new one.",
+      "currentPassword": {
+        "label": "Current password"
+      },
+      "password": {
+        "label": "New password",
+        "hint": "At least 8 characters, with a letter and a digit.",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "confirmPassword": {
+        "label": "Confirm the new password"
+      },
+      "submit": "Change my password",
+      "submitting": "Saving…",
+      "success": "Your password is changed. Your other devices have been signed out.",
+      "forgot": "Forgot your current password"
     }
   },
   "dashboard": {

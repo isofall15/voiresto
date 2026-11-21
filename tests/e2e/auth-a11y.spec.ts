@@ -93,12 +93,14 @@ for (const locale of ['fr', 'ar']) {
 
       await page.goto(`/${locale}/dashboard/profile`);
       await expect(page.locator('#profile-full-name')).toBeVisible();
-      await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+      // La page porte deux formulaires depuis la phase 12 (informations et mot de passe) : le bouton visé est celui du profil.
+      const profileSubmit = page.locator('form:has(#profile-full-name) button[type="submit"]');
+      await expect(profileSubmit).toBeEnabled();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
       // Formulaire en erreur : nom vide.
       await page.locator('#profile-full-name').fill('');
-      await page.locator('form button[type="submit"]').click();
+      await profileSubmit.click();
       await expect(page.locator('#profile-full-name')).toHaveAttribute('aria-invalid', 'true');
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     } finally {

@@ -51,10 +51,63 @@ export const RATE_LIMIT_RULES = {
   login: { name: 'auth.login', limit: 5, windowSeconds: 15 * 60, failureMode: 'closed' },
   /** Connexion : par adresse IP seule (tous comptes confondus), large pour les réseaux partagés ; complète `login`. */
   loginByIp: { name: 'auth.login-ip', limit: 30, windowSeconds: 15 * 60, failureMode: 'closed' },
+  /**
+   * Mot de passe oublié (prompt 12) : cinq TENTATIVES par heure et PAR ADRESSE E-MAIL, quelle que soit l'adresse IP. Toute
+   * soumission du formulaire compte (y compris celle que le serveur renvoie vers le défi) : la sixième est refusée. À partir
+   * de la troisième tentative de l'heure, le défi Turnstile est exigé (voir `PASSWORD_RESET_CHALLENGE_AFTER`).
+   */
   passwordReset: {
     name: 'auth.password-reset',
     limit: 5,
     windowSeconds: 60 * 60,
+    failureMode: 'closed',
+  },
+  /** Mot de passe oublié : par adresse IP (tous comptes confondus, réseaux partagés) ; complète `passwordReset`. */
+  passwordResetByIp: {
+    name: 'auth.password-reset-ip',
+    limit: 20,
+    windowSeconds: 60 * 60,
+    failureMode: 'closed',
+  },
+  /**
+   * Mot de passe oublié : SEUIL du défi par adresse IP. Jamais un blocage : quand les cinq premières demandes de l'heure
+   * venues de cette adresse sont consommées, les suivantes doivent présenter le défi (adresses différentes comprises : c'est
+   * la signature d'un robot qui fait envoyer des codes à beaucoup de boîtes).
+   */
+  passwordResetChallengeByIp: {
+    name: 'auth.password-reset-challenge-ip',
+    limit: 5,
+    windowSeconds: 60 * 60,
+    failureMode: 'closed',
+  },
+  /**
+   * Mot de passe oublié : DÉLAI MINIMAL entre deux envois pour une même adresse e-mail (une demande par fenêtre). La fenêtre
+   * est celle de PASSWORD_RESET_MIN_INTERVAL_SECONDS (60 secondes par défaut) : le traitement la remplace par la valeur de
+   * l'environnement.
+   */
+  passwordResetInterval: {
+    name: 'auth.password-reset-interval',
+    limit: 1,
+    windowSeconds: 60,
+    failureMode: 'closed',
+  },
+  /** Code de réinitialisation : cinq essais par dix minutes et par adresse e-mail (comme `verifyCode`, compteur distinct). */
+  resetCode: { name: 'auth.reset-code', limit: 5, windowSeconds: 10 * 60, failureMode: 'closed' },
+  /** Code et nouveau mot de passe de la réinitialisation : par adresse IP, large (réseaux partagés). */
+  resetCodeByIp: {
+    name: 'auth.reset-code-ip',
+    limit: 30,
+    windowSeconds: 10 * 60,
+    failureMode: 'closed',
+  },
+  /**
+   * Changement du mot de passe depuis « Mon profil » : cinq essais par quinze minutes et PAR COMPTE. Chaque essai vérifie le
+   * mot de passe actuel : sans cette limite, une session volée servirait à le deviner.
+   */
+  passwordChange: {
+    name: 'auth.password-change',
+    limit: 5,
+    windowSeconds: 15 * 60,
     failureMode: 'closed',
   },
   verifyCode: { name: 'auth.verify-code', limit: 5, windowSeconds: 10 * 60, failureMode: 'closed' },

@@ -19,7 +19,9 @@ export type FieldMessageKey =
   | 'passwordRepeated'
   | 'passwordCommon'
   | 'passwordWeak'
+  | 'passwordSameAsCurrent'
   | 'passwordMismatch'
+  | 'currentPasswordIncorrect'
   | 'invalid';
 
 /** Clé du message pour le problème `code` du champ `field` (jamais la valeur saisie). */
@@ -53,9 +55,13 @@ export function fieldMessageKey(field: string, code: string): FieldMessageKey {
           return 'passwordCommon';
         case 'too_weak':
           return 'passwordWeak';
+        case 'same_as_current':
+          return 'passwordSameAsCurrent';
         default:
           return 'invalid';
       }
+    case 'currentPassword':
+      return code === 'incorrect' ? 'currentPasswordIncorrect' : 'required';
     case 'confirmPassword':
       return 'required';
     default:

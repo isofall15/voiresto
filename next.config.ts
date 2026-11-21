@@ -4,6 +4,7 @@ import { EnvValidationError, validateEnvironment } from './src/lib/env/schema';
 import {
   API_CONTENT_SECURITY_POLICY,
   BASE_SECURITY_HEADERS,
+  CHALLENGE_PAGES_SOURCE,
   PUBLIC_PAGES_SOURCE,
   buildContentSecurityPolicy,
 } from './src/lib/security/headers';
@@ -36,6 +37,13 @@ const contentSecurityPolicy = buildContentSecurityPolicy({
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? '',
 });
 
+// Page « mot de passe oublié » : même politique, plus l'origine de Cloudflare (script et cadre du défi Turnstile), nulle part ailleurs.
+const challengeContentSecurityPolicy = buildContentSecurityPolicy({
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? '',
+  challenge: true,
+});
+
 const nextConfig: NextConfig = {
   // Ne divulgue pas la technologie du serveur.
   poweredByHeader: false,
@@ -56,6 +64,10 @@ const nextConfig: NextConfig = {
       {
         source: PUBLIC_PAGES_SOURCE,
         headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }],
+      },
+      {
+        source: CHALLENGE_PAGES_SOURCE,
+        headers: [{ key: 'Content-Security-Policy', value: challengeContentSecurityPolicy }],
       },
       {
         source: '/api/:path*',

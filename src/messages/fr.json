@@ -103,7 +103,9 @@
         "passwordCommon": "Ce mot de passe est trop courant. Choisissez-en un autre.",
         "passwordWeak": "Mot de passe trop faible. Ajoutez des lettres et des chiffres.",
         "passwordMismatch": "Les deux mots de passe sont différents.",
-        "invalid": "Valeur invalide."
+        "invalid": "Valeur invalide.",
+        "passwordSameAsCurrent": "Choisissez un mot de passe différent de l’ancien.",
+        "currentPasswordIncorrect": "Mot de passe actuel incorrect."
       },
       "form": {
         "offline": "Connexion perdue. Vos informations sont conservées : réessayez dans un instant.",
@@ -138,6 +140,83 @@
     "signOut": {
       "label": "Se déconnecter",
       "pending": "Déconnexion…"
+    },
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "intro": "Entrez votre adresse e-mail. Si un compte existe, nous vous envoyons un code à six chiffres pour choisir un nouveau mot de passe.",
+      "email": {
+        "label": "Adresse e-mail",
+        "placeholder": "nom@exemple.com"
+      },
+      "submit": "Recevoir le code",
+      "submitting": "Envoi…",
+      "back": "Retour à la connexion",
+      "challenge": {
+        "intro": "Pour votre sécurité, confirmez que vous n’êtes pas un robot.",
+        "failed": "La vérification a échoué. Réessayez.",
+        "loading": "Chargement de la vérification…",
+        "error": "La vérification n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page."
+      }
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "codeIntro": "Si un compte existe avec l’adresse {email}, nous venons d’envoyer un code à six chiffres. Saisissez-le ci-dessous.",
+      "codeLabel": "Code reçu par e-mail",
+      "codeHint": "Saisissez ou collez le code reçu.",
+      "codeSubmit": "Valider le code",
+      "codeSubmitting": "Vérification…",
+      "notReceived": "Vous ne recevez rien ? Regardez dans vos courriers indésirables, ou demandez un nouveau code.",
+      "newCode": "Demander un nouveau code",
+      "signIn": "Se connecter",
+      "noPending": {
+        "title": "Demande introuvable",
+        "text": "Votre demande n’est plus en cours. Demandez un nouveau code.",
+        "action": "Demander un code"
+      },
+      "passwordIntro": "Votre code est valable. Choisissez votre nouveau mot de passe.",
+      "password": {
+        "label": "Nouveau mot de passe",
+        "hint": "8 caractères au moins, avec une lettre et un chiffre.",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmer le nouveau mot de passe"
+      },
+      "passwordSubmit": "Changer mon mot de passe",
+      "passwordSubmitting": "Enregistrement…",
+      "errors": {
+        "incorrect": "Code incorrect ou déjà utilisé. Vérifiez-le ou demandez un nouveau code.",
+        "expired": "Ce code a expiré. Demandez un nouveau code.",
+        "tooMany": "Trop d’essais. Réessayez dans {minutes} min.",
+        "incomplete": "Le code contient six chiffres.",
+        "suspended": "Ce compte est suspendu. Contactez l’assistance."
+      },
+      "done": {
+        "title": "Mot de passe changé",
+        "text": "Votre nouveau mot de passe est enregistré. Vos autres appareils ont été déconnectés. Un e-mail de confirmation vous est envoyé.",
+        "action": "Ouvrir mon espace"
+      }
+    },
+    "changePassword": {
+      "title": "Mot de passe",
+      "intro": "Pour changer votre mot de passe, saisissez le mot de passe actuel, puis le nouveau.",
+      "currentPassword": {
+        "label": "Mot de passe actuel"
+      },
+      "password": {
+        "label": "Nouveau mot de passe",
+        "hint": "8 caractères au moins, avec une lettre et un chiffre.",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmer le nouveau mot de passe"
+      },
+      "submit": "Changer mon mot de passe",
+      "submitting": "Enregistrement…",
+      "success": "Votre mot de passe est changé. Vos autres appareils ont été déconnectés.",
+      "forgot": "Mot de passe actuel oublié"
     }
   },
   "dashboard": {

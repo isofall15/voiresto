@@ -5,6 +5,8 @@ Briques de sécurité de l'application (phase 9). **Toutes les fonctionnalités 
 | `guards.ts` | `requireUser`, `requireRole`, `requirePermission`, `requireRestaurantOwnership` : à appeler au début de chaque page privée, action serveur et route API |
 | `session-activity.ts`, `session-cookie.ts` | Politique d’expiration des sessions (inactivité de 7 jours pour un restaurateur et de 30 minutes pour un administrateur, durée absolue réglable) : règles pures et cookie d’activité signé ; pose, lecture et suppression des cookies de session (`httpOnly`) |
 | `return-to.ts`, `page-guard.ts` | `resolveReturnTo` : liste blanche de l’adresse de retour (jamais de redirection ouverte) ; `requireUserOrRedirect` : garde d’une page ou d’un gabarit privé, qui redirige vers la connexion |
+| `signed-value.ts` | `encodeSigned` / `decodeSigned` : charge utile JSON signée par HMAC (préfixe de domaine propre à chaque usage), validée par un schéma strict ; sert aux cookies de la réinitialisation du mot de passe (phase 12) |
+| `turnstile.ts` | `verifyTurnstileToken` : validation d’un jeton Cloudflare Turnstile auprès de `siteverify` (jamais un laissez-passer sur une panne) ; `turnstileVerifyUrl` : adresse de validation, remplaçable par un faux service **uniquement** en environnement local, pour les tests de parcours (phase 12) |
 | `identity.ts` | Lecture des rôles, permissions et propriétés avec le client de l'utilisateur (RLS) ; aucune clé de service |
 | `permissions.ts` | Rôles et catalogue des permissions (copie testée de la table `permissions`) |
 | `safe-action.ts` | `safeAction` : enveloppe obligatoire de toute action serveur |

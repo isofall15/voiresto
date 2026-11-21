@@ -135,7 +135,9 @@
         "passwordCommon": "Esta palavra-passe é demasiado comum. Escolha outra.",
         "passwordWeak": "Palavra-passe demasiado fraca. Adicione letras e algarismos.",
         "passwordMismatch": "As duas palavras-passe são diferentes.",
-        "invalid": "Valor inválido."
+        "invalid": "Valor inválido.",
+        "passwordSameAsCurrent": "Escolha uma palavra-passe diferente da anterior.",
+        "currentPasswordIncorrect": "Palavra-passe atual incorreta."
       },
       "form": {
         "offline": "Ligação perdida. Os seus dados foram conservados: tente novamente dentro de instantes.",
@@ -170,6 +172,83 @@
     "signOut": {
       "label": "Terminar sessão",
       "pending": "A terminar sessão…"
+    },
+    "forgot": {
+      "title": "Palavra-passe esquecida",
+      "intro": "Introduza o seu e-mail. Se existir uma conta, enviamos-lhe um código de seis algarismos para escolher uma nova palavra-passe.",
+      "email": {
+        "label": "Endereço de e-mail",
+        "placeholder": "nome@exemplo.com"
+      },
+      "submit": "Receber o código",
+      "submitting": "A enviar…",
+      "back": "Voltar ao início de sessão",
+      "challenge": {
+        "intro": "Para a sua segurança, confirme que não é um robô.",
+        "failed": "A verificação falhou. Tente novamente.",
+        "loading": "A carregar a verificação…",
+        "error": "Não foi possível carregar a verificação. Verifique a ligação e volte a carregar a página."
+      }
+    },
+    "reset": {
+      "title": "Nova palavra-passe",
+      "codeIntro": "Se existir uma conta com {email}, acabámos de enviar um código de seis algarismos. Escreva-o abaixo.",
+      "codeLabel": "Código recebido por e-mail",
+      "codeHint": "Escreva ou cole o código recebido.",
+      "codeSubmit": "Validar o código",
+      "codeSubmitting": "A verificar…",
+      "notReceived": "Não recebe nada? Veja a pasta de correio não solicitado ou peça um novo código.",
+      "newCode": "Pedir um novo código",
+      "signIn": "Iniciar sessão",
+      "noPending": {
+        "title": "Pedido não encontrado",
+        "text": "O seu pedido já não está em curso. Peça um novo código.",
+        "action": "Pedir um código"
+      },
+      "passwordIntro": "O seu código é válido. Escolha a sua nova palavra-passe.",
+      "password": {
+        "label": "Nova palavra-passe",
+        "hint": "Pelo menos 8 caracteres, com uma letra e um algarismo.",
+        "show": "Mostrar a palavra-passe",
+        "hide": "Ocultar a palavra-passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmar a nova palavra-passe"
+      },
+      "passwordSubmit": "Alterar a minha palavra-passe",
+      "passwordSubmitting": "A guardar…",
+      "errors": {
+        "incorrect": "Código incorreto ou já utilizado. Verifique-o ou peça um novo código.",
+        "expired": "Este código expirou. Peça um novo código.",
+        "tooMany": "Demasiadas tentativas. Tente novamente dentro de {minutes} min.",
+        "incomplete": "O código tem seis algarismos.",
+        "suspended": "Esta conta está suspensa. Contacte o suporte."
+      },
+      "done": {
+        "title": "Palavra-passe alterada",
+        "text": "A sua nova palavra-passe foi guardada. Os seus outros dispositivos foram desligados. Enviámos-lhe um e-mail de confirmação.",
+        "action": "Abrir o meu espaço"
+      }
+    },
+    "changePassword": {
+      "title": "Palavra-passe",
+      "intro": "Para alterar a sua palavra-passe, introduza a atual e depois a nova.",
+      "currentPassword": {
+        "label": "Palavra-passe atual"
+      },
+      "password": {
+        "label": "Nova palavra-passe",
+        "hint": "Pelo menos 8 caracteres, com uma letra e um algarismo.",
+        "show": "Mostrar a palavra-passe",
+        "hide": "Ocultar a palavra-passe"
+      },
+      "confirmPassword": {
+        "label": "Confirmar a nova palavra-passe"
+      },
+      "submit": "Alterar a minha palavra-passe",
+      "submitting": "A guardar…",
+      "success": "A sua palavra-passe foi alterada. Os seus outros dispositivos foram desligados.",
+      "forgot": "Esqueceu a palavra-passe atual"
     }
   },
   "dashboard": {

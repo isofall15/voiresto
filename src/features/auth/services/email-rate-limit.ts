@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  checkRateLimit,
   enforceRateLimit,
   type RateLimitDecision,
   type RateLimitRule,
@@ -12,14 +13,15 @@ import { getHmacKey, getRateLimiter, getRequestContext } from '@/lib/security/se
  * freine plusieurs postes (attaque distribuée, réseau mobile partagé) qui visent la même adresse, notamment pour
  * deviner un code à six chiffres. La clé est condensée (HMAC) : l'adresse n'est jamais écrite dans le magasin.
  *
- * Lève `RateLimitedError` (code « RATE_LIMITED », délai d'attente) si la limite est atteinte.
+ * Lève `RateLimitedError` (code « RATE_LIMITED », délai d'attente) si la limite est atteinte. Retourne la décision (tentatives
+ * restantes) : la demande de réinitialisation s'en sert pour décider du défi.
  */
 export async function enforceEmailRateLimit(
   rule: RateLimitRule,
   route: string,
   email: string,
-): Promise<void> {
-  await enforceRateLimit({
+): Promise<RateLimitDecision> {
+  return enforceRateLimit({
     limiter: getRateLimiter(),
     rule,
     route,
@@ -51,6 +53,44 @@ export async function enforceEmailAndIpRateLimit(
     route,
     ip: context.ip,
     identifier: email,
+    hmacKey: getHmacKey(),
+  });
+}
+
+/**
+ * Compteur PAR ADRESSE IP SEULE (aucun identifiant de saisie), qui ne bloque JAMAIS : il sert de SEUIL. Retourne la décision
+ * (`allowed: false` une fois la limite de la règle atteinte). La demande de réinitialisation s'en sert pour exiger le défi quand
+ * une même adresse IP multiplie les demandes, quelles que soient les adresses e-mail visées.
+ */
+export async function checkIpRateLimit(
+  rule: RateLimitRule,
+  route: string,
+): Promise<RateLimitDecision> {
+  const context = await getRequestContext();
+  return checkRateLimit({
+    limiter: getRateLimiter(),
+    rule,
+    route,
+    ip: context.ip,
+    hmacKey: getHmacKey(),
+  });
+}
+
+/**
+ * Limite PAR COMPTE (identifiant de l'utilisateur connecté), quelle que soit l'adresse IP : la clé est condensée (HMAC), comme
+ * celle des adresses e-mail. Lève `RateLimitedError` (code « RATE_LIMITED », délai d'attente) si la limite est atteinte.
+ */
+export async function enforceUserRateLimit(
+  rule: RateLimitRule,
+  route: string,
+  userId: string,
+): Promise<RateLimitDecision> {
+  return enforceRateLimit({
+    limiter: getRateLimiter(),
+    rule,
+    route,
+    ip: 'any',
+    identifier: userId,
     hmacKey: getHmacKey(),
   });
 }

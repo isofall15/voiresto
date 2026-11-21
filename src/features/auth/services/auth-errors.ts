@@ -59,6 +59,8 @@ export function toAuthFailure(error: AuthError): Error {
     );
   }
   if (code === 'weak_password') return new ValidationError({ password: ['too_weak'] });
+  // Nouveau mot de passe identique à l'ancien (réinitialisation, « Mon profil ») : erreur de champ, le service répond 422.
+  if (code === 'same_password') return new ValidationError({ password: ['same_as_current'] });
   if (code === 'email_address_invalid' || code === 'validation_failed') {
     return new ValidationError({ email: ['invalid'] });
   }
