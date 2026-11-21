@@ -4,7 +4,7 @@ Cette matrice relie chaque exigence du cahier des charges (partie 16, « Exigen
 
 - une ligne par fonctionnalité : exigence, fichiers de test, date ;
 - la colonne « Fichiers de test » est **vide tant que le test n'existe pas** ; elle est remplie au fil des prompts, dans la même livraison que la fonctionnalité ;
-- aucune ligne n'est supprimée ni affaiblie pour faire passer un test, sauf justification écrite et validée ;
+- aucune ligne n'est supprimée ni affaiblie pour faire passer un test, sauf justification écrite et validée (voir « Adaptations de tests existants », en fin de document) ;
 - chaque bug corrigé ajoute un test (et, si besoin, une ligne).
 
 « Niveau de test visé » indique les types de tests prévus : Vitest (unitaires), Testing Library (composants), Playwright (parcours), pgTAP (base de données et RLS), tests de sécurité et de performance (dossiers `tests/security` et `tests/performance`). « Référence » renvoie au document de conception concerné.
@@ -140,3 +140,17 @@ Ces lignes ne figurent pas à la partie 16 du cahier ; elles protègent des rè
 | NR-T94 | Sécurité | Journaux et audit de la connexion | Après des échecs, un blocage, une connexion, une modification du profil et une déconnexion : le journal du vrai serveur ne contient ni adresse e-mail, ni mot de passe, ni nom, ni téléphone ; l’audit reçoit « connexion », « déconnexion » et « profil modifié » (une entrée chacune) et UNE entrée « échecs répétés » dont le compte visé n’est désigné que par une empreinte. | 11 | Playwright | [security.md](security.md) §6.2 et §10 | `tests/e2e/auth-logs.spec.ts` | 21/11/2026 |
 
 D’autres lignes seront ajoutées au fil des prompts : une par fonctionnalité livrée.
+
+## Adaptations de tests existants (justifiées et validées)
+
+Règle (CLAUDE.md, section 6) : un test existant n’est jamais supprimé ni affaibli pour le faire passer, sauf justification écrite et validée. Chaque adaptation d’un test existant est consignée ici avec sa justification et la date de sa validation par le propriétaire du projet. Chacune suit un changement de comportement voulu par un prompt ; aucune assertion n’est supprimée, aucune n’est relâchée pour faire passer le code.
+
+Les validations du 21/11/2026 répondent à la question de fin de phase 11 : « Validez-vous les adaptations de tests existants décrites dans le rapport ? ». Une adaptation absente du rapport n’est pas couverte par cette réponse : elle reste « à valider » jusqu’à une réponse explicite.
+
+| Phase | Test existant | Adaptation | Justification | Validation |
+| --- | --- | --- | --- | --- |
+| 10 | `src/lib/validation/__tests__/validation.test.ts` | Cinq assertions du mot de passe : seuil de 10 à 8 caractères, une lettre et un chiffre exigés ; cas limites déplacés autour des nouveaux seuils (« 1234567 » et « abcde1 » trop courts, « PassWord1 » refusé comme trop courant, 72 octets exactement avec le chiffre exigé). Des assertions nouvelles couvrent les deux exigences ajoutées. | Le prompt 10 fixe « 8 caractères minimum dont une lettre et un chiffre » : la règle de la phase 9 (10 caractères, sans lettre ni chiffre exigés) est remplacée. La justification figure aussi en commentaire dans le fichier de test. | Validée le 21/11/2026 |
+| 11 | `src/__tests__/proxy.test.ts` | Deux assertions attendent `?returnTo=` au lieu de `?next=` dans l’adresse de redirection vers la connexion. Les doubles de l’essai portent un identifiant UUID, un client Supabase qui offre `signOut` et, avec le cookie de session, le cookie d’activité signé. | Le prompt 11 remplace `next` par `returnTo` (liste blanche). Le proxy exige en plus le cookie d’activité de la politique d’expiration et ferme la session expirée. La redirection attendue reste la même (307, même chemin, aucun appel réseau). | Validée le 21/11/2026 |
+| 11 | `tests/e2e/security-headers.spec.ts` | Une assertion attend `/{langue}/login?returnTo=` au lieu de `/{langue}/login?next=`. | Même raison que la ligne précédente. | Validée le 21/11/2026 |
+| 11 | `src/lib/security/__tests__/guards.test.ts` | Le double de `session-cookie` fournit par défaut un cookie d’activité valable ; l’import des erreurs s’étend à `SessionExpiredError`. Aucune assertion existante n’est touchée. | `requireUser` lit désormais le cookie d’activité (politique d’expiration) : sans ce double, les cas passants existants échoueraient pour une raison étrangère à leur objet. Les cas de la politique sont des tests ajoutés. | Validée le 21/11/2026 |
+| 11 | `tests/e2e/csp-console.spec.ts` | Les tests utilisent les fixtures communes (`helpers/fixtures`) au lieu de `@playwright/test` : adresse IP propre à chaque test, plafond de 5 minutes par test, diagnostics joints aux seuls échecs, délai des vérifications de 30 secondes. Aucune assertion existante n’est touchée (elles comparent toutes des valeurs déjà lues : le délai n’y change rien). | Le nouveau test de l’espace privé, dans le même fichier, ouvre une session : sans adresse IP propre à chaque test, les connexions de la suite se limiteraient entre elles (limite par adresse IP). | **À valider** (adaptation non décrite dans le rapport de la phase 11) |
