@@ -1,1 +1,11 @@
-Données de départ chargées par `supabase db reset`, dans l'ordre alphabétique : `001_currencies.sql` (devises), `002_countries.sql` (pays). Scripts idempotents (rejouables sans doublon). Chaque valeur provient d'une source officielle vérifiée, citée en tête du fichier et dans [docs/geography-strategy.md](../../docs/geography-strategy.md), section 4.3 : aucune donnée n'est saisie de mémoire.
+Données de départ chargées par `supabase db reset`, dans l'ordre alphabétique. Scripts idempotents (rejouables sans doublon). Chaque valeur provient d'une source officielle vérifiée, citée en tête du fichier et dans [docs/geography-strategy.md](../../docs/geography-strategy.md), sections 4.3 et 4.4 : aucune donnée n'est saisie de mémoire.
+
+| Fichier | Contenu | Origine |
+| --- | --- | --- |
+| `001_currencies.sql` | 12 devises | Écrit à la main, sources citées en tête |
+| `002_countries.sql` | 24 pays du cahier (inactifs) | Écrit à la main, sources citées en tête |
+| `003_pricing_plans.sql` | Prix de base de l'abonnement (XOF et XAF) | Écrit à la main |
+| `004_country_bounds.sql` | Emprises des 24 pays (contrôle des coordonnées GPS) | **Généré** par `npm run geo:bounds` (Natural Earth) |
+| `005_geography_sn.sql` | Niveaux et 185 subdivisions du Sénégal (pays pilote, inactif) | **Généré** par `npm run geo:build -- SN` (OCHA COD-AB) |
+
+Les fichiers **générés** ne se modifient pas à la main : un test compare chacun à ce que le script produit à partir des données versionnées de `scripts/geo/data/`. Pour changer un pays, voir [scripts/geo/README.md](../../scripts/geo/README.md) et le guide [docs/runbooks/geography-import.md](../../docs/runbooks/geography-import.md).

@@ -143,6 +143,12 @@ export const RATE_LIMIT_RULES = {
   admin: { name: 'action.admin', limit: 120, windowSeconds: 60, failureMode: 'closed' },
   publicSearch: { name: 'public.search', limit: 60, windowSeconds: 60, failureMode: 'open' },
   publicRead: { name: 'public.read', limit: 120, windowSeconds: 60, failureMode: 'open' },
+  /**
+   * Lectures publiques de la géographie (listes déroulantes dépendantes, prompt 13) : 120 par minute et par adresse IP, en mode
+   * ouvert (une panne du limiteur ne bloque pas la saisie d'un restaurateur). Les réponses sont mises en cache par le réseau de
+   * diffusion : seules les lectures qui l'atteignent comptent.
+   */
+  geographyRead: { name: 'public.geography', limit: 120, windowSeconds: 60, failureMode: 'open' },
 } as const satisfies Record<string, RateLimitRule>;
 
 // ---------------------------------------------------------------------------------------------------------

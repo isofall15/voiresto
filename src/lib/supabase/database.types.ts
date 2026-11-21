@@ -81,14 +81,14 @@ isOneToOne: false
                   ]
                 },"countries": {
                   Row: {
-                    "created_at": string,"currency_code": string,"default_locale": string,"default_timezone": string,"dial_code": string,"economic_zone": Database["public"]['Enums']["economic_zone"],"id": string,"is_active": boolean,"iso2": string,"iso3": string,"names": NonNullable<Json>,"phone_policy": Database["public"]['Enums']["phone_policy"],"updated_at": string
+                    "bbox_east": number | null,"bbox_north": number | null,"bbox_south": number | null,"bbox_west": number | null,"created_at": string,"currency_code": string,"default_locale": string,"default_timezone": string,"dial_code": string,"economic_zone": Database["public"]['Enums']["economic_zone"],"id": string,"is_active": boolean,"iso2": string,"iso3": string,"names": NonNullable<Json>,"phone_policy": Database["public"]['Enums']["phone_policy"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency_code": string,"default_locale": string,"default_timezone": string,"dial_code": string,"economic_zone"?: Database["public"]['Enums']["economic_zone"],"id"?: string,"is_active"?: boolean,"iso2": string,"iso3": string,"names": NonNullable<Json>,"phone_policy"?: Database["public"]['Enums']["phone_policy"],"updated_at"?: string
+                    "bbox_east"?: number | null,"bbox_north"?: number | null,"bbox_south"?: number | null,"bbox_west"?: number | null,"created_at"?: string,"currency_code": string,"default_locale": string,"default_timezone": string,"dial_code": string,"economic_zone"?: Database["public"]['Enums']["economic_zone"],"id"?: string,"is_active"?: boolean,"iso2": string,"iso3": string,"names": NonNullable<Json>,"phone_policy"?: Database["public"]['Enums']["phone_policy"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency_code"?: string,"default_locale"?: string,"default_timezone"?: string,"dial_code"?: string,"economic_zone"?: Database["public"]['Enums']["economic_zone"],"id"?: string,"is_active"?: boolean,"iso2"?: string,"iso3"?: string,"names"?: NonNullable<Json>,"phone_policy"?: Database["public"]['Enums']["phone_policy"],"updated_at"?: string
+                    "bbox_east"?: number | null,"bbox_north"?: number | null,"bbox_south"?: number | null,"bbox_west"?: number | null,"created_at"?: string,"currency_code"?: string,"default_locale"?: string,"default_timezone"?: string,"dial_code"?: string,"economic_zone"?: Database["public"]['Enums']["economic_zone"],"id"?: string,"is_active"?: boolean,"iso2"?: string,"iso3"?: string,"names"?: NonNullable<Json>,"phone_policy"?: Database["public"]['Enums']["phone_policy"],"updated_at"?: string
                   }
                   Relationships: [
                     {

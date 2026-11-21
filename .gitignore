@@ -45,3 +45,6 @@ supabase/.branches/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Cache des sources géographiques brutes (scripts/geo : jamais versionnées, voir docs/geography-strategy.md)
+/.geo-cache/

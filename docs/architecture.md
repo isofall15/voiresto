@@ -80,6 +80,8 @@ Règles de dépendance (obligatoires, CLAUDE.md, section 3) :
 
 Chaîne de traitement d'une action serveur (détaillée dans [security.md](security.md)) : limitation de débit → authentification → validation Zod → autorisation → exécution → audit → réponse sans détail d'erreur.
 
+Exemple de fonctionnalité autonome (phase 13) : `src/features/geography` regroupe les lectures publiques (`queries/`), les routes en lecture (`api/`, simplement ré-exportées par `src/app/api/geography/`), la validation serveur (`schemas/`, `services/`, `actions/`) et les composants `GeoSelect` et `GeoPointInput` que l'assistant de création d'un restaurant (prompt 14) assemblera. Les données géographiques sont importées hors de l'application, par `scripts/geo/` : l'application déployée ne lit que des données déjà chargées, sans aucune clé de service.
+
 ## 3. Flux principaux
 
 ### 3.1. Recherche de proximité

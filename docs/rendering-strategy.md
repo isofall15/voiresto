@@ -90,7 +90,7 @@ Les mutations passent par des actions serveur ; `src/app/api` ne contient que 
 | --- | --- | --- | --- |
 | `GET /api/restaurants/nearby` | Dynamique, lecture publique | `public`, courte durée partagée avec revalidation en arrière-plan (valeurs à calibrer en phase 8) | Paramètres validés, coordonnées arrondies, dix résultats au plus, champs minimaux |
 | `GET /api/restaurants/search` | Dynamique, lecture publique | Idem | Recherche par nom et par zone, mêmes limites |
-| `GET /api/geo/**` (pays, niveaux, enfants d'une unité) | Lecture publique | Longue durée, invalidation lors d'un import | Réponses minimales : identifiant et nom |
+| `GET /api/geography/levels` et `GET /api/geography/children` (niveaux d'un pays, enfants d'une unité ; phase 13) | Dynamique, lecture publique | `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` ; cache de données d'un jour, invalidé par l'étiquette `geography` lors d'un import | Réponses minimales : identifiant, nom, niveau ; 120 lectures par minute et par adresse IP |
 | `POST /api/webhooks/[prestataire]` | Dynamique | Aucun | Corps brut lu pour la vérification de signature ; réponse rapide |
 | `GET /api/cron/[tâche]` | Dynamique | Aucun | Secret vérifié ; tâche idempotente |
 

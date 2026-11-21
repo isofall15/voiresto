@@ -3,6 +3,7 @@
 - **Statut :** proposition de la phase 1, à valider avant la phase 5.
 - **Date :** 19 novembre 2026.
 - **Note de la phase 6 :** la table de subdivisions réalisée s'appelle `administrative_regions` (et non `administrative_units`), avec les noms traduits dans une colonne `translations` et la provenance dans les colonnes `source` et `data_version` ; les écarts sont listés dans [database.md](database.md), section 0.2. Les 24 pays sont chargés et leurs données vérifiées : section 4.3.
+- **Note de la phase 13 :** les subdivisions du Sénégal (pays pilote) et les emprises des 24 pays sont chargées ; sources, licences et vérifications : section 4.4 ; état pays par pays et lacunes : [geography-coverage.md](geography-coverage.md) ; mise en œuvre : sections 9 et 10, guide [runbooks/geography-import.md](runbooks/geography-import.md).
 - **Sources :** cahier des charges, parties 2.1, 4.2, 4.3 et 14 ; CLAUDE.md (aucune donnée officielle inventée).
 - **Documents liés :** [database.md](database.md), [architecture.md](architecture.md), [roles-permissions.md](roles-permissions.md).
 
@@ -173,6 +174,25 @@ Les fichiers `supabase/seed/001_currencies.sql` et `002_countries.sql` chargent 
 - Décisions de produit à confirmer : la langue par défaut des quatre pays à plusieurs langues officielles (Tchad en arabe, en particulier) ; la politique du téléphone, fixée à « facultatif » partout (question ouverte 1) ; l'activation des pays, tous inactifs au chargement (pays pilote : question ouverte 13).
 - Les moyens de paiement par pays (`country_payment_methods`) et les subdivisions administratives ne sont pas chargés : les premiers dépendent des prestataires retenus, les secondes sont importées au prompt 13.
 
+### 4.4. Données chargées en phase 13 : Sénégal (pays pilote) et emprises des pays
+
+Vérification du 21 novembre 2026. Aucune valeur n'a été saisie de mémoire : tout est lu dans une source publiée, contrôlé par script, puis écrit dans des fichiers versionnés (`scripts/geo/data/`) et dans des scripts de données de départ **générés** (`supabase/seed/004_country_bounds.sql` et `005_geography_sn.sql`, « ne pas modifier à la main »).
+
+| Donnée | Source (version, date) | Licence lue | Contrôles | Résultat |
+| --- | --- | --- | --- | --- |
+| Régions, départements et arrondissements du Sénégal (noms, codes de lieu, parenté, centres) | COD-AB Sénégal (limites administratives communes, niveaux 0 à 3), OCHA Field Information Services Section (FISS), d'après les données du Gouvernement du Sénégal (2009), mises à jour par OCHA ROWCA ; version v02, valide depuis le 20/05/2024, revue d'exactitude et d'exhaustivité du 30/10/2025 (https://data.humdata.org/dataset/cod-ab-sen) ; fichier `sen_admin_boundaries.xlsx`, SHA-256 `6ea6a22e7428aca7277935dc97ad6ab664ff3642f0871f9ec4ebfae2b2c4d23b` | Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO), lue sur la fiche du jeu de données le 21/11/2026 | Effectifs égaux à ceux de la fiche (14, 46, 125) ; aucun orphelin, doublon de code ni cycle ; parent d'un niveau plus haut ; centres dans l'emprise du pays ; rejeu sans doublon ; tests pgTAP | 185 unités chargées, aucun problème |
+| Emprises des 24 pays (rectangle englobant) | Natural Earth, Admin 0 – Countries, 1:50m, version v5.1.2 (dépôt `nvkelso/natural-earth-vector`), SHA-256 `3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb` | Domaine public, sans autorisation ni mention obligatoire (page « Terms of use » lue le 21/11/2026) | Codes alpha-3 **et** alpha-2 recoupés pour chaque pays ; bornes ordonnées et dans le globe (contrainte de la base) | 24 emprises, arrondies vers l'extérieur à trois décimales |
+
+Choix et limites de la phase 13 :
+
+- **Seuls les niveaux officiels disponibles sont chargés** : région, département et arrondissement. Les niveaux « commune » et « ville ou village » sont **déclarés** pour le Sénégal (le pays les possède), **facultatifs** et **sans unité** : la source officielle ouverte retenue s'arrête au troisième niveau. Aucune unité n'est inventée pour combler le trou : la saisie contrôlée (section 8) le couvre, et le rapport de couverture ([geography-coverage.md](geography-coverage.md), section 2.4) liste les pistes.
+- **Les trois niveaux officiels sont obligatoires** (`country_admin_levels.is_required`) : un restaurant du Sénégal ne peut passer « en attente de paiement » ou « actif » sans région, département et arrondissement (déclencheur `restaurants_validate_geography`).
+- **Nom local des niveaux** : en français seulement (langue officielle du pays). Aucune traduction d'un terme administratif n'est inventée : l'interface retombe sur la langue officielle du pays, puis sur un libellé générique traduit.
+- **Noms des unités** : la source ne fournit aucun nom dans une autre langue : `translations` reste vide, le nom officiel s'affiche dans les cinq langues.
+- **Le pays reste inactif** : son activation attend la revue humaine (section 5, étape 6) et la décision du propriétaire.
+- **Sources non utilisées pour le pilote** : GADM (exclue, section 4.1), GeoNames, OpenStreetMap, Wikidata et les tableaux de l'ANSD (candidates pour les niveaux fins, à décider).
+- **Attribution** : la licence CC BY-IGO exige de citer la source ; la page des mentions légales (à créer) la reprendra.
+
 ## 5. Processus de collecte et de normalisation par pays
 
 ```mermaid
@@ -198,6 +218,17 @@ flowchart TD
 8. **Mise en service :** le pays n'est activé (`is_enabled`) qu'une fois les contrôles et la revue réussis.
 
 Le volume des localités fines (villages, quartiers) peut être important. Le jeu de départ de `supabase/seed/` se limite aux niveaux officiels jusqu'à la commune ou à son équivalent ; les localités plus fines arrivent progressivement, par import après décision de licence et par suggestions validées.
+
+### 5.1. Outils (phase 13)
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run geo:build -- <pays>` | Étapes 3 à 5 : téléchargement vérifié (hôte autorisé, taille et délai bornés, empreinte SHA-256 contrôlée), lecture du classeur, normalisation, contrôles de qualité, puis écriture du fichier de données et du script de données de départ. Une empreinte différente **arrête** l'import. |
+| `npm run geo:check` | Contrôle de qualité de tous les fichiers de données versionnés (même contrôle que dans la suite de tests). |
+| `npm run geo:bounds` | Emprises des 24 pays (Natural Earth) : fichier de données et script de données de départ. |
+| `npm run geo:survey` | Sondage des fiches publiques des 24 pays (aucun téléchargement de données) pour le rapport de couverture. |
+
+Les scripts n'ont **aucune dépendance** ajoutée (lecteurs ZIP et XLSX écrits pour le projet, CLAUDE.md, section 2) et n'emploient **aucune clé de service** : ils ne parlent pas à la base. Ils produisent des fichiers ; la base les reçoit par `supabase db reset` (local) ou par la procédure de données de départ de [runbooks/environments.md](runbooks/environments.md). Procédure complète : [runbooks/geography-import.md](runbooks/geography-import.md).
 
 ## 6. Règles de normalisation
 
@@ -241,11 +272,23 @@ flowchart TD
 - Les emprises de pays proviennent d'une source de plausibilité (section 4) ; elles servent à détecter les inversions de latitude et de longitude, pas à interdire un point proche d'une frontière.
 - La position n'est pas obligatoirement contenue dans les limites de l'unité administrative choisie : les centroïdes seuls sont stockés. Un écart important déclenche un avertissement, pas un refus.
 
+
+**Mise en œuvre (phase 13).** L'emprise de chaque pays est dans quatre colonnes de `countries` (`bbox_west`, `bbox_south`, `bbox_east`, `bbox_north`) ; un pays sans emprise n'a aucun contrôle de plausibilité. Le serveur (`validateLocationAction`, fonction `checkPointPlausibility`) renvoie des **avertissements**, jamais un refus de frontière : `outside_country` (point à plus de 0,5 degré, soit environ 55 km, de l'emprise) et `maybe_swapped` (en plus, latitude et longitude échangées tomberaient dans le pays). Le point (0, 0) et les valeurs hors bornes sont refusés par le schéma des coordonnées. Les composants `GeoPointInput` (position du restaurant, bouton « Utiliser ma position », saisie manuelle, aucune carte) et `GeoSelect` (cascade) sont dans `src/features/geography/components/`.
+
 ## 10. Diffusion des listes dépendantes
 
 - Les listes de niveaux et d'enfants sont des données publiques qui changent rarement : elles sont servies en lecture seule, avec mise en cache de longue durée et invalidation lors d'un import.
 - Les réponses ne contiennent que l'identifiant et le nom (dans la langue courante), triés ; la taille de chaque réponse reste faible pour les réseaux lents.
 - La recherche par nom d'unité s'appuie sur l'index de similarité du champ de recherche ([database.md](database.md), section 6).
+
+
+**Mise en œuvre (phase 13).**
+
+- Routes publiques en lecture : `GET /api/geography/levels?country=<uuid>&locale=<langue>` et `GET /api/geography/children?country=<uuid>&locale=<langue>[&parent=<uuid>]` (enveloppe `safeRoute` : paramètres validés par un schéma strict, limitation de **120 lectures par minute et par adresse IP**, erreurs génériques). Réponse minimale : `{ options: [{ id, name, levelId }] }`, triée par nom dans la langue de la page, mille unités au plus (au-delà, l'incident est journalisé).
+- Cache : `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` ; côté serveur, cache de données de Next.js d'un jour (étiquette `geography`, à invalider avec `revalidateTag('geography')` après un import ou une correction). Une lecture en échec n'est jamais mise en cache.
+- **Colonnes lues** : le visiteur ne lit dans `administrative_regions` que `id`, `country_id`, `parent_id`, `level_id`, `code`, `name`, `translations` et `is_active` (privilèges de colonnes, migration `20261121200000`) ; les requêtes ne demandent d'ailleurs jamais « toutes les colonnes ».
+- **Un enfant peut être de n'importe quel niveau plus bas** : un niveau sans donnée sous le choix est sauté (la cascade se pilote par les données, pas par une liste fixe de niveaux), et le niveau de chaque unité est dans `levelId`.
+- Côté navigateur : `GeoSelect` charge une seule liste à la fois, annule la lecture périmée, borne chaque lecture à 12 secondes et propose « Réessayer » sans perdre les choix déjà faits.
 
 ## 11. Plan de déploiement par lots
 
@@ -257,6 +300,9 @@ flowchart TD
 | 4 | Autres marchés d'Afrique subsaharienne listés dans le cahier | Notamment les pays dont les niveaux diffèrent le plus |
 
 La liste complète des pays est celle de la partie 2.1 du cahier. L'ordre est une proposition fondée sur celui du cahier.
+
+
+**État au 21 novembre 2026.** Lot 1 : Sénégal chargé (régions, départements, arrondissements), à relire avant activation. Lots 2 à 4 : la fiche COD-AB d'OCHA existe pour les 23 autres pays, aucun n'est chargé ; détail et lacunes dans [geography-coverage.md](geography-coverage.md), section 3.
 
 ## 12. Risques
 

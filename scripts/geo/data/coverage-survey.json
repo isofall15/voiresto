@@ -1,0 +1,774 @@
+{
+  "surveyedOn": "2026-11-21",
+  "method": "Fiche publique « cod-ab-<iso3> » de la plateforme HDX (API CKAN package_show). Aucun jeu de données téléchargé. « levels » est lu dans la description de la fiche ; null : à lire sur la fiche.",
+  "countries": [
+    {
+      "iso2": "SN",
+      "iso3": "SEN",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-sen",
+      "title": "Senegal - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2024-05-20T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Government of Senegal, 2009 (updated by OCHA/ROWCA) 04 august 2018",
+      "levels": [
+        {
+          "level": 1,
+          "count": 14,
+          "name": "region"
+        },
+        {
+          "level": 2,
+          "count": 46,
+          "name": "departement"
+        },
+        {
+          "level": 3,
+          "count": 125,
+          "name": "arrondissement"
+        }
+      ],
+      "xlsx": {
+        "name": "sen_admin_boundaries.xlsx",
+        "size": 64676,
+        "url": "https://data.humdata.org/dataset/bd9bc484-155d-41a3-87cf-064310a94492/resource/e00d617f-4b64-4a63-81eb-1f5c3bba649e/download/sen_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "CI",
+      "iso3": "CIV",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-civ",
+      "title": "Côte d'Ivoire - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2018-07-06T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-08-14",
+      "source": "Comité National de Télédétection et d'Information Géographique (CNTIG)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 33,
+          "name": "District, Autonomous City"
+        },
+        {
+          "level": 2,
+          "count": 108,
+          "name": "Region"
+        },
+        {
+          "level": 3,
+          "count": 510,
+          "name": "Department"
+        }
+      ],
+      "xlsx": {
+        "name": "civ_admin_boundaries.xlsx",
+        "size": 206811,
+        "url": "https://data.humdata.org/dataset/503a9167-ba56-4174-b160-bdb0fb703719/resource/00635da7-ec8f-46ed-882d-7318f05dbf12/download/civ_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "BJ",
+      "iso3": "BEN",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-ben",
+      "title": "Benin - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-08-16T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Secondary Administrative Level Boundary (SALB) Project, OCHA ROWCA",
+      "levels": [
+        {
+          "level": 1,
+          "count": 12,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 77,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "ben_admin_boundaries.xlsx",
+        "size": 29636,
+        "url": "https://data.humdata.org/dataset/494229d9-eee0-4872-8864-2baf98691554/resource/a7b70805-6a9b-4f67-b05e-97129dca324d/download/ben_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "TG",
+      "iso3": "TGO",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-tgo",
+      "title": "Togo - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2021-01-07T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Global Administrative Unit Layers (GAUL)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 5,
+          "name": "Region"
+        },
+        {
+          "level": 2,
+          "count": 40,
+          "name": "Prefecture"
+        },
+        {
+          "level": 3,
+          "count": 373,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "tgo_admin_boundaries.xlsx",
+        "size": 131541,
+        "url": "https://data.humdata.org/dataset/e6439952-e487-4682-8251-e9688aac60e1/resource/ed920639-dad1-43a5-bd84-5c0ae5634167/download/tgo_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "BF",
+      "iso3": "BFA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-bfa",
+      "title": "Burkina Faso - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2025-08-01T00:00:00 TO 2025-12-16T23:59:59]",
+      "lastModified": "2026-04-02",
+      "source": "Institut Geographique Burkina (IGB)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 17,
+          "name": "Région"
+        },
+        {
+          "level": 2,
+          "count": 47,
+          "name": "Province"
+        },
+        {
+          "level": 3,
+          "count": 351,
+          "name": "Commune"
+        }
+      ],
+      "xlsx": {
+        "name": "bfa_admin_boundaries.xlsx",
+        "size": 124935,
+        "url": "https://data.humdata.org/dataset/2940ed80-4b69-4b98-abaf-af79088852c5/resource/6bf2c812-466f-4fc1-8ba7-6276c6c5deaa/download/bfa_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "ML",
+      "iso3": "MLI",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-mli",
+      "title": "Mali - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2025-09-04T00:00:00 TO 2025-09-04T23:59:59]",
+      "lastModified": "2026-04-02",
+      "source": "Mali Institut Géographique  (IGM)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 20,
+          "name": "Région"
+        },
+        {
+          "level": 2,
+          "count": 160,
+          "name": "Cercle"
+        }
+      ],
+      "xlsx": {
+        "name": "mli_admin_boundaries.xlsx",
+        "size": 53055,
+        "url": "https://data.humdata.org/dataset/d2ec62bb-5a93-436d-8297-88b3ee9b6818/resource/3374291a-7d3b-4fdc-99bb-f3932b45aa41/download/mli_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "NE",
+      "iso3": "NER",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-ner",
+      "title": "Niger - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2023-07-20T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "IGNN",
+      "levels": [
+        {
+          "level": 1,
+          "count": 8,
+          "name": "Region (Région)"
+        },
+        {
+          "level": 2,
+          "count": 67,
+          "name": "SD0"
+        },
+        {
+          "level": 3,
+          "count": 266,
+          "name": "Commune"
+        }
+      ],
+      "xlsx": {
+        "name": "ner_admin_boundaries.xlsx",
+        "size": 118892,
+        "url": "https://data.humdata.org/dataset/c0e0998c-b45a-4aea-ac06-c1de1d94e596/resource/b5143bc8-4a17-4cc1-8b3d-d122a17b841b/download/ner_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "GW",
+      "iso3": "GNB",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-gnb",
+      "title": "Guinea-Bissau - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2021-06-09T00:00:00 TO 2024-10-24T23:59:59]",
+      "lastModified": "2026-08-14",
+      "source": "Second Administrative Level Boundaries (SALB)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 9,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 39,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "gnb_admin_boundaries.xlsx",
+        "size": 24486,
+        "url": "https://data.humdata.org/dataset/3db6297f-55d7-4e79-8969-281b1838ef79/resource/8aeca94e-2338-45af-8f9e-58902df2a237/download/gnb_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "CM",
+      "iso3": "CMR",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-cmr",
+      "title": "Cameroon - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-01-04T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Institut National de Cartographie (INC)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 10,
+          "name": "Region (Région)"
+        },
+        {
+          "level": 2,
+          "count": 58,
+          "name": "Department (Département)"
+        },
+        {
+          "level": 3,
+          "count": 360,
+          "name": "Arrondissement"
+        }
+      ],
+      "xlsx": {
+        "name": "cmr_admin_boundaries.xlsx",
+        "size": 146413,
+        "url": "https://data.humdata.org/dataset/b13f08ef-92ee-4446-9b0a-e219f5c25415/resource/138363cd-875e-474a-9896-9c8edfac766b/download/cmr_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "CF",
+      "iso3": "CAF",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-caf",
+      "title": "Central African Republic - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2024-05-30T00:00:00 TO 2026-03-06T23:59:59]",
+      "lastModified": "2026-04-01",
+      "source": "ICASEES",
+      "levels": [
+        {
+          "level": 1,
+          "count": 20,
+          "name": "Préfecture"
+        },
+        {
+          "level": 2,
+          "count": 85,
+          "name": "Sous-préfecture"
+        }
+      ],
+      "xlsx": {
+        "name": "caf_admin_boundaries.xlsx",
+        "size": 36078,
+        "url": "https://data.humdata.org/dataset/78d80f16-b9ff-49cd-8195-d96efcf3b669/resource/f73c8714-f00b-4617-b5e8-661600b38187/download/caf_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "CG",
+      "iso3": "COG",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-cog",
+      "title": "Congo - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-06-17T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Global Administrative Unit Layers (GAUL)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 12,
+          "name": "Department"
+        },
+        {
+          "level": 2,
+          "count": 89,
+          "name": "District"
+        }
+      ],
+      "xlsx": {
+        "name": "cog_admin_boundaries.xlsx",
+        "size": 27596,
+        "url": "https://data.humdata.org/dataset/762e2263-c6f1-4ef6-a3bc-48338a6484a8/resource/093c7b7b-df14-4e42-a1e9-9272a6ae627a/download/cog_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "GA",
+      "iso3": "GAB",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-gab",
+      "title": "Gabon - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2026-06-01T00:00:00 TO 2026-06-01T23:59:59]",
+      "lastModified": "2026-09-08",
+      "source": "INC Gabon (Institut National de Cartographie)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 9,
+          "name": "Province"
+        },
+        {
+          "level": 2,
+          "count": 48,
+          "name": "Departement"
+        }
+      ],
+      "xlsx": {
+        "name": "gab_admin_boundaries.xlsx",
+        "size": 15533,
+        "url": "https://data.humdata.org/dataset/d8d992f3-5374-448f-a3d5-bed7c1925a11/resource/ce6341b8-8264-4c47-b548-105633f28498/download/gab_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "TD",
+      "iso3": "TCD",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-tcd",
+      "title": "Chad - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2025-02-12T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Institut National de la Statistique, des Etudes Economiques et Démographiques du Tchad",
+      "levels": [
+        {
+          "level": 1,
+          "count": 23,
+          "name": "Province"
+        },
+        {
+          "level": 2,
+          "count": 70,
+          "name": "Departement"
+        }
+      ],
+      "xlsx": {
+        "name": "tcd_admin_boundaries.xlsx",
+        "size": 28697,
+        "url": "https://data.humdata.org/dataset/f01c8222-b67d-41ff-954a-731aafd4466b/resource/124de5ed-a073-4ac9-9d96-e1317206ccf2/download/tcd_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "GQ",
+      "iso3": "GNQ",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-gnq",
+      "title": "Equatorial Guinea - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2021-07-15T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "www.gadm.org",
+      "levels": [
+        {
+          "level": 1,
+          "count": 7,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 32,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "gnq_admin_boundaries.xlsx",
+        "size": 19478,
+        "url": "https://data.humdata.org/dataset/0c1a3093-c97d-48a2-a992-e652ebcbf05c/resource/ffe0af63-2e3c-48da-a640-e7d5a3faf30a/download/gnq_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "NG",
+      "iso3": "NGA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-nga",
+      "title": "Nigeria - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-04-17T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-04-16",
+      "source": "Office for the Surveyor General of the Federation of Nigeria (OSGOF), Ehealth, United Nations Cartographic Section (UNCS)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 37,
+          "name": "State"
+        },
+        {
+          "level": 2,
+          "count": 774,
+          "name": "Local Governement Area"
+        },
+        {
+          "level": 3,
+          "count": 714,
+          "name": "Ward, partial coverage"
+        }
+      ],
+      "xlsx": {
+        "name": "nga_admin_boundaries.xlsx",
+        "size": 528414,
+        "url": "https://data.humdata.org/dataset/81ac1d38-f603-4a98-804d-325c658599a3/resource/f1865f35-a07e-4de3-9183-e4222e475527/download/nga_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "GH",
+      "iso3": "GHA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-gha",
+      "title": "Ghana - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2021-03-08T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-08-14",
+      "source": "Ghana Statistical Services (GSS)",
+      "levels": [
+        {
+          "level": 1,
+          "count": 16,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 260,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "gha_admin_boundaries.xlsx",
+        "size": 95171,
+        "url": "https://data.humdata.org/dataset/dc4c17cf-59d9-478c-b2b7-acd889241194/resource/a22272f6-1212-497e-b9cc-61f0cbedc551/download/gha_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "GN",
+      "iso3": "GIN",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-gin",
+      "title": "Guinea - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2016-03-04T00:00:00 TO 2024-10-24T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "World Food Programme",
+      "levels": [
+        {
+          "level": 1,
+          "count": 8,
+          "name": "Region"
+        },
+        {
+          "level": 2,
+          "count": 34,
+          "name": "Prefecture"
+        },
+        {
+          "level": 3,
+          "count": 340,
+          "name": "Sub-prefecture"
+        }
+      ],
+      "xlsx": {
+        "name": "gin_admin_boundaries.xlsx",
+        "size": 145734,
+        "url": "https://data.humdata.org/dataset/f814a950-4d4e-4f46-a880-4da5522f14c4/resource/9602b6a7-8b49-4250-beeb-35780987a9af/download/gin_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "RW",
+      "iso3": "RWA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-rwa",
+      "title": "Rwanda - Subnational Administrative Boundaries",
+      "codLevel": "cod-standard",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2018-09-27T00:00:00 TO 2025-01-09T23:59:59]",
+      "lastModified": "2022-06-09",
+      "source": "National Institute of Statistics of Rwanda (NISR).",
+      "levels": null,
+      "xlsx": {
+        "name": "rwa_gazetteer_rphc2012_v2.xlsx",
+        "size": 161901,
+        "url": "https://data.humdata.org/dataset/2768bdfd-6486-4963-8e3d-e63149478eb4/resource/95b0f509-7bbb-44cb-a783-92c8208fdfea/download/rwa_gazetteer_rphc2012_v2.xlsx"
+      }
+    },
+    {
+      "iso2": "TZ",
+      "iso3": "TZA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-tza",
+      "title": "United Republic of Tanzania - Subnational Administrative Boundaries",
+      "codLevel": "cod-standard",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2018-10-19T00:00:00 TO *]",
+      "lastModified": "2023-07-12",
+      "source": "Tanzania National Bureau of Statistics / UN OCHA ROSA",
+      "levels": null,
+      "xlsx": {
+        "name": "tza_admgz_20181019.xlsx",
+        "size": 187035,
+        "url": "https://data.humdata.org/dataset/451bdd28-d06d-46ea-91c0-2e081f884395/resource/076ad43a-0651-4077-87ed-40eb0f52112f/download/tza_admgz_20181019.xlsx"
+      }
+    },
+    {
+      "iso2": "KE",
+      "iso3": "KEN",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-ken",
+      "title": "Kenya - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-10-31T00:00:00 TO 2025-01-28T23:59:59]",
+      "lastModified": "2026-08-14",
+      "source": "IEBC",
+      "levels": [
+        {
+          "level": 1,
+          "count": 47,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 290,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "ken_admin_boundaries.xlsx",
+        "size": 64105,
+        "url": "https://data.humdata.org/dataset/2c0b7571-4bef-4347-9b81-b2174c13f9ef/resource/c3b91a6c-13d3-49f2-8257-f843ab4702ed/download/ken_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "UG",
+      "iso3": "UGA",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-uga",
+      "title": "Uganda - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2020-08-24T00:00:00 TO 2026-09-21T23:59:59]",
+      "lastModified": "2026-09-24",
+      "source": "Uganda Bureau of Statistics with support from WHO",
+      "levels": [
+        {
+          "level": 1,
+          "count": 4,
+          "name": "Region"
+        },
+        {
+          "level": 2,
+          "count": 135,
+          "name": "District"
+        },
+        {
+          "level": 3,
+          "count": 203,
+          "name": "Sub-county, parish, village"
+        },
+        {
+          "level": 4,
+          "count": 1520,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "uga_admin_boundaries.xlsx",
+        "size": 375027,
+        "url": "https://data.humdata.org/dataset/6d6d1495-196b-49d0-86b9-dc9022cde8e7/resource/a4455203-1b98-4279-b434-8632afe80e05/download/uga_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "ZM",
+      "iso3": "ZMB",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-zmb",
+      "title": "Zambia - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2023-06-29T00:00:00 TO 2025-10-30T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "Disaster Management and Mitigation Unit (DMMU) Zambia",
+      "levels": [
+        {
+          "level": 1,
+          "count": 10,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 116,
+          "name": ""
+        },
+        {
+          "level": 3,
+          "count": 156,
+          "name": ""
+        },
+        {
+          "level": 4,
+          "count": 1853,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "zmb_admin_boundaries.xlsx",
+        "size": 662108,
+        "url": "https://data.humdata.org/dataset/01c71cfd-32ff-4a32-a1dd-5909702c12db/resource/ce1f0767-d702-41ea-9307-385c55b8bbf1/download/zmb_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "MW",
+      "iso3": "MWI",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-mwi",
+      "title": "Malawi - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2023-04-05T00:00:00 TO 2024-10-04T23:59:59]",
+      "lastModified": "2026-01-26",
+      "source": "National Statistics Office of Malawi",
+      "levels": [
+        {
+          "level": 1,
+          "count": 3,
+          "name": ""
+        },
+        {
+          "level": 2,
+          "count": 32,
+          "name": ""
+        },
+        {
+          "level": 3,
+          "count": 433,
+          "name": ""
+        }
+      ],
+      "xlsx": {
+        "name": "mwi_admin_boundaries.xlsx",
+        "size": 154529,
+        "url": "https://data.humdata.org/dataset/20eb8e5b-134d-41d8-a56f-4f358f7faf16/resource/a3d1986a-3384-427c-b3e1-3f3831af240b/download/mwi_admin_boundaries.xlsx"
+      }
+    },
+    {
+      "iso2": "CD",
+      "iso3": "COD",
+      "status": "fiche trouvée",
+      "dataset": "cod-ab-cod",
+      "title": "Democratic Republic of the Congo - Subnational Administrative Boundaries",
+      "codLevel": "cod-enhanced",
+      "licence": "cc-by-igo",
+      "licenceTitle": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+      "datasetDate": "[2019-09-11T00:00:00 TO 2024-12-20T23:59:59]",
+      "lastModified": "2026-04-16",
+      "source": "Referenciel Géographique Commun",
+      "levels": [
+        {
+          "level": 1,
+          "count": 26,
+          "name": "Province"
+        },
+        {
+          "level": 2,
+          "count": 164,
+          "name": "Territory / Territorie"
+        },
+        {
+          "level": 3,
+          "count": 519,
+          "name": "Health zone / Zone de santé"
+        }
+      ],
+      "xlsx": {
+        "name": "cod_admin_boundaries.xlsx",
+        "size": 147678,
+        "url": "https://data.humdata.org/dataset/f42132b9-8cc6-4201-b020-9259c56e8868/resource/9a9f9847-6a62-461f-bba9-ac8fce5f4831/download/cod_admin_boundaries.xlsx"
+      }
+    }
+  ]
+}

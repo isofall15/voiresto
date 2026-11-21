@@ -86,7 +86,8 @@ select columns_are(
   'public', 'countries',
   array[
     'id', 'iso2', 'iso3', 'names', 'dial_code', 'currency_code', 'default_timezone', 'default_locale',
-    'phone_policy', 'is_active', 'economic_zone', 'created_at', 'updated_at'
+    'phone_policy', 'is_active', 'economic_zone', 'created_at', 'updated_at',
+    'bbox_west', 'bbox_south', 'bbox_east', 'bbox_north'
   ],
   'countries : colonnes exactes'
 );

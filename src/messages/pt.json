@@ -284,5 +284,89 @@
       "dialLabel": "Indicativo do país",
       "dialPlaceholder": "País"
     }
+  },
+  "geography": {
+    "select": {
+      "country": {
+        "label": "País",
+        "placeholder": "Escolher um país"
+      },
+      "placeholder": "Escolher…",
+      "loading": "A carregar…",
+      "loadError": "Não foi possível carregar a lista. Verifique a sua ligação.",
+      "retry": "Tentar de novo",
+      "levels": {
+        "region": "Região",
+        "department": "Departamento",
+        "arrondissement": "Distrito",
+        "commune": "Comuna",
+        "locality": "Cidade ou aldeia",
+        "other": "Zona"
+      },
+      "manual": {
+        "toggle": "A minha cidade ou aldeia não está na lista",
+        "label": "Nome da minha cidade ou aldeia",
+        "hint": "A nossa equipa vai verificar este nome.",
+        "cancel": "Escolher na lista"
+      },
+      "errors": {
+        "country_unknown": "Escolha um país.",
+        "unit_unknown": "Esta escolha não existe. Escolha de novo.",
+        "unit_inactive": "Esta escolha já não está disponível. Escolha de novo.",
+        "unit_duplicate": "Esta escolha está repetida. Escolha de novo.",
+        "wrong_country": "Esta escolha não pertence a este país.",
+        "wrong_parent": "Esta escolha não corresponde à zona escolhida antes.",
+        "level_order": "Esta escolha não está no nível certo.",
+        "required_level_missing": "Esta escolha é obrigatória.",
+        "manual_locality_conflict": "Escolha uma cidade ou aldeia na lista, ou escreva o nome, mas não as duas coisas.",
+        "too_short": "Escreva pelo menos 2 letras.",
+        "too_long": "Escreva no máximo 120 caracteres.",
+        "invalid_characters": "Retire os sinais < e >."
+      }
+    },
+    "point": {
+      "title": "Posição do restaurante",
+      "notVisitor": "É a localização do seu restaurante, não a sua posição como visitante.",
+      "useMyPosition": "Usar a minha posição",
+      "useAgain": "Usar de novo a minha posição atual",
+      "locating": "A procurar a posição…",
+      "found": "Posição encontrada.",
+      "accuracy": "Precisão: cerca de {meters} m.",
+      "latitude": {
+        "label": "Latitude",
+        "hint": "Entre -90 e 90. Exemplo: 14.6928"
+      },
+      "longitude": {
+        "label": "Longitude",
+        "hint": "Entre -180 e 180. Exemplo: -17.4467"
+      },
+      "errors": {
+        "required": "Escreva um valor.",
+        "invalid_decimal": "Escreva um número com ponto, por exemplo 14.6928.",
+        "out_of_range_latitude": "A latitude está entre -90 e 90.",
+        "out_of_range_longitude": "A longitude está entre -180 e 180.",
+        "null_island": "O ponto 0, 0 não é uma posição real."
+      },
+      "geoErrors": {
+        "denied": "Recusou o acesso à sua posição. Permita-o no navegador ou escreva as coordenadas.",
+        "unavailable": "A sua posição não foi encontrada. Tente ao ar livre ou escreva as coordenadas.",
+        "timeout": "A procura demora demasiado. Tente de novo ou escreva as coordenadas.",
+        "unsupported": "Este navegador não consegue dar a sua posição. Escreva as coordenadas."
+      },
+      "warnings": {
+        "outside_country": "Este ponto parece estar fora do país escolhido. Verifique-o.",
+        "maybe_swapped": "A latitude e a longitude parecem estar trocadas."
+      }
+    },
+    "demo": {
+      "title": "Verificação da localização",
+      "intro": "Página de verificação, reservada ao ambiente local.",
+      "submit": "Verificar",
+      "submitting": "A verificar…",
+      "valid": "Localização válida.",
+      "manualFlagged": "A nossa equipa vai verificar o nome do local escrito.",
+      "warningsTitle": "A verificar",
+      "fixErrors": "Corrija os campos assinalados."
+    }
   }
 }

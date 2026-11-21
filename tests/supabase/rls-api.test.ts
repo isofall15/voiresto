@@ -17,6 +17,9 @@ let owner: Account;
 let other: Account;
 let staff: Account; // administrateur sans aucune permission
 let countryId: string;
+// Localisation réelle du pays pilote (graines du prompt 13) : région, département et arrondissement de Dakar. Le Sénégal déclare ces
+// trois niveaux obligatoires : un restaurant ne peut passer « actif » sans eux (déclencheur de cohérence de la localisation).
+let location: { region_id: string; department_id: string; arrondissement_id: string };
 let restaurantId: string;
 let otherRestaurantId: string;
 
@@ -71,6 +74,7 @@ function newRestaurant(ownerId: string, slug: string) {
     slug,
     name: `Essai ${slug}`,
     country_id: countryId,
+    ...location,
     neighborhood: 'Plateau',
     phone_country_code: '221',
     phone_number: '771234567',
@@ -87,6 +91,21 @@ beforeAll(async () => {
   const country = await anon.from('countries').select('id').eq('iso2', 'SN').single();
   expect(country.error, 'le visiteur lit les pays (référentiel public)').toBeNull();
   countryId = country.data!.id;
+
+  const chain = await admin
+    .from('administrative_regions')
+    .select('id, code')
+    .in('code', ['SN01', 'SN0101', 'SN010101']);
+  expect(
+    chain.error,
+    'lecture de la localisation de Dakar (données de départ du pays pilote)',
+  ).toBeNull();
+  const idOf = (code: string) => chain.data!.find((row) => row.code === code)!.id as string;
+  location = {
+    region_id: idOf('SN01'),
+    department_id: idOf('SN0101'),
+    arrondissement_id: idOf('SN010101'),
+  };
 
   owner = await createAccount('restaurateur', 'proprietaire');
   other = await createAccount('restaurateur', 'autre');

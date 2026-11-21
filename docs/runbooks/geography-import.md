@@ -1,0 +1,38 @@
+# Guide d'exploitation : import d'un pays
+
+- **Statut :** phase 13 (21 novembre 2026).
+- **Documents liés :** [geography-strategy.md](../geography-strategy.md), [geography-coverage.md](../geography-coverage.md), [environments.md](environments.md).
+
+## 1. Principe
+
+Les données géographiques ne sont **jamais importées par l'application déployée** : un script produit des fichiers versionnés, la base les reçoit comme des données de départ. Rien n'est saisi de mémoire ; une donnée introuvable est signalée dans le rapport de couverture, jamais comblée.
+
+## 2. Importer un pays (exemple : le Sénégal)
+
+1. **Inventaire** : lire la hiérarchie officielle du pays et choisir les niveaux, leurs noms locaux et leur correspondance avec le cahier (région, département, arrondissement, commune, ville ou village). Aucun niveau inexistant n'est déclaré ; un niveau déclaré sans donnée est facultatif.
+2. **Source et licence** : repérer la fiche COD-AB du pays (`npm run geo:survey` donne la liste), **relire la licence sur la fiche** et noter l'adresse du classeur XLSX.
+3. **Configuration** : créer `scripts/geo/countries/<pays>.json` sur le modèle de `sn.json` (source, licence, version, niveaux, effectifs attendus). Pour la première récupération, laisser l'empreinte vide dans un essai local ; la consigner ensuite.
+4. **Import** : `npm run geo:build -- <PAYS>`. Le script télécharge dans `.geo-cache/` (ignoré par Git), vérifie l'empreinte, lit le classeur, contrôle la qualité (orphelins, doublons de code, cycles, homonymes, effectifs, emprise) et **s'arrête au premier problème**. Il écrit `scripts/geo/data/<pays>.json` et `supabase/seed/005_geography_<pays>.sql`.
+5. **Vérification en base** : `npm run db:reset` puis `npm run test:db` ; ajouter les effectifs du pays aux tests de base (modèle : `26-geography-read-and-import.test.sql`).
+6. **Revue humaine** : une personne qui connaît le pays relit les niveaux, les noms locaux et un échantillon d'unités ; le résultat est consigné dans le rapport de couverture.
+7. **Mise en service** : `update public.countries set is_active = true where iso2 = '<PAYS>'`, **seulement** après la revue et sur décision du propriétaire. Invalider le cache : `revalidateTag('geography')` (ou attendre un jour).
+8. **Rapport** : mettre à jour [geography-coverage.md](../geography-coverage.md) et la section 4.4 de la stratégie.
+
+## 3. Si l'empreinte change
+
+Un fichier source différent de celui consigné **arrête l'import** : la source a été mise à jour (ou remplacée). Relire la licence et le contenu de la fiche, comparer les effectifs, puis consigner la nouvelle empreinte et la nouvelle version dans le fichier de configuration. Les unités disparues ne sont jamais supprimées si des restaurants y sont rattachés : elles sont désactivées (`is_active`) et reliées à leur remplaçante (geography-strategy.md, section 7).
+
+## 4. Veille (revue annuelle de chaque pays actif)
+
+| Pays | Organismes à consulter |
+| --- | --- |
+| Sénégal | Fiche COD-AB d'OCHA (`cod-ab-sen`) ; Agence nationale de la statistique et de la démographie (ANSD) ; ministère chargé des collectivités territoriales |
+| Autres pays | La fiche COD-AB du pays (voir le rapport de couverture) et l'organisme national de statistique ; la liste détaillée sera complétée au fil des imports |
+
+## 5. Mise à jour du rapport de couverture
+
+`npm run geo:survey` relit les fiches des 24 pays ; `npm run geo:check` contrôle tous les fichiers de données. Les deux sont rejouables sans effet de bord.
+
+## 6. Piège local : cache de données après une recréation de la base
+
+Les listes de pays, de niveaux et d’unités sont mises en cache par Next.js (dossier `.next/cache/fetch-cache`, un jour). Une recréation de la base (`npm run db:reset`, `npm run test:db`) donne de **nouveaux identifiants** aux pays : si l’application a été construite avant, les tests de parcours de la géographie reçoivent d’anciens identifiants et la validation répond « pays inconnu ». Après toute recréation de la base, **reconstruire** (`npm run build`) ou supprimer `.next/cache/fetch-cache` avant de lancer les tests de parcours. Aucun effet en production : les identifiants des pays y sont stables (les données de départ sont idempotentes).

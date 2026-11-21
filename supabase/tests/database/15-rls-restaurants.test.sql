@@ -3,6 +3,15 @@ begin;
 
 select plan(252);
 
+-- Départ « sans géographie » (état d'avant le prompt 13) : les graines chargent désormais les subdivisions et les niveaux
+-- du pays pilote (Sénégal), dont trois niveaux obligatoires. Ce test crée ses propres restaurants (et, selon le cas, ses propres
+-- niveaux) dans ce pays : il repart d'une base sans géographie, comme avant. Le retrait reste local à la transaction (annulée à la
+-- fin) ; les gâchettes ordinaires sont suspendues le temps du retrait (clés étrangères entre subdivisions).
+set local session_replication_role = replica;
+delete from public.administrative_regions where country_id = (select id from public.countries where iso2 = 'SN');
+delete from public.country_admin_levels where country_id = (select id from public.countries where iso2 = 'SN');
+set local session_replication_role = origin;
+
 -- ---------------------------------------------------------------------------------------------------------
 -- Identités : propriétaire A, autre restaurateur B, administrateur sans permission, administrateur avec une
 -- permission individuelle (users:read) et superadministrateur. Des administrateurs « à permission unique » et

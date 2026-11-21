@@ -1,4 +1,4 @@
-Scripts d'outillage : vérification des dépendances, des traductions et de l'environnement.
+Scripts d'outillage : vérification des dépendances, des traductions et de l'environnement, import des données géographiques.
 
 | Script | Rôle |
 | --- | --- |
@@ -10,6 +10,7 @@ Scripts d'outillage : vérification des dépendances, des traductions et de l'en
 | `check-translations.mjs` | Cohérence des fichiers de traduction. |
 | `brand/` | Génération et contrôle des ressources de marque. |
 | `test-db.mjs` | `npm run test:db` : recrée la base de zéro (`supabase db reset`), puis lance les tests pgTAP (`supabase test db`) ; `--no-reset` pour itérer. Rejoue au plus deux fois une erreur de connexion passagère, jamais un vrai échec. |
+| `geo/` | Import des données géographiques (phase 13) : `npm run geo:build`, `geo:check`, `geo:bounds`, `geo:survey` ; voir `geo/README.md`. |
 | `lib/supabase-cli.mjs` | Appel de la CLI Supabase installée dans le projet, avec relance ciblée des erreurs de connexion passagères. |
 
 Voir [docs/runbooks/environments.md](../docs/runbooks/environments.md).

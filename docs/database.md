@@ -44,8 +44,10 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261119230600_storage_buckets_and_policies.sql` | Seaux `restaurant-photos` et `menu-photos` (privés, 5 Mio, JPEG, PNG, WebP) et leurs politiques |
 | `20261119230700_policy_posture_audit.sql` | **Fait échouer la migration** si une règle de posture est rompue (RLS forcée, politique sans rôle ou toujours vraie, écriture du visiteur, vue sans `security_invoker`, fonction exposée ou sans `search_path`) |
 | `20261119230800_foreign_key_indexes.sql` | Index des deux clés étrangères composites signalées par l'analyseur de performance |
+| `20261120090000_handle_new_user.sql` | Déclencheur d'inscription : crée le profil et le rôle « restaurateur » à chaque nouveau compte (phase 10) |
+| `20261121200000_geography_bounds_and_public_read.sql` | Emprise des pays (`countries.bbox_*`, quatre colonnes liées par une contrainte) ; lecture publique des subdivisions limitée aux colonnes utiles (privilèges de colonnes du rôle `anon`) |
 
-Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays) et `003_pricing_plans.sql` (prix de base de l'abonnement en XOF et XAF). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), section 4.3 et [pricing-currency-policy.md](pricing-currency-policy.md). **Les tarifs des autres devises ne sont pas chargés** : ils seront ajoutés après validation par le propriétaire. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
+Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement en XOF et XAF), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_sn.sql` (niveaux et 185 subdivisions du Sénégal, générée à partir de `scripts/geo/data/sn.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Les tarifs des autres devises ne sont pas chargés** : ils seront ajoutés après validation par le propriétaire. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
 ### 0.2. Écarts avec la conception de la phase 1
 
@@ -62,7 +64,7 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Subdivisions | `administrative_units` avec `administrative_unit_names` et `geo_import_batches` | **`administrative_regions`**, noms traduits en `jsonb` (`translations`), provenance dans les colonnes `source` et `data_version` | Prompt (et prompts 07 et 13, qui citent `administrative_regions`). Moins de tables ; la traçabilité d'import détaillée (licence, empreinte) pourra être ajoutée par migration au prompt 13 si besoin |
 | Niveau d'une unité | `level_id` | `level_id` (clé étrangère composite avec le pays) | Identique au principe ; la clé composite garantit que le niveau est du même pays |
 | `country_admin_levels` | `slot` | `hierarchy_level` (énumération) | Même rôle, nom plus explicite |
-| Pays | `is_enabled`, `phone_required_at_signup` (booléen), `bounding_box` | `is_active`, `phone_policy` (énumération `required`/`optional`), `default_locale` ; **pas** d'`bounding_box` | Prompt. L'emprise (plausibilité des coordonnées) sera ajoutée avec les restaurants. Tous les pays sont créés inactifs |
+| Pays | `is_enabled`, `phone_required_at_signup` (booléen), `bounding_box` | `is_active`, `phone_policy` (énumération `required`/`optional`), `default_locale` ; **pas** d'`bounding_box` | Prompt. L'emprise (plausibilité des coordonnées) est ajoutée au prompt 13 : quatre colonnes `bbox_west`, `bbox_south`, `bbox_east` et `bbox_north` (Natural Earth, domaine public). Tous les pays sont créés inactifs |
 | Extensions | `postgis`, `pgcrypto`, `citext`, `pg_trgm` (schéma `extensions`) ; `unaccent` et `btree_gist` ajoutées avec les tables qui en ont besoin ; pgTAP pour les tests | `postgis`, `pgcrypto`, `citext`, `pg_trgm` en phase 6 ; **`btree_gist` ajoutée en phase 7** ; `unaccent` pas encore | `btree_gist` sert les contraintes d'exclusion (tarifs, sponsorisations). `unaccent` viendra avec la recherche par nom (phase de recherche) |
 | Fonctions d'aide | Schéma `private` | Idem : `private.set_updated_at()` et `private.assert_valid_timezone()` | Conforme |
 | Statuts d'un restaurant | `draft`, `active`, `inactive`, `suspended` | Plus `pending_payment` et `archived` | Prompt 07. `archived` remplace la suppression logique (`deleted_at` n'existe pas) |
@@ -475,6 +477,8 @@ Table hiérarchique unique pour les subdivisions de tous les pays ([geography-st
 
 Index : `(country_id, parent_id, level_id)`, `(country_id, level_id)`, trigramme GIN sur `name`, unicité `(country_id, level_id, code)` lorsque le code existe.
 
+**Lecture publique (prompt 13).** Le visiteur (`anon`) ne lit que `id`, `country_id`, `parent_id`, `level_id`, `code`, `name`, `translations` et `is_active` (privilèges de colonnes) : ni la provenance, ni les dates, ni les centres. Les comptes connectés lisent toutes les colonnes ; l'écriture reste réservée à la permission `geography:manage`. Le Sénégal est chargé par `supabase/seed/005_geography_sn.sql` : 14 régions, 46 départements, 125 arrondissements ([geography-coverage.md](geography-coverage.md)).
+
 ### 4.5. `restaurants`
 
 | Colonne | Contenu |
@@ -766,6 +770,10 @@ Pays pris en charge, créés inactifs ; activés après import et relecture de 
 | `economic_zone` | `economic_zone` | oui | `'other'` | Zone économique : UEMOA, CEMAC ou autre. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 | `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+| `bbox_west` | `numeric(9,6)` | non |  | Emprise du pays (WGS 84) : longitude ouest. Les quatre bornes vont ensemble ; ouest avant est, sud avant nord. Sert au contrôle de plausibilité des coordonnées GPS. |
+| `bbox_south` | `numeric(9,6)` | non |  | Emprise du pays (WGS 84) : latitude sud. Les quatre bornes vont ensemble ; ouest avant est, sud avant nord. Sert au contrôle de plausibilité des coordonnées GPS. |
+| `bbox_east` | `numeric(9,6)` | non |  | Emprise du pays (WGS 84) : longitude est. Les quatre bornes vont ensemble ; ouest avant est, sud avant nord. Sert au contrôle de plausibilité des coordonnées GPS. |
+| `bbox_north` | `numeric(9,6)` | non |  | Emprise du pays (WGS 84) : latitude nord. Les quatre bornes vont ensemble ; ouest avant est, sud avant nord. Sert au contrôle de plausibilité des coordonnées GPS. |
 
 #### `country_admin_levels`
 

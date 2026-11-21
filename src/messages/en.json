@@ -298,5 +298,89 @@
       "dialLabel": "Country code",
       "dialPlaceholder": "Country"
     }
+  },
+  "geography": {
+    "select": {
+      "country": {
+        "label": "Country",
+        "placeholder": "Choose a country"
+      },
+      "placeholder": "Choose…",
+      "loading": "Loading…",
+      "loadError": "The list could not be loaded. Check your connection.",
+      "retry": "Try again",
+      "levels": {
+        "region": "Region",
+        "department": "Department",
+        "arrondissement": "Arrondissement",
+        "commune": "Commune",
+        "locality": "Town or village",
+        "other": "Area"
+      },
+      "manual": {
+        "toggle": "My town or village is not in the list",
+        "label": "Name of my town or village",
+        "hint": "Our team will check this name.",
+        "cancel": "Choose from the list"
+      },
+      "errors": {
+        "country_unknown": "Choose a country.",
+        "unit_unknown": "This choice does not exist. Choose again.",
+        "unit_inactive": "This choice is no longer available. Choose again.",
+        "unit_duplicate": "This choice appears twice. Choose again.",
+        "wrong_country": "This choice does not belong to this country.",
+        "wrong_parent": "This choice does not match the area chosen before.",
+        "level_order": "This choice is not at the right level.",
+        "required_level_missing": "This choice is required.",
+        "manual_locality_conflict": "Choose a town or village from the list, or write its name, but not both.",
+        "too_short": "Write at least 2 letters.",
+        "too_long": "Write 120 characters at most.",
+        "invalid_characters": "Remove the < and > signs."
+      }
+    },
+    "point": {
+      "title": "Restaurant position",
+      "notVisitor": "This is the location of your restaurant, not your position as a visitor.",
+      "useMyPosition": "Use my position",
+      "useAgain": "Use my current position again",
+      "locating": "Finding the position…",
+      "found": "Position found.",
+      "accuracy": "Accuracy: about {meters} m.",
+      "latitude": {
+        "label": "Latitude",
+        "hint": "Between -90 and 90. Example: 14.6928"
+      },
+      "longitude": {
+        "label": "Longitude",
+        "hint": "Between -180 and 180. Example: -17.4467"
+      },
+      "errors": {
+        "required": "Enter a value.",
+        "invalid_decimal": "Write a number with a dot, for example 14.6928.",
+        "out_of_range_latitude": "Latitude is between -90 and 90.",
+        "out_of_range_longitude": "Longitude is between -180 and 180.",
+        "null_island": "The point 0, 0 is not a real position."
+      },
+      "geoErrors": {
+        "denied": "You refused access to your position. Allow it in your browser or enter the coordinates.",
+        "unavailable": "Your position cannot be found. Try again outdoors or enter the coordinates.",
+        "timeout": "The search is taking too long. Try again or enter the coordinates.",
+        "unsupported": "This browser cannot give your position. Enter the coordinates."
+      },
+      "warnings": {
+        "outside_country": "This point seems to be outside the chosen country. Please check it.",
+        "maybe_swapped": "Latitude and longitude seem to be swapped."
+      }
+    },
+    "demo": {
+      "title": "Location check",
+      "intro": "Check page, reserved for the local environment.",
+      "submit": "Check",
+      "submitting": "Checking…",
+      "valid": "Valid location.",
+      "manualFlagged": "The place name you entered will be checked by our team.",
+      "warningsTitle": "To check",
+      "fixErrors": "Correct the fields marked."
+    }
   }
 }

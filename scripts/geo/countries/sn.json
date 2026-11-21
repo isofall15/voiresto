@@ -1,0 +1,68 @@
+{
+  "iso2": "SN",
+  "iso3": "SEN",
+  "source": {
+    "kind": "cod-ab",
+    "name": "COD-AB Sénégal (limites administratives communes, niveaux 0 à 3)",
+    "publisher": "OCHA Field Information Services Section (FISS), d'après les données du Gouvernement du Sénégal (2009), mises à jour par OCHA ROWCA",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-sen",
+    "downloadUrl": "https://data.humdata.org/dataset/bd9bc484-155d-41a3-87cf-064310a94492/resource/e00d617f-4b64-4a63-81eb-1f5c3bba649e/download/sen_admin_boundaries.xlsx",
+    "file": "sen_admin_boundaries.xlsx",
+    "sha256": "6ea6a22e7428aca7277935dc97ad6ab664ff3642f0871f9ec4ebfae2b2c4d23b",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v02",
+    "retrievedOn": "2026-11-21",
+    "notes": "Fiche HDX : 14 régions, 46 départements, 125 arrondissements ; valide depuis le 20/05/2024, revue d'exactitude et d'exhaustivité du 30/10/2025."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": { "fr": "Région" },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 14
+    },
+    {
+      "depth": 2,
+      "code": "departement",
+      "sourceLevel": 2,
+      "labels": { "fr": "Département" },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 46
+    },
+    {
+      "depth": 3,
+      "code": "arrondissement",
+      "sourceLevel": 3,
+      "labels": { "fr": "Arrondissement" },
+      "hierarchyLevel": "arrondissement",
+      "isRequired": true,
+      "expectedCount": 125
+    },
+    {
+      "depth": 4,
+      "code": "commune",
+      "sourceLevel": null,
+      "labels": { "fr": "Commune" },
+      "hierarchyLevel": "commune",
+      "isRequired": false,
+      "expectedCount": null,
+      "coverage": "Niveau déclaré, données non importées : la source officielle ouverte retenue s'arrête au niveau 3 (docs/geography-coverage.md)."
+    },
+    {
+      "depth": 5,
+      "code": "localite",
+      "sourceLevel": null,
+      "labels": { "fr": "Ville ou village" },
+      "hierarchyLevel": "locality",
+      "isRequired": false,
+      "expectedCount": null,
+      "coverage": "Niveau déclaré, données non importées : saisie contrôlée complémentaire (docs/geography-coverage.md)."
+    }
+  ]
+}

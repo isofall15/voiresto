@@ -849,5 +849,23 @@ Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code
 ### 21.4. Limites
 
 - Les pages privées existantes sont le tableau de bord et « Mon profil » (phase 11) : le gabarit `(dashboard)/layout.tsx` appelle `requireUserOrRedirect`, et chaque page privée appelle aussi sa propre garde (directement ou par sa requête, comme `loadDashboardProfile`), car un gabarit n’est pas rendu à chaque navigation à l’intérieur de l’espace ; la règle « chaque page privée appelle une garde » sera vérifiée page par page avec leur construction ; l’administration viendra plus tard. Les en-têtes de ces pages sont testés sur la réponse du proxy.
-- Aucune route d'API de lecture publique n'existe encore : `safeRoute` est couvert par des tests unitaires et par le proxy de bout en bout.
+- Les seules routes d'API de lecture publique sont celles de la géographie (phase 13, section 22) ; `safeRoute` est couvert par des tests unitaires, par le proxy de bout en bout et par les tests de ces routes.
 - Le limiteur Upstash est couvert par l'interface et le limiteur en mémoire ; son comportement réel (latence, panne) se mesure en préproduction.
+
+## 22. Lectures publiques de la géographie (phase 13)
+
+Mesures (CLAUDE.md, section 5) pour les listes déroulantes dépendantes et la saisie de la position d'un restaurant :
+
+| Sujet | Mesure | Preuve |
+| --- | --- | --- |
+| Colonnes lues | Le visiteur ne lit que huit colonnes des subdivisions (privilèges de colonnes) ; les requêtes listent leurs colonnes, jamais « tout » ; la réponse des routes est `{ id, name, levelId }` | pgTAP `26-geography-read-and-import` ; test des lectures (aucune colonne de provenance, de date ni de centre demandée) |
+| Écriture | Réservée à la permission `geography:manage` (politiques existantes) ; le visiteur n'a aucun privilège d'écriture, un restaurateur n'en a aucun effet | pgTAP `26` et matrice de `20-rls-admin` |
+| Requêtes | Paramétrées uniquement (client Supabase) ; identifiants validés comme uuid avant toute lecture ; aucun SQL assemblé | Tests des routes et des lectures |
+| Limitation de débit | 120 lectures par minute et par adresse IP (`public.geography`, mode ouvert : une panne du limiteur ne bloque pas la saisie) ; réponse 429 avec `Retry-After` | Tests des routes et test de parcours |
+| Entrées non fiables | La chaîne géographique est **revérifiée par le serveur** à partir de l'état courant de la base : pays, parent, niveau, niveaux obligatoires ; une localité saisie à la main est du texte brut (2 à 120 caractères, ni `<` ni `>` ni caractère de contrôle), échappé à l'affichage et signalé à la modération | Tests de la chaîne, des schémas et de l'action ; test de parcours avec identifiant falsifié |
+| Position GPS | Bornes, point (0, 0) refusé, plausibilité par rapport à l'emprise du pays (avertissement) ; la position du restaurant n'est jamais écrite dans les journaux | Tests de l'action (journaux) |
+| Scripts d'import | Aucune clé de service : ils n'appellent pas la base ; hôtes de téléchargement autorisés en liste fermée, https seulement, taille et délai bornés, empreinte SHA-256 contrôlée | Tests de `scripts/geo` |
+| Page de contrôle | N'existe qu'en environnement local (`APP_ENV=local`), ailleurs « introuvable » ; privée (compte connecté) ; action protégée par `safeAction` | Test de parcours |
+| Bundle du navigateur | Les règles de saisie du navigateur n'importent pas Zod ; parité avec les schémas du serveur vérifiée par un test | Test de parité |
+
+Limite connue : les réponses publiques sont mises en cache par le réseau de diffusion pendant une heure ; une correction de données est visible après ce délai (ou après invalidation par étiquette côté serveur).
