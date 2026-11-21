@@ -1,20 +1,33 @@
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
+import { requireUserOrRedirect } from '@/lib/security/page-guard';
 
 type DashboardLayoutProps = LocaleParams & { children: ReactNode };
 
-// Gabarit de l'espace restaurateur : en-tête, page, pied de page. Chaque page appelle elle-même la garde d'authentification
-// (le proxy ne fait que compléter, il ne remplace jamais la garde de la page).
+// Gabarit de l'espace restaurateur : en-tête, page, pied de page. Il appelle la garde d'authentification (`requireUser`, qui
+// refuse aussi une session expirée) : sans session valable, redirection vers la connexion avec l'adresse de retour. Un gabarit
+// n'est PAS rendu à chaque navigation à l'intérieur de l'espace : chaque page appelle donc aussi sa propre garde (le proxy ne
+// fait que compléter, il ne remplace jamais la garde de la page).
+//
+// Les composants clients de l'espace (déconnexion, profil) ne reçoivent que leurs textes : « dashboard », « profile », les
+// textes de la déconnexion et les messages d'erreur des formulaires.
 export default async function DashboardLayout({ children, params }: DashboardLayoutProps) {
-  await requireLocale(params);
+  const locale = await requireLocale(params);
+  await requireUserOrRedirect(locale);
+  const { dashboard, profile, auth } = await getMessages();
 
   return (
-    <>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{ dashboard, profile, auth: { signOut: auth.signOut, errors: auth.errors } }}
+    >
       <Header />
       {children}
       <Footer />
-    </>
+    </NextIntlClientProvider>
   );
 }

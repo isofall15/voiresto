@@ -1,1 +1,1 @@
-Pages d'authentification : connexion, inscription, vérification, mot de passe oublié.
+Pages d’authentification : connexion (`login`), inscription (`signup`), vérification (`verify-email`) ; mot de passe oublié à venir. Pages statiques : un visiteur déjà connecté est renvoyé vers son tableau de bord par le proxy (`src/proxy.ts`), un visiteur anonyme n’est pas touché.

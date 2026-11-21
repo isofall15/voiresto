@@ -3,6 +3,8 @@ Briques de sécurité de l'application (phase 9). **Toutes les fonctionnalités 
 | Fichier | Rôle |
 | --- | --- |
 | `guards.ts` | `requireUser`, `requireRole`, `requirePermission`, `requireRestaurantOwnership` : à appeler au début de chaque page privée, action serveur et route API |
+| `session-activity.ts`, `session-cookie.ts` | Politique d’expiration des sessions (inactivité de 7 jours pour un restaurateur et de 30 minutes pour un administrateur, durée absolue réglable) : règles pures et cookie d’activité signé ; pose, lecture et suppression des cookies de session (`httpOnly`) |
+| `return-to.ts`, `page-guard.ts` | `resolveReturnTo` : liste blanche de l’adresse de retour (jamais de redirection ouverte) ; `requireUserOrRedirect` : garde d’une page ou d’un gabarit privé, qui redirige vers la connexion |
 | `identity.ts` | Lecture des rôles, permissions et propriétés avec le client de l'utilisateur (RLS) ; aucune clé de service |
 | `permissions.ts` | Rôles et catalogue des permissions (copie testée de la table `permissions`) |
 | `safe-action.ts` | `safeAction` : enveloppe obligatoire de toute action serveur |

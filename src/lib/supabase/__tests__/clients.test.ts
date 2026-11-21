@@ -120,6 +120,24 @@ describe('client serveur (server.ts)', () => {
     });
   });
 
+  it('le cookie de session est « httpOnly » (jamais lisible par le JavaScript de la page), en local comme ailleurs', async () => {
+    stub(local);
+    const localModule = await import('../server');
+    await localModule.createClient();
+    expect(createServerClient.mock.calls[0]?.[2]).toMatchObject({
+      cookieOptions: { httpOnly: true, sameSite: 'lax' },
+    });
+
+    vi.resetModules();
+    createServerClient.mockClear();
+    stub(staging);
+    const stagingModule = await import('../server');
+    await stagingModule.createClient();
+    expect(createServerClient.mock.calls[0]?.[2]).toMatchObject({
+      cookieOptions: { httpOnly: true, sameSite: 'lax', secure: true },
+    });
+  });
+
   it('écrit les cookies de session quand c’est possible', async () => {
     stub(local);
     const { createClient } = await import('../server');

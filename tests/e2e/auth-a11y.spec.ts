@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { createAccount, deleteCreatedAccounts } from './helpers/accounts';
 import { expect, test, TEST_PASSWORD, uniqueEmail } from './helpers/fixtures';
 import { adminClient } from './helpers/local-stack';
 import { submitSignUp } from './helpers/signup-flow';
@@ -52,5 +53,56 @@ for (const locale of ['fr', 'ar']) {
 
     const profile = await admin.from('profiles').select('id').eq('email', email).maybeSingle();
     if (profile.data?.id) await admin.auth.admin.deleteUser(profile.data.id as string);
+  });
+}
+
+// Phase 11 : page de connexion (vide puis en erreur), tableau de bord et « Mon profil » (vides puis en erreur).
+for (const locale of ['fr', 'ar']) {
+  test(`${locale} : la page de connexion n’a aucune violation d’accessibilité, vide puis en erreur`, async ({
+    page,
+  }) => {
+    await page.goto(`/${locale}/login`);
+    await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    // Formulaire en erreur : champs obligatoires, puis identifiants incorrects.
+    await page.locator('form button[type="submit"]').click();
+    await expect(page.locator('#login-email')).toHaveAttribute('aria-invalid', 'true');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    await page.locator('#login-email').fill('personne@exemple.test');
+    await page.locator('#login-password').fill('Mauvais-2026-mdp');
+    await page.locator('form button[type="submit"]').click();
+    await expect(page.locator('[role="alert"]').filter({ hasText: /\S/ }).first()).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
+  test(`${locale} : le tableau de bord et « Mon profil » n’ont aucune violation d’accessibilité`, async ({
+    page,
+  }) => {
+    const account = await createAccount('a11y-prive', { phone: '+221771234567' });
+    try {
+      await page.goto(`/${locale}/login`);
+      await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+      await page.locator('#login-email').fill(account.email);
+      await page.locator('#login-password').fill(account.password);
+      await page.locator('form button[type="submit"]').click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/dashboard$`));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      await page.goto(`/${locale}/dashboard/profile`);
+      await expect(page.locator('#profile-full-name')).toBeVisible();
+      await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      // Formulaire en erreur : nom vide.
+      await page.locator('#profile-full-name').fill('');
+      await page.locator('form button[type="submit"]').click();
+      await expect(page.locator('#profile-full-name')).toHaveAttribute('aria-invalid', 'true');
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    } finally {
+      await deleteCreatedAccounts();
+    }
   });
 }

@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLogSink, type LogEntry } from '@/lib/security/logger';
 import { MemoryRateLimiter, type RateLimiter } from '@/lib/security/rate-limit';
 import {
+  RESTAURATEUR_IDLE_SECONDS,
+  SESSION_ACTIVITY_COOKIE,
+  decodeActivity,
+} from '@/lib/security/session-activity';
+import {
   decodePending,
   encodePending,
   PENDING_COOKIE_NAME,
@@ -52,6 +57,12 @@ const authClient = {
   resend: vi.fn(),
 };
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: authClient }) }));
+
+// Rôles du compte qui vient d'être vérifié (lecture de la base, simulée) : la vérification ouvre une session dont la limite
+// d'inactivité dépend du rôle.
+vi.mock('@/lib/security/identity', () => ({
+  loadIdentity: async () => ({ active: true, roles: ['restaurateur'] }),
+}));
 
 const auditLog = vi.fn<(entry: Record<string, unknown>) => Promise<boolean>>();
 vi.mock('@/lib/security/audit', () => ({ auditLog }));
@@ -317,6 +328,40 @@ describe('verifyEmailAction', () => {
         outcome: 'success',
       }),
     );
+  });
+
+  it('bon code : le suivi d’activité de la session est créé (cookie signé, httpOnly, limite de 7 jours)', async () => {
+    setPending(5);
+    const before = Date.now();
+
+    await verifyEmailAction({ code: CODE });
+
+    // La vérification OUVRE une session : sans ce cookie, la garde la refuserait (politique d'expiration, phase 11).
+    const stored = decodeActivity(cookieJar.get(SESSION_ACTIVITY_COOKIE), HMAC_KEY);
+    expect(stored).toMatchObject({
+      userId: '00000000-0000-4000-8000-000000000001',
+      idleLimitSeconds: RESTAURATEUR_IDLE_SECONDS,
+    });
+    expect(stored?.startedAt).toBeGreaterThanOrEqual(before);
+    expect(stored?.lastActivity).toBe(stored?.startedAt);
+    expect(lastCookieOptions).toMatchObject({
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
+    });
+  });
+
+  it('mauvais code : aucune session, donc aucun suivi d’activité', async () => {
+    setPending(5);
+    authClient.verifyOtp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: authError(403, 'otp_expired'),
+    });
+
+    await verifyEmailAction({ code: CODE });
+
+    expect(cookieJar.has(SESSION_ACTIVITY_COOKIE)).toBe(false);
   });
 
   it('l’adresse vérifiée vient du cookie signé, jamais de la saisie', async () => {

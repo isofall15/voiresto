@@ -6,11 +6,16 @@ import { Link } from '@/i18n/navigation';
 import { getVerificationView } from '../services/verification-view';
 import { VerifyEmailForm } from './VerifyEmailForm';
 
+type VerifyEmailScreenProps = {
+  /** Vrai quand la page s'ouvre depuis la connexion (adresse pas encore vérifiée). */
+  fromLogin?: boolean;
+};
+
 /**
  * Page de vérification : reprend là où l'inscription s'est arrêtée, même après avoir fermé la page (l'adresse vient du
  * cookie signé). Sans vérification en cours (cookie absent ou expiré), elle propose de recommencer l'inscription.
  */
-export async function VerifyEmailScreen() {
+export async function VerifyEmailScreen({ fromLogin = false }: VerifyEmailScreenProps) {
   const t = await getTranslations('auth.verify');
   const view = await getVerificationView();
 
@@ -23,6 +28,7 @@ export async function VerifyEmailScreen() {
             <VerifyEmailForm
               maskedEmail={view.maskedEmail}
               initialResendSeconds={view.initialResendSeconds}
+              fromLogin={fromLogin}
             />
           ) : (
             <Alert tone="warning" title={t('noPending.title')}>

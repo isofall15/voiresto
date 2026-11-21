@@ -32,6 +32,7 @@ Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variab
 | `UPSTASH_REDIS_REST_TOKEN` | **Secret** | Jeton du service de limitation de débit | 20 caractères au moins |
 | `CRON_SECRET` | **Secret** | Authentifie les appels des tâches planifiées | 32 caractères au moins |
 | `SECURITY_HMAC_KEY` | **Secret** | Clé de condensation des adresses IP et des clés de limitation | 32 caractères au moins |
+| `SESSION_MAX_AGE_DAYS` | Serveur | Durée absolue maximale d’une session, en jours : comptée depuis la connexion, jamais prolongée par l’activité (politique de [../security.md](../security.md), section 8) | Facultative : entier de 1 à 365 ; 30 par défaut |
 
 Règles de sécurité appliquées par le code :
 
@@ -148,6 +149,7 @@ Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `
    | Durée du jeton d'accès (`jwt_expiry`) | 3 600 secondes | Un jeton court limite l'impact d'un vol |
    | Rotation des jetons de rafraîchissement | Activée | Chaque jeton ne sert qu'une fois ; un jeton rejoué est détecté |
    | Tolérance de réutilisation | 10 secondes | Évite les déconnexions aléatoires (onglets multiples, réseaux faibles) |
+   | Durée maximale d’une session (« Time-box ») et inactivité maximale (« Inactivity timeout ») | Non réglées (plan Pro seulement, valables pour tout le projet) | L’inactivité (7 jours pour un restaurateur, 30 minutes pour un administrateur) et la durée absolue sont appliquées par l’application ([../security.md](../security.md), section 8). Si le plan Pro est pris, ces deux réglages peuvent s’ajouter comme renfort, **au moins aussi longs** que la politique des restaurateurs (7 jours d’inactivité, 30 jours de durée absolue) : plus courts, ils déconnecteraient les restaurateurs avant l’heure |
    | Adresse du site et redirections autorisées | Adresses de l'environnement | Liste d'autorisation des redirections |
    | Modèles d'e-mail | Voir [email.md](email.md) | Le code doit figurer dans l'e-mail |
    | SMTP personnalisé | Voir [email.md](email.md) | **Obligatoire avant toute ouverture** |

@@ -181,9 +181,14 @@ export async function recordAudit<TInput, TResult>(
 
 const ROLE_ORDER: AppRole[] = ['superadmin', 'admin', 'restaurateur', 'visitor'];
 
-/** Rôle le plus élevé du compte, consigné comme « rôle de l'acteur » dans l'audit. */
+/** Rôle le plus élevé d'une liste de rôles, consigné comme « rôle de l'acteur » dans l'audit. */
+export function highestRoleOf(roles: readonly AppRole[]): AppRole {
+  return ROLE_ORDER.find((role) => roles.includes(role)) ?? 'visitor';
+}
+
+/** Rôle le plus élevé du compte authentifié. */
 export function highestRole(auth: AuthContext): AppRole {
-  return ROLE_ORDER.find((role) => auth.roles.includes(role)) ?? 'visitor';
+  return highestRoleOf(auth.roles);
 }
 
 /**

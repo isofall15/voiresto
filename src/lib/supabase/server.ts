@@ -20,8 +20,10 @@ export async function createClient() {
     clientEnv.NEXT_PUBLIC_SUPABASE_URL,
     clientEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
-      // Cookie de session « Secure » dès que l'environnement n'est pas le poste local (HTTP).
-      cookieOptions: { sameSite: 'lax', secure: serverEnv.APP_ENV !== 'local' },
+      // Cookie de session « httpOnly » (jamais lisible par le JavaScript de la page : toute l'authentification passe par des
+      // actions serveur, le client du navigateur n'ouvre ni ne lit aucune session), « SameSite=Lax » et « Secure » dès que
+      // l'environnement n'est pas le poste local (HTTP). Décision de la phase 11 : docs/security.md, section 8.
+      cookieOptions: { httpOnly: true, sameSite: 'lax', secure: serverEnv.APP_ENV !== 'local' },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (cookiesToSet) => {

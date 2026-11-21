@@ -84,7 +84,8 @@
         "expired": "Ce code a expiré. Demandez un nouveau code.",
         "tooMany": "Trop d’essais. Réessayez dans {minutes} min.",
         "incomplete": "Le code contient six chiffres."
-      }
+      },
+      "introFromLogin": "Votre adresse e-mail n’est pas encore vérifiée. Saisissez le code reçu à {email}, ou demandez-en un nouveau."
     },
     "errors": {
       "field": {
@@ -112,12 +113,38 @@
         "reference": "Référence : {errorId}",
         "fixErrors": "Corrigez les champs signalés."
       }
+    },
+    "login": {
+      "title": "Se connecter",
+      "intro": "Entrez votre adresse e-mail et votre mot de passe pour ouvrir votre espace.",
+      "email": {
+        "label": "Adresse e-mail",
+        "placeholder": "nom@exemple.com"
+      },
+      "password": {
+        "label": "Mot de passe",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe"
+      },
+      "submit": "Se connecter",
+      "submitting": "Connexion…",
+      "forgotPassword": "Mot de passe oublié",
+      "noAccount": "Vous n’avez pas encore de compte ?",
+      "signUp": "Créer mon compte",
+      "expired": "Votre session a expiré. Connectez-vous de nouveau.",
+      "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.",
+      "suspended": "Ce compte est suspendu. Contactez l’assistance."
+    },
+    "signOut": {
+      "label": "Se déconnecter",
+      "pending": "Déconnexion…"
     }
   },
   "dashboard": {
     "title": "Espace restaurateur",
     "welcome": "Bienvenue, {name} !",
-    "emailConfirmed": "Votre adresse e-mail est confirmée. Votre compte est prêt."
+    "intro": "Gérez vos informations de compte.",
+    "profileLink": "Mon profil"
   },
   "restaurant": {
     "title": "Restaurant"
@@ -163,5 +190,34 @@
   "seo": {
     "defaultTitle": "Nearesto",
     "defaultDescription": "Trouvez les restaurants les plus proches de vous."
+  },
+  "profile": {
+    "title": "Mon profil",
+    "intro": "Consultez et modifiez vos informations.",
+    "fullName": {
+      "label": "Nom complet",
+      "placeholder": "Awa Diop"
+    },
+    "email": {
+      "label": "Adresse e-mail",
+      "hint": "L’adresse e-mail ne se modifie pas ici."
+    },
+    "preferredLocale": {
+      "label": "Langue préférée",
+      "hint": "Langue de vos e-mails et de vos notifications."
+    },
+    "submit": "Enregistrer",
+    "submitting": "Enregistrement…",
+    "saved": "Vos informations sont enregistrées.",
+    "back": "Retour au tableau de bord",
+    "phone": {
+      "label": "Téléphone (facultatif)",
+      "hint": "Choisissez le pays, puis tapez le numéro.",
+      "placeholder": "77 123 45 67",
+      "hintFallback": "Avec l’indicatif du pays, par exemple +221 77 123 45 67.",
+      "placeholderFallback": "+221 77 123 45 67",
+      "dialLabel": "Indicatif du pays",
+      "dialPlaceholder": "Pays"
+    }
   }
 }

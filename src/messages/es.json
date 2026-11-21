@@ -116,7 +116,8 @@
         "expired": "Este código ha caducado. Solicita uno nuevo.",
         "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
         "incomplete": "El código tiene seis dígitos."
-      }
+      },
+      "introFromLogin": "Tu correo electrónico aún no está verificado. Introduce el código recibido en {email} o solicita uno nuevo."
     },
     "errors": {
       "field": {
@@ -144,10 +145,65 @@
         "reference": "Referencia: {errorId}",
         "fixErrors": "Corrige los campos señalados."
       }
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "intro": "Introduce tu correo electrónico y tu contraseña para abrir tu espacio.",
+      "email": {
+        "label": "Correo electrónico",
+        "placeholder": "nombre@ejemplo.com"
+      },
+      "password": {
+        "label": "Contraseña",
+        "show": "Mostrar la contraseña",
+        "hide": "Ocultar la contraseña"
+      },
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión…",
+      "forgotPassword": "Contraseña olvidada",
+      "noAccount": "¿Todavía no tienes una cuenta?",
+      "signUp": "Crear mi cuenta",
+      "expired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+      "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
+      "suspended": "Esta cuenta está suspendida. Contacta con el servicio de asistencia."
+    },
+    "signOut": {
+      "label": "Cerrar sesión",
+      "pending": "Cerrando sesión…"
     }
   },
   "dashboard": {
     "welcome": "Te damos la bienvenida, {name}.",
-    "emailConfirmed": "Tu correo electrónico está confirmado. Tu cuenta está lista."
+    "intro": "Gestiona los datos de tu cuenta.",
+    "profileLink": "Mi perfil"
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "intro": "Consulta y modifica tus datos.",
+    "fullName": {
+      "label": "Nombre completo",
+      "placeholder": "Awa Diop"
+    },
+    "email": {
+      "label": "Correo electrónico",
+      "hint": "El correo electrónico no se modifica aquí."
+    },
+    "preferredLocale": {
+      "label": "Idioma preferido",
+      "hint": "Idioma de tus correos y notificaciones."
+    },
+    "submit": "Guardar",
+    "submitting": "Guardando…",
+    "saved": "Tus datos se han guardado.",
+    "back": "Volver al panel",
+    "phone": {
+      "label": "Teléfono (opcional)",
+      "hint": "Elige el país y escribe el número.",
+      "placeholder": "77 123 45 67",
+      "hintFallback": "Con el prefijo del país, por ejemplo +221 77 123 45 67.",
+      "placeholderFallback": "+221 77 123 45 67",
+      "dialLabel": "Prefijo del país",
+      "dialPlaceholder": "País"
+    }
   }
 }

@@ -116,7 +116,8 @@
         "expired": "Este código expirou. Peça um novo código.",
         "tooMany": "Demasiadas tentativas. Tente novamente dentro de {minutes} min.",
         "incomplete": "O código tem seis algarismos."
-      }
+      },
+      "introFromLogin": "O seu e-mail ainda não está verificado. Introduza o código recebido em {email} ou peça um novo."
     },
     "errors": {
       "field": {
@@ -144,10 +145,65 @@
         "reference": "Referência: {errorId}",
         "fixErrors": "Corrija os campos assinalados."
       }
+    },
+    "login": {
+      "title": "Iniciar sessão",
+      "intro": "Introduza o seu e-mail e a sua palavra-passe para abrir o seu espaço.",
+      "email": {
+        "label": "Endereço de e-mail",
+        "placeholder": "nome@exemplo.com"
+      },
+      "password": {
+        "label": "Palavra-passe",
+        "show": "Mostrar a palavra-passe",
+        "hide": "Ocultar a palavra-passe"
+      },
+      "submit": "Iniciar sessão",
+      "submitting": "A iniciar sessão…",
+      "forgotPassword": "Palavra-passe esquecida",
+      "noAccount": "Ainda não tem uma conta?",
+      "signUp": "Criar a minha conta",
+      "expired": "A sua sessão expirou. Inicie sessão novamente.",
+      "invalidCredentials": "E-mail ou palavra-passe incorretos.",
+      "suspended": "Esta conta está suspensa. Contacte o suporte."
+    },
+    "signOut": {
+      "label": "Terminar sessão",
+      "pending": "A terminar sessão…"
     }
   },
   "dashboard": {
     "welcome": "Bem-vindo(a), {name}!",
-    "emailConfirmed": "O seu e-mail está confirmado. A sua conta está pronta."
+    "intro": "Gira os dados da sua conta.",
+    "profileLink": "O meu perfil"
+  },
+  "profile": {
+    "title": "O meu perfil",
+    "intro": "Consulte e altere os seus dados.",
+    "fullName": {
+      "label": "Nome completo",
+      "placeholder": "Awa Diop"
+    },
+    "email": {
+      "label": "Endereço de e-mail",
+      "hint": "O e-mail não pode ser alterado aqui."
+    },
+    "preferredLocale": {
+      "label": "Idioma preferido",
+      "hint": "Idioma dos seus e-mails e notificações."
+    },
+    "submit": "Guardar",
+    "submitting": "A guardar…",
+    "saved": "Os seus dados foram guardados.",
+    "back": "Voltar ao painel",
+    "phone": {
+      "label": "Telefone (opcional)",
+      "hint": "Escolha o país e escreva o número.",
+      "placeholder": "77 123 45 67",
+      "hintFallback": "Com o indicativo do país, por exemplo +221 77 123 45 67.",
+      "placeholderFallback": "+221 77 123 45 67",
+      "dialLabel": "Indicativo do país",
+      "dialPlaceholder": "País"
+    }
   }
 }

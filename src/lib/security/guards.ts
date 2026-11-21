@@ -1,7 +1,8 @@
 import 'server-only';
+import { cache } from 'react';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { ForbiddenError, NotFoundError, UnauthenticatedError } from './errors';
+import { ForbiddenError, NotFoundError, SessionExpiredError, UnauthenticatedError } from './errors';
 import {
   holdsPermission,
   loadIdentity,
@@ -10,6 +11,8 @@ import {
   type Identity,
 } from './identity';
 import type { AppRole, PermissionCode } from './permissions';
+import { currentSessionMaxAgeSeconds, readSessionActivity } from './session-cookie';
+import { evaluateSession, idleLimitSecondsFor } from './session-activity';
 
 /**
  * Gardes côté serveur (docs/security.md, section 3). Elles sont appelées au DÉBUT de chaque page privée, de chaque
@@ -31,8 +34,15 @@ export type AuthContext = {
   supabase: DbClient;
 };
 
-/** Authentifie l'appelant. Refuse un compte inconnu de l'application ou suspendu. */
-export async function requireUser(): Promise<AuthContext> {
+/**
+ * Authentifie l'appelant. Refuse un compte inconnu de l'application ou suspendu, et une session EXPIRÉE selon la politique
+ * de l'application (session-activity.ts : inactivité de 7 jours pour un restaurateur, de 30 minutes pour un administrateur,
+ * durée absolue maximale) : `SessionExpiredError`, traitée comme « non authentifié ».
+ *
+ * Mémorisée pour la durée d'un rendu (`cache` de React) : le gabarit de l'espace privé et sa page l'appellent tous les deux
+ * sans payer deux fois l'appel au service d'authentification et les lectures de la base.
+ */
+export const requireUser = cache(async (): Promise<AuthContext> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new UnauthenticatedError('Aucun utilisateur authentifié');
@@ -40,8 +50,16 @@ export async function requireUser(): Promise<AuthContext> {
   const identity: Identity = await loadIdentity(supabase, data.user.id);
   if (!identity.active) throw new ForbiddenError('Compte suspendu ou sans profil');
 
+  // Le cookie d'activité se lit APRÈS l'identité : la limite d'inactivité dépend des rôles ACTUELS du compte.
+  const verdict = evaluateSession(await readSessionActivity(), Date.now(), {
+    userId: data.user.id,
+    roleIdleSeconds: idleLimitSecondsFor(identity.roles),
+    maxAgeSeconds: currentSessionMaxAgeSeconds(),
+  });
+  if (!verdict.valid) throw new SessionExpiredError(verdict.reason);
+
   return { userId: data.user.id, roles: identity.roles, supabase };
-}
+});
 
 /** Exige un rôle précis (rôle exact : « superadmin » n'implique pas « admin »). */
 export async function requireRole(role: AppRole): Promise<AuthContext> {

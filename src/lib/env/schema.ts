@@ -96,6 +96,17 @@ const productionUrls = z.preprocess(
     .optional(),
 );
 
+/** Durée absolue maximale d'une session, en jours (entier de 1 à 365 ; 30 par défaut) : voir docs/security.md, section 8. */
+const sessionMaxAgeDays = z.preprocess(
+  emptyToUndefined,
+  z.coerce
+    .number({ error: 'nombre entier de jours attendu' })
+    .int({ error: 'nombre entier de jours attendu' })
+    .min(1, { error: '1 jour au moins' })
+    .max(365, { error: '365 jours au plus' })
+    .default(30),
+);
+
 /**
  * Variables publiques (mêmes règles que le schéma léger de client-schema.ts, chargé par le navigateur), avec
  * le contrôle côté serveur supplémentaire : la variable publique ne doit jamais contenir une clé SECRÈTE
@@ -126,6 +137,8 @@ export const serverEnvSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: secret(20),
   CRON_SECRET: secret(32),
   SECURITY_HMAC_KEY: secret(32),
+  /** Durée absolue maximale d'une session, en jours (facultative : 30 par défaut). */
+  SESSION_MAX_AGE_DAYS: sessionMaxAgeDays,
   /** URL Supabase de production, déclarées dans tous les environnements : base du garde-fou. */
   PRODUCTION_SUPABASE_URLS: productionUrls,
 });

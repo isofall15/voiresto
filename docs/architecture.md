@@ -170,7 +170,7 @@ Statut de toutes les décisions ci-dessous : **proposée**, en attente de valid
 - Server Components par défaut. `"use client"` uniquement pour l'interactivité réelle, au niveau de la plus petite feuille possible.
 - Mutations par Server Actions encapsulées dans une fonction commune (`safe-action`) qui impose authentification, validation, autorisation, limitation de débit et audit.
 - Route Handlers (`src/app/api`) uniquement pour les webhooks, les tâches planifiées et les API publiques en lecture.
-- Le fichier `proxy.ts` (ou `middleware.ts` selon la version installée) ne sert qu'au routage de la langue et au rafraîchissement de la session. Il ne constitue jamais l'unique protection d'une route.
+- Le fichier `proxy.ts` (ou `middleware.ts` selon la version installée) sert au routage de la langue, au rafraîchissement de la session, à l’application de la politique d’expiration des sessions et à la redirection des visiteurs sans session vers la connexion (phase 11, [security.md](security.md) sections 6.2 et 8). Il ne constitue jamais l'unique protection d'une route.
 - La version exacte de Next.js, de React et de Node.js (version LTS compatible avec Vercel) est arrêtée en phase 2, avec contrôle des dépendances croisées (`npm view`, dépendances homologues).
 - La fonctionnalité « Cache Components » de Next.js 16 reste désactivée tant que la convention `export const dynamic = 'force-dynamic'` de CLAUDE.md est en vigueur. Vérifié en phase 2 sur Next.js 16.4.6 : avec cette fonctionnalité activée, le build échoue dès qu'une route déclare `dynamic` ou `dynamicParams` (« Route segment config "dynamic" is not compatible with `nextConfig.cacheComponents` »). Le modèle de `create-next-app` l'active par défaut ; elle n'a donc pas été reprise.
 
@@ -198,7 +198,7 @@ Statut de toutes les décisions ci-dessous : **proposée**, en attente de valid
 
 - Dépendance forte à Supabase pour l'authentification et le stockage ; la base elle-même reste du PostgreSQL standard, donc portable.
 - Le service d'e-mail intégré de Supabase est limité à quelques messages par heure pour tout le projet : un service SMTP dédié est indispensable avant toute mise en ligne (question ouverte 22).
-- Certains réglages de session (durée maximale, inactivité) dépendent du plan Supabase (voir [security.md](security.md)).
+- Certains réglages de session (durée maximale, inactivité) dépendent du plan Supabase (voir [security.md](security.md)) : en phase 11, la politique d’inactivité et de durée absolue est appliquée par l’application (cookie d’activité signé), indépendante du plan, et les cookies de session sont `httpOnly` (section 8).
 
 ### ADR-003 — Recherche de proximité effectuée dans la base de données
 
@@ -297,7 +297,7 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 
 | Action | Limite proposée | Clé | En cas d'indisponibilité du limiteur |
 | --- | --- | --- | --- |
-| Connexion | 5 échecs par 15 minutes | e-mail condensé et IP | Refus |
+| Connexion | 5 tentatives par 15 minutes et par couple e-mail + IP, plus 30 par 15 minutes par IP seule (réalisé en phase 11 : les tentatives réussies comptent aussi, la sixième est refusée même avec le bon mot de passe) | e-mail condensé et IP condensée ; IP condensée | Refus |
 | Mot de passe oublié | 5 demandes par heure | e-mail condensé, puis IP | Refus |
 | Vérification du code à six chiffres | 5 essais par 10 minutes et par adresse e-mail (toutes IP), plus 30 par 10 minutes par IP (réalisé en phase 10 : le sixième essai est refusé même avec le bon code) | e-mail condensé ; IP condensée | Refus |
 | Renvoi du code | 1 par minute par adresse e-mail, avec un délai de 60 secondes imposé par le serveur ; 10 par heure par IP (phase 10) | e-mail condensé ; IP condensée | Refus |

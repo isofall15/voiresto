@@ -11,8 +11,12 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return { title: t('title') };
 }
 
-// Page de vérification : elle lit le cookie signé de la vérification en cours, donc elle est rendue à chaque requête.
-export default async function VerifyEmailPage({ params }: LocaleParams) {
+type VerifyEmailPageProps = LocaleParams & { searchParams: Promise<{ from?: string | string[] }> };
+
+// Page de vérification : elle lit le cookie signé de la vérification en cours, donc elle est rendue à chaque requête. Le
+// paramètre « from=login » (valeur comparée à une constante, jamais recopiée) indique qu'on arrive de la connexion.
+export default async function VerifyEmailPage({ params, searchParams }: VerifyEmailPageProps) {
   await requireLocale(params);
-  return <VerifyEmailScreen />;
+  const { from } = await searchParams;
+  return <VerifyEmailScreen fromLogin={from === 'login'} />;
 }

@@ -50,6 +50,21 @@ export class UnauthenticatedError extends AppError {
   }
 }
 
+/**
+ * Session ouverte mais expirée selon la politique de l'application (inactivité trop longue, durée absolue dépassée, cookie
+ * d'activité absent ou d'un autre compte : voir session-activity.ts). C'est un cas particulier de « non authentifié » : les
+ * gardes et les pages le traitent comme tel (redirection vers la connexion), et la page de connexion peut dire « session
+ * expirée » plutôt que de rester muette.
+ */
+export class SessionExpiredError extends UnauthenticatedError {
+  readonly reason: 'missing' | 'wrong_user' | 'idle' | 'max_age' | 'role_changed';
+
+  constructor(reason: 'missing' | 'wrong_user' | 'idle' | 'max_age' | 'role_changed') {
+    super(`Session expirée (${reason})`);
+    this.reason = reason;
+  }
+}
+
 /** Identité connue mais droit insuffisant (rôle, permission, compte suspendu). */
 export class ForbiddenError extends AppError {
   constructor(internalMessage?: string) {

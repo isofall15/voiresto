@@ -84,7 +84,8 @@
         "expired": "This code has expired. Request a new code.",
         "tooMany": "Too many attempts. Try again in {minutes} min.",
         "incomplete": "The code has six digits."
-      }
+      },
+      "introFromLogin": "Your email address is not verified yet. Enter the code sent to {email}, or ask for a new one."
     },
     "errors": {
       "field": {
@@ -112,12 +113,38 @@
         "reference": "Reference: {errorId}",
         "fixErrors": "Fix the highlighted fields."
       }
+    },
+    "login": {
+      "title": "Sign in",
+      "intro": "Enter your email address and password to open your account.",
+      "email": {
+        "label": "Email address",
+        "placeholder": "name@example.com"
+      },
+      "password": {
+        "label": "Password",
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "forgotPassword": "Forgot password",
+      "noAccount": "Don’t have an account yet?",
+      "signUp": "Create my account",
+      "expired": "Your session has expired. Please sign in again.",
+      "invalidCredentials": "Incorrect email address or password.",
+      "suspended": "This account is suspended. Please contact support."
+    },
+    "signOut": {
+      "label": "Sign out",
+      "pending": "Signing out…"
     }
   },
   "dashboard": {
     "title": "Restaurant owner area",
     "welcome": "Welcome, {name}!",
-    "emailConfirmed": "Your email address is confirmed. Your account is ready."
+    "intro": "Manage your account details.",
+    "profileLink": "My profile"
   },
   "restaurant": {
     "title": "Restaurant"
@@ -163,5 +190,34 @@
   "seo": {
     "defaultTitle": "Nearesto",
     "defaultDescription": "Find the restaurants closest to you."
+  },
+  "profile": {
+    "title": "My profile",
+    "intro": "View and edit your details.",
+    "fullName": {
+      "label": "Full name",
+      "placeholder": "Awa Diop"
+    },
+    "email": {
+      "label": "Email address",
+      "hint": "Your email address cannot be changed here."
+    },
+    "preferredLocale": {
+      "label": "Preferred language",
+      "hint": "Language of your emails and notifications."
+    },
+    "submit": "Save",
+    "submitting": "Saving…",
+    "saved": "Your details are saved.",
+    "back": "Back to dashboard",
+    "phone": {
+      "label": "Phone (optional)",
+      "hint": "Choose the country, then type the number.",
+      "placeholder": "77 123 45 67",
+      "hintFallback": "With the country code, for example +221 77 123 45 67.",
+      "placeholderFallback": "+221 77 123 45 67",
+      "dialLabel": "Country code",
+      "dialPlaceholder": "Country"
+    }
   }
 }

@@ -58,6 +58,28 @@ function failure(env: Record<string, string | undefined>): EnvValidationError {
   throw new Error('La validation aurait dû échouer, elle a réussi.');
 }
 
+describe('validateEnvironment : durée absolue maximale des sessions (SESSION_MAX_AGE_DAYS)', () => {
+  it('facultative : 30 jours par défaut (absente ou vide)', () => {
+    expect(validateEnvironment(valid).server.SESSION_MAX_AGE_DAYS).toBe(30);
+    expect(validateEnvironment({ ...valid, SESSION_MAX_AGE_DAYS: '' }).server.SESSION_MAX_AGE_DAYS).toBe(30);
+  });
+
+  it('accepte un entier de 1 à 365 jours', () => {
+    for (const days of ['1', '7', '90', '365']) {
+      expect(validateEnvironment({ ...valid, SESSION_MAX_AGE_DAYS: days }).server.SESSION_MAX_AGE_DAYS).toBe(
+        Number(days),
+      );
+    }
+  });
+
+  it.each(['0', '-1', '366', '1.5', 'abc', '7 jours'])('refuse « %s » en citant le NOM de la variable', (days) => {
+    const error = failure({ ...valid, SESSION_MAX_AGE_DAYS: days });
+
+    expect(error.message).toContain('SESSION_MAX_AGE_DAYS');
+    expect(error.message).not.toContain(days === 'abc' ? 'abc' : '\u0000');
+  });
+});
+
 describe('validateEnvironment : environnement valide', () => {
   it('accepte un jeu complet de variables', () => {
     const { client, server } = validateEnvironment(valid);

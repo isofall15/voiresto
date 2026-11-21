@@ -4,11 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { locales } from '@/i18n/config';
 import {
   API_CONTENT_SECURITY_POLICY,
+  AUTH_PAGE_SEGMENTS,
   BASE_SECURITY_HEADERS,
+  PATHNAME_HEADER,
   PRIVATE_SEGMENTS,
   PUBLIC_PAGES_SOURCE,
   applySecurityHeaders,
   buildContentSecurityPolicy,
+  isAuthPagePath,
   isPrivatePath,
 } from '../headers';
 
@@ -216,5 +219,62 @@ describe('configuration : cohérence avec next.config.ts et le proxy', () => {
     expect(matcher).toContain(`:segment(${PRIVATE_SEGMENTS.join('|')})`);
     expect(matcher).toContain("'/api/:path*'");
     expect(matcher).toContain("'/'");
+  });
+
+  it('le matcher du proxy couvre aussi les pages de connexion et d’inscription de chaque langue (phase 11)', () => {
+    const proxySource = readFileSync(join(process.cwd(), 'src', 'proxy.ts'), 'utf8');
+    const matcher = /matcher:\s*\[([^\]]+)\]/.exec(proxySource)?.[1] ?? '';
+
+    expect(matcher).toContain(`:segment(${AUTH_PAGE_SEGMENTS.join('|')})`);
+  });
+});
+
+describe('isAuthPagePath : pages de connexion et d’inscription', () => {
+  it('reconnaît la connexion et l’inscription de chaque langue', () => {
+    for (const locale of locales) {
+      for (const segment of AUTH_PAGE_SEGMENTS) {
+        expect(isAuthPagePath(`/${locale}/${segment}`), `/${locale}/${segment}`).toBe(true);
+      }
+    }
+    expect(isAuthPagePath('/fr/login/')).toBe(true);
+  });
+
+  it.each([
+    '/',
+    '/fr',
+    '/fr/verify-email',
+    '/fr/dashboard',
+    '/fr/search',
+    '/fr/login/extra',
+    '/fr/loginx',
+    '/fr/signup/step-2',
+    '/xx/login',
+    '/login',
+    '/api/login',
+    '//fr/login',
+  ])('%s n’est pas une page d’authentification statique', (path) => {
+    expect(isAuthPagePath(path)).toBe(false);
+  });
+
+  it('les pages privées et les pages d’authentification ne se recouvrent jamais', () => {
+    for (const locale of locales) {
+      for (const segment of AUTH_PAGE_SEGMENTS) {
+        expect(isPrivatePath(`/${locale}/${segment}`)).toBe(false);
+      }
+      for (const segment of PRIVATE_SEGMENTS) {
+        expect(isAuthPagePath(`/${locale}/${segment}`)).toBe(false);
+      }
+    }
+  });
+
+  it('les pages d’authentification gardent la CSP des pages publiques (sans nonce : elles restent statiques)', () => {
+    expect(new RegExp(PUBLIC_PAGES_SOURCE).test('/fr/login')).toBe(true);
+    expect(new RegExp(PUBLIC_PAGES_SOURCE).test('/fr/signup')).toBe(true);
+  });
+});
+
+describe('PATHNAME_HEADER : chemin transmis par le proxy aux gardes', () => {
+  it('est un en-tête propre à l’application', () => {
+    expect(PATHNAME_HEADER).toBe('x-nearesto-pathname');
   });
 });

@@ -35,6 +35,27 @@ export function isPrivatePath(pathname: string): boolean {
 }
 
 /**
+ * Pages d'authentification statiques (précédées de la langue) : connexion et inscription. Le proxy n'y fait qu'UNE chose,
+ * pour un visiteur qui a un cookie de session : le rediriger vers son tableau de bord. Un visiteur anonyme n'y passe pas
+ * (aucun cookie, aucun appel réseau) : les pages restent statiques et mises en cache.
+ */
+export const AUTH_PAGE_SEGMENTS = ['login', 'signup'] as const;
+
+const authPagePattern = new RegExp(`^/(?:${locales.join('|')})/(?:${AUTH_PAGE_SEGMENTS.join('|')})/?$`);
+
+/** Vrai si le chemin est la page de connexion ou d'inscription (par exemple « /fr/login »). */
+export function isAuthPagePath(pathname: string): boolean {
+  return authPagePattern.test(pathname);
+}
+
+/**
+ * En-tête que le proxy ajoute à la requête transmise aux espaces privés : le chemin demandé. Les gabarits et les pages
+ * s'en servent pour construire l'adresse de retour (`returnTo`) quand ils redirigent vers la connexion ; le proxy le
+ * REMPLACE toujours (une valeur envoyée par le navigateur n'est jamais transmise), et la valeur lue est revalidée.
+ */
+export const PATHNAME_HEADER = 'x-nearesto-pathname';
+
+/**
  * Source de l'en-tête CSP statique de next.config.ts : toute page SAUF les routes API, les fichiers de Next.js et les
  * espaces privés (dont le proxy pose sa propre CSP : deux en-têtes CSP se cumuleraient et se contrediraient).
  */

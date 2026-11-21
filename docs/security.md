@@ -437,6 +437,23 @@ Parcours : `/{langue}/signup` (action `signUpAction`), puis `/{langue}/verify-e
 - **Un seul envoi.** Verrou posé de façon synchrone contre le double clic ; bouton d’envoi inactif tant que la page n’est pas hydratée (`useIsHydrated`) et `method="post"` : un envoi natif du navigateur ne placerait jamais le mot de passe dans l’adresse. Perte de connexion : message clair, saisie conservée.
 - **Tests de parcours.** Chaque test Playwright a sa propre adresse IP : le serveur de test (`scripts/e2e-server.mjs`) lit `x-vercel-forwarded-for` quand `E2E_TRUST_IP_HEADER=1` **et** `APP_ENV=local` (`src/lib/security/client-ip.ts`) ; en préproduction et en production la variable est sans effet. Sans cela, tous les tests partageraient l’adresse « unknown » et épuiseraient la limite d’inscriptions par heure.
 
+### 6.2. Connexion, déconnexion et profil (phase 11)
+
+Parcours : `/{langue}/login` (action `signInAction`), `/{langue}/dashboard` (tableau de bord), `/{langue}/dashboard/profile` (« Mon profil », action `updateProfileAction`) et la déconnexion (`signOutAction`). Code : `src/features/auth` (connexion, déconnexion), `src/features/profile` (profil) et `src/lib/security` (session, adresse de retour, garde de page).
+
+- **Connexion par le serveur.** `signInAction` (enveloppée par `safeAction`, accès public déclaré) appelle `signInWithPassword` avec le client Supabase du serveur : les cookies de session sont posés par le serveur, jamais par le navigateur. Le schéma Zod `schemas/sign-in.ts` est strict : e-mail, mot de passe (1 à 256 caractères : la règle de solidité ne s’applique qu’à la création d’un mot de passe, et un ancien mot de passe doit pouvoir servir), langue, adresse de retour facultative (200 caractères au plus) ; tout autre champ est refusé. Issues normales de l’action : `signed_in`, `invalid_credentials`, `email_not_confirmed`, `suspended`. Une panne du service d’authentification est une erreur générique, sans détail.
+- **Force brute** (en repli fermé, section 9). Cinq tentatives par 15 minutes et par couple « adresse e-mail + adresse IP » (règle `login`, clé condensée par HMAC), plus 30 tentatives par 15 minutes par adresse IP seule, tous comptes confondus (règle `loginByIp`, large pour les réseaux mobiles partagés). **La sixième tentative du couple est refusée même avec le bon mot de passe**, avec le temps d’attente restant (« Trop de tentatives. Réessayez dans N min. »). Les tentatives réussies comptent aussi : le décompte ne dépend pas de la réponse, que l’attaquant ne doit pas pouvoir lire avant de décider d’insister. C’est plus strict que la ligne « 5 échecs » de l’ADR-007 (décision de la phase 11). Conséquence : un utilisateur qui se connecte six fois en 15 minutes depuis la même adresse doit attendre. Le blocage est éprouvé dans un vrai navigateur ; le déblocage après 15 minutes l’est par un test à horloge simulée (un parcours ne peut pas attendre 15 minutes).
+- **Aucune révélation de l’existence d’un compte.** Adresse inconnue et mot de passe incorrect donnent la même issue (`invalid_credentials`), le même message et le même décompte de tentatives ; l’adresse saisie est conservée dans le champ, le mot de passe est vidé. **Limite connue :** la durée de réponse n’est pas égalisée entre les deux cas, et l’écart éventuel du service d’authentification n’a pas été mesuré ; il sera examiné avec les essais d’attaque de la phase 12. La limite de 30 tentatives par adresse IP et par 15 minutes borne déjà le débit d’une énumération d’adresses.
+- **Adresse e-mail pas encore vérifiée.** Le service répond `email_not_confirmed` **seulement avec le bon mot de passe** (vérifié sur la pile locale le 21/11/2026 : un mauvais mot de passe sur un compte non vérifié, comme un compte inconnu, donne `invalid_credentials`). L’action écrit alors le cookie signé de la vérification en cours (l’adresse ne vient jamais du navigateur ; l’heure d’envoi est reculée pour que le renvoi du code soit proposé tout de suite) et la page ouvre la vérification, avec un message adapté (`auth.verify.introFromLogin`).
+- **Compte suspendu.** Mot de passe correct mais profil inactif : la connexion est refusée, aucune session ne reste ouverte (cookies retirés, aucun suivi d’activité) et la page affiche un message dédié. Un compte suspendu **pendant** sa session est refusé à la requête suivante par la garde `requireUser` (test de parcours).
+- **Adresse de retour : liste blanche, jamais de redirection ouverte.** `resolveReturnTo` (`src/lib/security/return-to.ts`) n’accepte qu’un chemin interne : il commence par `/`, ne contient que `A-Z a-z 0-9 . _ ~ / -` (donc ni `:`, ni `\`, ni `%`, ni `?`, ni `#`, ni espace), compte 200 caractères au plus, n’a aucun segment vide, `.` ou `..` (donc ni `//` ni remontée d’arborescence), commence par une langue connue puis par un espace privé connu (`dashboard`, `admin`), et ses autres segments sont sobres. Tout le reste donne le tableau de bord de la langue. La destination est calculée par le serveur et renvoyée dans le résultat de l’action : le navigateur la suit par une navigation complète, sans jamais recopier une adresse reçue. La même fonction valide le chemin que le proxy et les gardes placent dans `returnTo`. Tests : `return-to.test.ts` (liste d’attaques), `sign-in-actions.test.ts` et six adresses piégées dans un vrai navigateur (`//evil.example/fr/dashboard`, `https://evil.example`, `javascript:alert(1)`, `/fr/dashboard/../login`, `/\evil.example`, `http://localhost:3100@evil.example/`) : aucune n’emmène ailleurs que sur le tableau de bord.
+- **Protection des espaces privés, en trois couches.** (1) Le proxy (`src/proxy.ts`) : sans cookie de session, redirection immédiate vers `/{langue}/login?returnTo=…` sans appel réseau ; avec un cookie, `auth.getUser()`, rafraîchissement des cookies, politique d’expiration (section 8), `Cache-Control: private, no-store` et CSP à nonce. (2) Le gabarit `(dashboard)/layout.tsx` appelle `requireUserOrRedirect` (`src/lib/security/page-guard.ts`) : la garde `requireUser` s’exécute à chaque rendu privé, et toute `UnauthenticatedError` devient une redirection vers la connexion ; une erreur de droit (compte suspendu) remonte à la page d’erreur au lieu de boucler. (3) Chaque action serveur et chaque route déclare son accès (`safeAction`, `safeRoute`). Le proxy n’est qu’un complément : le retirer ne donnerait accès à rien.
+- **Pages de connexion et d’inscription.** Un visiteur qui a une session valable (service d’authentification **et** politique d’expiration) est renvoyé vers son tableau de bord. Un visiteur anonyme n’est pas touché : les deux pages restent statiques (aucun cookie posé, aucun appel réseau dans le proxy, test de parcours) et ne sont pas `force-dynamic`. Elles traversent le proxy (une invocation légère par requête) : c’est le prix de la redirection d’un visiteur déjà connecté.
+- **Déconnexion.** `signOutAction` (accès public déclaré : on doit toujours pouvoir se déconnecter, même avec une session expirée) révoque la session de **ce** navigateur auprès du service (portée locale : le jeton de rafraîchissement ne sert plus), puis supprime les cookies de Supabase et le suivi d’activité, **même si le service est injoignable** (l’incident est journalisé, `sign_out_revocation_failed`). Les autres appareils du titulaire restent connectés (la déconnexion de toutes les sessions est réservée au changement de mot de passe, section 8). Après la réponse, le navigateur charge la page de connexion par une **navigation complète** : le cache de navigation du navigateur est vidé et le bouton « retour » n’affiche plus de page privée (celles-ci sont aussi servies sans cache).
+- **« Mon profil ».** `updateProfileAction` (accès `user`) : nom, téléphone (facultatif, avec indicatif comme à l’inscription, envoyé complet en E.164) et langue préférée. Le schéma Zod (`src/features/profile/schemas/profile.ts`) est strict et réutilise les règles partagées avec l’inscription (`src/lib/validation/profile-fields.ts` : une seule définition) ; tout champ `id`, `userId`, `email`, `isActive` ou `role` est refusé. **Un utilisateur ne modifie que son propre profil, vérifié deux fois :** par le serveur (l’identifiant visé est celui de la session, jamais une valeur du navigateur) et par la base (politique RLS `profiles_update_own_or_suspend`, privilèges de colonnes limités au nom, au téléphone, à la langue et à l’état, gâchette `profiles_guard_client_update`). L’écriture passe par le client de l’utilisateur, jamais par la clé de service ; si la base ne modifie aucune ligne (compte suspendu), la réponse est « introuvable ». L’adresse e-mail est affichée en lecture seule : son changement n’est pas proposé dans cette phase, et exigera une ré-authentification récente (section 8).
+- **Audit et journaux.** Entrées de `audit_logs` (section 10) : `user.signed_in` (acteur, rôle le plus élevé, adresse IP condensée), `user.signed_out`, `user.login_failed_repeatedly` et `profile.update`. Les échecs répétés ne sont consignés **qu’une fois** par fenêtre et par couple (au dernier échec autorisé : les tentatives bloquées n’ajoutent rien, un attaquant qui insiste ne remplit pas la table) et le compte visé n’y est désigné que par une **empreinte HMAC** de son adresse (`subjectHash`, préfixe de domaine `login-subject:`), jamais par l’adresse. Aucune adresse e-mail, aucun mot de passe, aucun nom ni téléphone dans les journaux ni dans l’audit.
+- **Tests.** Unitaires : `sign-in-schema.test.ts`, `sign-in-actions.test.ts` (limites, issues, audit, journaux), `return-to.test.ts`, `session-activity.test.ts`, `page-guard.test.ts`, `guards.test.ts`, `proxy.test.ts` et `proxy-sessions.test.ts`, formulaires (`LoginForm`, `SignOutButton`, `ProfileForm`), schéma et action du profil. Base de données : `supabase/tests/database/25-profile-self-service.test.sql` (19 assertions) et `tests/supabase/profile-self-service.test.ts` (15 tests avec de vrais jetons). Parcours Playwright : `tests/e2e/auth-login.spec.ts` (connexion, blocage, espaces privés, adresse de retour, déconnexion, expiration, parcours complet), `tests/e2e/profile.spec.ts` (profil, requête rejouée avec l’identifiant d’un autre compte), `tests/e2e/auth-logs.spec.ts` (journaux et audit), accessibilité et console dans `auth-a11y.spec.ts` et `csp-console.spec.ts`.
+
 ## 7. Gestion des secrets
 
 ### 7.1. Inventaire
@@ -466,14 +483,69 @@ Parcours : `/{langue}/signup` (action `signUpAction`), puis `/{langue}/verify-e
 
 ## 8. Gestion des sessions
 
-- Les sessions sont gérées par Supabase Auth : jeton d'accès de courte durée (une heure par défaut), jeton de rafraîchissement avec rotation.
-- Les cookies de session sont `Secure` et `SameSite=Lax` ; l'objectif est `HttpOnly` en limitant l'usage du client navigateur d'authentification, point à valider en phase 4 selon le fonctionnement de la bibliothèque `@supabase/ssr`.
-- **Constat (phase 5) sur `HttpOnly`.** Avec `@supabase/ssr` 0.12.7, les options par défaut du cookie de session sont `httpOnly: false` (vérifié dans `node_modules/@supabase/ssr/dist/module/utils/constants.js`) : le client du navigateur doit pouvoir le lire. Nearesto impose `SameSite=Lax` et `Secure` (client serveur : dès que `APP_ENV` n'est pas `local` ; client navigateur : dès que la page est en HTTPS). Obtenir `HttpOnly` supposerait de ne jamais utiliser le client d'authentification du navigateur et de faire passer toute l'authentification par des actions serveur : décision à prendre avec la phase d'authentification, en connaissance du compromis (un script injecté pourrait lire le jeton ; la politique de sécurité des contenus de la section 12 et l'absence de HTML brut réduisent ce risque).
-- Le proxy rafraîchit la session mais n'autorise rien.
-- Expiration : les sessions expirent (cahier, remarque finale). La durée maximale et le délai d'inactivité dépendent des réglages et du plan Supabase ; ils seront fixés en phase 4 (proposition : sessions d'administration plus courtes que celles des restaurateurs).
-- Déconnexion explicite avec révocation du jeton ; déconnexion de toutes les sessions lors d'un changement de mot de passe.
-- Ré-authentification récente exigée pour les actions sensibles (changement d'e-mail ou de mot de passe, opérations d'administration critiques).
-- Chaque requête privée appelle `auth.getUser()` : ce coût réseau supplémentaire est accepté, car il ne concerne que les espaces privés, à trafic faible comparé aux pages publiques.
+Politique réalisée en phase 11. Code : `src/lib/security/session-activity.ts` (règles pures et cookie signé), `session-cookie.ts` (lecture, pose et suppression des cookies), `guards.ts` (`requireUser`) et `src/proxy.ts`. La connexion elle-même est décrite à la section 6.2.
+
+### 8.1. Ce que permet l’offre Supabase (vérifié le 21/11/2026)
+
+Source : page « User sessions » de la documentation de Supabase, consultée le 21/11/2026.
+
+| Réglage de Supabase | Disponibilité | Conséquence pour Nearesto |
+| --- | --- | --- |
+| Durée du jeton d’accès (`jwt_expiry`) | Tous les plans ; une heure par défaut | Retenu : 3 600 secondes |
+| Jeton de rafraîchissement à usage unique (rotation) | Tous les plans | Retenu : rotation activée, tolérance de réutilisation de 10 secondes |
+| Durée de vie maximale d’une session (« Time-box ») | **Plan Pro et supérieurs**, réglage du **projet entier** | Indisponible au plan gratuit ; identique pour tous les rôles |
+| Inactivité maximale (« Inactivity timeout ») | **Plan Pro et supérieurs**, réglage du **projet entier** | Idem : ne permet pas 7 jours pour un restaurateur et 30 minutes pour un administrateur |
+| Une seule session par utilisateur | Plan Pro et supérieurs | Non retenu |
+
+Décision : l’inactivité maximale et la durée absolue demandées (7 jours pour un restaurateur, 30 minutes pour un administrateur, durée absolue réglable) sont appliquées **par l’application**, donc indépendantes du plan et propres à chaque rôle. Les réglages de Supabase restent un renfort possible (8.5) : `timebox` et `inactivity_timeout` restent en commentaire dans `supabase/config.toml`.
+
+### 8.2. Politique appliquée
+
+| Élément | Valeur | Où |
+| --- | --- | --- |
+| Jeton d’accès | 1 heure, renouvelé par le proxy à chaque requête privée | Supabase Auth (`jwt_expiry`), `src/proxy.ts` |
+| Jeton de rafraîchissement | À usage unique, avec rotation | Supabase Auth |
+| Inactivité maximale d’un restaurateur | **7 jours** | `RESTAURATEUR_IDLE_SECONDS` |
+| Inactivité maximale d’un administrateur ou d’un superadministrateur | **30 minutes** | `ADMIN_IDLE_SECONDS` |
+| Durée absolue maximale | **30 jours par défaut**, réglable de 1 à 365 jours par `SESSION_MAX_AGE_DAYS` ; comptée depuis la connexion, jamais prolongée par l’activité | `sessionMaxAgeSeconds`, variable validée au démarrage |
+| Cookies de session | `httpOnly`, `SameSite=Lax`, `Secure` hors local, chemin `/` | 8.3 |
+
+**Mécanisme.** À l’ouverture d’une session (connexion, ou vérification de l’adresse e-mail), le serveur pose le cookie signé `nearesto_session_activity` : identifiant du compte, heure d’ouverture, heure de la dernière activité et limite d’inactivité du rôle le plus strict **au moment de la connexion**, signés par HMAC-SHA256 (`SECURITY_HMAC_KEY`, préfixe de domaine `session-activity:`, comparaison en temps constant). Sont refusés : une signature fausse, une heure future de plus d’une minute, une dernière activité antérieure à l’ouverture, une clé vide. À chaque requête d’un espace privé, `evaluateSession` rend un verdict :
+
+| Motif de refus | Cas |
+| --- | --- |
+| `missing` | Cookie absent, illisible ou falsifié (allonger à la main la limite d’inactivité casse la signature) |
+| `wrong_user` | Cookie d’un autre compte que celui de la session |
+| `idle` | Dernière activité plus ancienne que la limite d’inactivité |
+| `max_age` | Session ouverte depuis plus que la durée absolue |
+| `role_changed` | La limite d’inactivité des rôles ACTUELS (lus en base) diffère de celle fixée à la connexion (promotion ou rétrogradation) : une reconnexion est exigée, pour que la limite de 30 minutes d’un administrateur s’applique à partir d’une authentification fraîche |
+
+**Deux contrôles complémentaires.** (1) Le proxy, qui n’a pas accès à la base et ne connaît donc pas les rôles, applique la limite inscrite dans le cookie à la connexion et ferme la session avant tout rendu. (2) La garde `requireUser`, qui lit les rôles actuels, refuse la requête par `SessionExpiredError` (sous-classe de `UnauthenticatedError`, avec le motif) : elle seule détecte `role_changed`. La dernière activité est une **fenêtre glissante** renouvelée au plus une fois par minute, **dans la réponse seulement** : elle n’est jamais transmise au rendu de la même requête, pour que la garde juge l’activité telle qu’elle était au début de la requête.
+
+**Expiration.** Le proxy ferme la session (`signOut` local, suppression des cookies de Supabase et d’activité), puis redirige vers `/{langue}/login?returnTo=…&reason=expired` ; la page de connexion affiche « Votre session a expiré » et, après la reconnexion, renvoie vers la page demandée. Tout refus de la garde d’une page privée ajoute aussi `reason=expired` ; le proxy, voyant arriver sur `/login?reason=expired` un visiteur qui a encore une session, **ferme cette session** au lieu de le renvoyer vers son tableau de bord. Sans cette règle, un refus que le proxy ne peut pas prévoir (changement de rôle, lecture refusée) produisait une boucle de redirections entre `/login` et `/dashboard` (défaut constaté par un parcours le 21/11/2026, corrigé et couvert par `proxy-sessions.test.ts` et par le parcours « promu administrateur »). Une adresse venue d’un autre site (`Sec-Fetch-Site: cross-site`) n’a pas cet effet : un lien piégé ne déconnecte personne.
+
+### 8.3. Cookies de session : `httpOnly`
+
+Décision de la phase 11, qui lève l’incertitude du constat de la phase 5 (`@supabase/ssr` 0.12.7 laisse `httpOnly: false` par défaut pour que le client du navigateur puisse lire le cookie) : les cookies de session de Supabase sont posés avec `httpOnly: true`, `SameSite=Lax` et `Secure` dès que `APP_ENV` n’est pas `local` (client serveur `src/lib/supabase/server.ts` et proxy) ; le cookie d’activité suit les mêmes règles.
+
+- **Prix de la décision.** Toute l’authentification passe par des actions serveur : le client Supabase du navigateur (`src/lib/supabase/client.ts`) ne doit **jamais** servir à s’authentifier ni à lire la session (il ne verrait d’ailleurs aucune session). Si le temps réel devenait nécessaire, une action serveur devrait fournir au navigateur un jeton dédié, de courte durée : il n’est pas utilisé en première version (ADR-006).
+- **Bénéfice.** Un script injecté dans une page ne peut plus lire le jeton de session (la politique de sécurité des contenus de la section 12 et l’absence de HTML brut réduisent déjà ce risque ; ceci est une couche de plus). Test de parcours : les cookies de session sont `httpOnly` et `SameSite=Lax`, et `document.cookie` n’en montre aucun.
+- Les cookies de Supabase sont éventuellement découpés (`sb-<projet>-auth-token`, puis `.0`, `.1`...) : la déconnexion et le proxy les suppriment d’après leur forme.
+
+### 8.4. Autres règles
+
+- Le proxy rafraîchit la session, applique la politique d’expiration et redirige les visiteurs sans session ; il n’autorise rien et n’est jamais l’unique protection d’une route.
+- Chaque requête privée appelle `auth.getUser()` (jamais `getSession()` seul) : ce coût réseau supplémentaire est accepté, car il ne concerne que les espaces privés, à trafic faible comparé aux pages publiques. `requireUser` est mémorisée pour la durée d’un rendu (`cache` de React) : le gabarit et la page ne paient l’appel qu’une fois.
+- Les pages privées sont servies avec `Cache-Control: private, no-store` : aucune donnée personnelle dans un cache partagé, et aucune page privée ne réapparaît par le bouton « retour » après une déconnexion.
+- Déconnexion explicite avec révocation du jeton : section 6.2. **Restent à réaliser avec la récupération du mot de passe et les actions sensibles :** la déconnexion de toutes les sessions lors d’un changement de mot de passe, et la ré-authentification récente pour les actions sensibles (changement d’e-mail ou de mot de passe, opérations d’administration critiques). La phase 11 n’en propose aucune.
+
+### 8.5. Limites connues
+
+- **Un jeton de rafraîchissement volé contourne la politique de l’application.** L’inactivité et la durée absolue sont suivies dans un cookie qui accompagne la session du navigateur : quelqu’un qui aurait copié le jeton de rafraîchissement et l’utiliserait directement auprès du service d’authentification n’y serait pas soumis. La rotation des jetons détecte l’usage d’un même jeton par deux clients, pas un vol discret suivi d’une utilisation exclusive. La protection complète exige les réglages « Time-box » et « Inactivity timeout » de Supabase, **réservés au plan Pro** et communs à tous les rôles (la limite de 30 minutes des administrateurs resterait appliquée par l’application). À reprendre au choix du plan de production (question ouverte 21).
+- **L’activité n’est renouvelée que par les requêtes des espaces privés.** Consulter des pages publiques pendant sept jours sans ouvrir son tableau de bord laisse expirer la session d’un restaurateur ; c’est sans conséquence (une reconnexion suffit).
+- **Un administrateur promu ou rétrogradé doit se reconnecter** (`role_changed`).
+- **Un navigateur qui n’envoie pas l’en-tête `Sec-Fetch-Site`** pourrait être déconnecté par un lien piégé vers `/login?reason=expired` : une déconnexion forcée, sans aucune autre conséquence.
+- Aucune liste des sessions ouvertes ni déconnexion à distance dans cette phase.
 
 ## 9. Limitation de débit
 
@@ -487,7 +559,7 @@ La stratégie complète, avec les valeurs initiales et le comportement en cas d'
 - **Repli si le magasin est indisponible ou lent** (délai de 1,5 s, jamais attendu davantage) : mode **fermé** pour les routes d'authentification, de téléversement et d'écriture (la requête est refusée, 429, `Retry-After` de 30 s) ; mode **ouvert** pour la lecture publique (acceptée, protégée par le cache et le pare-feu). Dans les deux modes l'incident est journalisé (`rate_limit_store_unavailable`, adresse condensée) : une panne du limiteur se supervise.
 - **Règles** (`RATE_LIMIT_RULES`) : celles de l'ADR-007 (connexion 5 par 15 minutes, mot de passe oublié 5 par heure, code 5 essais par 10 minutes, renvoi 1 par minute, inscription 10 par heure, téléversement 20 par heure, recherche 60 par minute), plus deux règles génériques d’écriture. À calibrer pendant la phase 12.
 - **Ajouts de la phase 10 : limites par adresse e-mail.** `safeAction` applique une règle par adresse IP (clé : règle, route, IP condensée). L’inscription, la vérification et le renvoi ajoutent, dans leur traitement, une limite **par adresse e-mail, quelle que soit l’IP** (`enforceEmailRateLimit` : clé composée de la règle, de la route et de l’e-mail condensé, l’adresse IP étant remplacée par une valeur fixe) : cinq inscriptions par heure (`signupByEmail`), cinq essais de code par 10 minutes (`verifyCode`), un renvoi par minute (`resendCode`). Les règles par IP de la vérification (`verifyCodeByIp`, 30 par 10 minutes) et du renvoi (`resendCodeByIp`, 10 par heure) sont plus larges : réseaux mobiles partagés.
-- **Ajouts de la phase 10 : limites par adresse e-mail.** `safeAction` applique une règle par adresse IP (clé : règle, route, IP condensée). L’inscription, la vérification et le renvoi ajoutent, dans leur traitement, une limite **par adresse e-mail, quelle que soit l’IP** (`enforceEmailRateLimit` : clé composée de la règle, de la route et de l’e-mail condensé, l’adresse IP étant remplacée par une valeur fixe) : cinq inscriptions par heure (`signupByEmail`), cinq essais de code par 10 minutes (`verifyCode`), un renvoi par minute (`resendCode`). Les règles par IP de la vérification (`verifyCodeByIp`, 30 par 10 minutes) et du renvoi (`resendCodeByIp`, 10 par heure) sont plus larges : réseaux mobiles partagés.
+- **Ajouts de la phase 11 : la connexion.** `signInAction` applique, par `safeAction`, la règle par adresse IP seule `loginByIp` (30 tentatives par 15 minutes, tous comptes confondus : réseaux mobiles partagés), puis, dans son traitement, la règle `login` par **couple** adresse e-mail + adresse IP condensés par HMAC (5 tentatives par 15 minutes ; `enforceEmailAndIpRateLimit`, qui rend aussi le nombre de tentatives restantes pour l’audit). Le sixième essai du couple est refusé même avec le bon mot de passe, avec le temps d’attente restant, et les tentatives réussies comptent aussi (section 6.2). Repli fermé dans les deux cas. `signOutAction` et `updateProfileAction` utilisent la règle générique d’écriture (`write`).
 - Le délai propre à `@upstash/ratelimit` n'est pas utilisé : il accepterait la requête en silence en cas de lenteur, ce qui contredirait le mode fermé.
 
 ## 10. Politique d'audit
@@ -496,7 +568,7 @@ La stratégie complète, avec les valeurs initiales et le comportement en cas d'
 
 | Domaine | Événements |
 | --- | --- |
-| Identité | Inscription demandée (`user.signup_requested`), adresse e-mail vérifiée (`user.email_verified`), connexion d'un administrateur, échecs répétés, demande de récupération de mot de passe, changement de mot de passe ou d'e-mail, suppression ou anonymisation d'un compte |
+| Identité | Inscription demandée (`user.signup_requested`), adresse e-mail vérifiée (`user.email_verified`), connexion réussie de tout compte (`user.signed_in`, le rôle le plus élevé est consigné), déconnexion (`user.signed_out`), échecs de connexion répétés (`user.login_failed_repeatedly`, le compte visé n’est désigné que par une empreinte), modification du profil (`profile.update`), demande de récupération de mot de passe, changement de mot de passe ou d'e-mail, suppression ou anonymisation d'un compte |
 | Droits | Attribution ou retrait d'un rôle, octroi ou retrait d'une permission, création d'un administrateur |
 | Restaurants | Création, suppression, changement de statut (activation, désactivation, suspension), modification des champs sensibles (téléphone, coordonnées, propriétaire : noms des champs seulement), modération |
 | Abonnements | Création, prolongation, suspension, annulation, modification manuelle |
@@ -599,7 +671,7 @@ Règle de CLAUDE.md, section 2 : aucune nouvelle dépendance sans justification
 | 10.3 Routes privées après authentification | Gardes serveur sur chaque page, action et route | Section 3 |
 | 10.3 Permissions côté serveur, pas seulement par middleware | Double contrôle | ADR-001, ADR-008 |
 | 10.3 Quatre rôles | Rôles et permissions | [roles-permissions.md](roles-permissions.md) |
-| 10.3 Middleware en complément | Le proxy ne fait que la langue et la session | ADR-001 |
+| 10.3 Middleware en complément | Le proxy ne fait que la langue, la session, l’expiration et la redirection des visiteurs sans session ; chaque page, action et route refait ses propres contrôles | ADR-001, section 6.2 |
 | 10.4 Aucun secret exposé (Supabase, paiement, webhooks, administration, configuration) | Variables validées, séparation serveur et client, test du bundle | Section 7 |
 | 10.4 Clé `service_role` serveur uniquement | `admin.ts` avec `server-only` | Section 7 |
 | 10.5 Limitation de débit, force brute | ADR-007, M6 à M8 | Section 9 |
@@ -608,7 +680,7 @@ Règle de CLAUDE.md, section 2 : aucune nouvelle dépendance sans justification
 | 10.5 XSS | Texte brut, échappement, CSP | M10, section 12 |
 | 10.5 Vérification des webhooks | Signature, horodatage, événement unique | M3, ADR-004 |
 | 10.5 Journalisation des opérations sensibles | `audit_logs` en ajout seul | Section 10 |
-| 10.5 Gestion sécurisée des sessions | Sessions Supabase, expiration, ré-authentification | Section 8 |
+| 10.5 Gestion sécurisée des sessions | Sessions Supabase, expiration par inactivité et durée absolue (phase 11), cookies `httpOnly` ; ré-authentification à venir avec les actions sensibles | Section 8 |
 | 10.5 Sauvegardes régulières et procédure de restauration | Sauvegardes de Supabase (selon le plan) et essai de restauration documenté | Section 17 |
 
 ## 16. Correspondance avec CLAUDE.md, section 5
@@ -689,6 +761,7 @@ Correspondance fondée sur les catégories de l'édition 2021, dont l'intitulé 
 ## 20. Limites et hypothèses
 
 - Certaines protections dépendent du plan Supabase et Vercel (durées de session, sauvegardes, règles de pare-feu) : à confirmer avant la phase 13.
+- **Sessions (phase 11).** L’inactivité maximale et la durée absolue sont appliquées par l’application, car les réglages équivalents de Supabase exigent le plan Pro et valent pour tout le projet ; un jeton de rafraîchissement volé contourne la politique de l’application tant que ces réglages ne sont pas activés (section 8.5).
 - La sécurité du prestataire de paiement ne peut pas être décrite avant l'obtention de sa documentation (question ouverte 11).
 - Les valeurs de limitation et de durée sont des propositions à calibrer.
 - Aucun test d'intrusion réel n'a été réalisé à ce stade : ce document décrit une conception, pas un résultat.
@@ -709,6 +782,9 @@ Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code
 | Erreurs | `errors.ts` | Codes stables et traduisibles (`errors.codes` dans `src/messages`), identifiant de corrélation |
 | En-têtes, CSP, CSRF, CORS | `headers.ts`, `csrf.ts`, `cors.ts`, `src/proxy.ts` | Section 12 |
 | Validation | `src/lib/validation/` | E-mail, téléphone, coordonnées, identifiants, mot de passe, fichiers image |
+| Session | `session-activity.ts`, `session-cookie.ts` | Politique d’expiration (inactivité selon le rôle, durée absolue), cookie d’activité signé, cookies de session `httpOnly` : section 8 |
+| Adresse de retour | `return-to.ts` | `resolveReturnTo` : liste blanche contre la redirection ouverte (section 6.2) |
+| Garde de page | `page-guard.ts` | `requireUserOrRedirect(langue)` : garde d’une page ou d’un gabarit privé, redirection vers la connexion avec l’adresse de retour (section 6.2) |
 
 ### 21.1. Règles d'usage
 
@@ -723,6 +799,7 @@ Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code
 ### 21.2. Gardes : décisions
 
 - `requireUser` refuse aussi un compte suspendu ou sans profil (`ForbiddenError`) et laisse remonter, sans accorder l'accès, une erreur de lecture des autorisations (réponse interne générique).
+- `requireUser` applique aussi la politique d’expiration des sessions (section 8) : `SessionExpiredError` (motif `missing`, `wrong_user`, `idle`, `max_age` ou `role_changed`), traitée comme « non authentifié ». Elle est mémorisée pour la durée d’un rendu (`cache` de React).
 - `requireRole` compare le rôle EXACT : le superadministrateur n'est pas « administrateur ».
 - `requirePermission` reproduit la règle SQL `private.has_permission` : permissions du rôle (superadministrateur, par `role_permissions`) ou permissions accordées individuellement **à un administrateur**. Un test d'intégration (`tests/supabase/guards.test.ts`) confronte ces décisions à la RLS réelle pour huit permissions et cinq identités (restaurateur, deux administrateurs, superadministrateur, administrateur suspendu) : la décision de l'application égale l'effet de la RLS.
 - `requireRestaurantOwnership` valide l'identifiant (uuid) avant toute requête, puis vérifie `restaurants.owner_id` : l'inexistant et l'étranger donnent la même réponse « introuvable ».
@@ -739,6 +816,6 @@ Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code
 
 ### 21.4. Limites
 
-- Les pages privées n’existent presque pas encore : seul un tableau de bord provisoire (`/{langue}/dashboard`, phase 10) appelle `requireUser`, l’administration viendra plus tard ; leurs en-têtes sont testés sur la réponse du proxy, et la règle « chaque page privée appelle une garde » sera vérifiée page par page avec leur construction.
+- Les pages privées existantes sont le tableau de bord et « Mon profil » (phase 11) : le gabarit `(dashboard)/layout.tsx` appelle `requireUserOrRedirect`, et chaque page privée appelle aussi sa propre garde (directement ou par sa requête, comme `loadDashboardProfile`), car un gabarit n’est pas rendu à chaque navigation à l’intérieur de l’espace ; la règle « chaque page privée appelle une garde » sera vérifiée page par page avec leur construction ; l’administration viendra plus tard. Les en-têtes de ces pages sont testés sur la réponse du proxy.
 - Aucune route d'API de lecture publique n'existe encore : `safeRoute` est couvert par des tests unitaires et par le proxy de bout en bout.
 - Le limiteur Upstash est couvert par l'interface et le limiteur en mémoire ; son comportement réel (latence, panne) se mesure en préproduction.

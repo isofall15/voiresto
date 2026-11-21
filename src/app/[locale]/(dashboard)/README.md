@@ -1,1 +1,1 @@
-Espace restaurateur (pages privées, rendu dynamique).
+Espace restaurateur (pages privées, rendu dynamique). Le gabarit `layout.tsx` appelle la garde `requireUserOrRedirect` ; chaque page appelle aussi la sienne (un gabarit n’est pas rendu à chaque navigation). Pages : `dashboard` (accueil) et `dashboard/profile` (« Mon profil »).

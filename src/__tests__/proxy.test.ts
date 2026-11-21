@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLogSink } from '@/lib/security/logger';
+import {
+  SESSION_ACTIVITY_COOKIE,
+  encodeActivity,
+  startActivity,
+  type SessionActivity,
+} from '@/lib/security/session-activity';
 
 // Valeurs d'essai : le proxy ne lit que les variables publiques.
 vi.mock('@/lib/env/client', () => ({
@@ -25,12 +31,15 @@ const handleLocale = vi.fn<(request: NextRequest) => NextResponse>(() =>
 vi.mock('next-intl/middleware', () => ({ default: () => handleLocale }));
 
 // Client Supabase : getUser() et cookies simulés.
-let user: { id: string } | null = { id: 'u1' };
+// Compte de l'essai : un identifiant UUID (le cookie d'activité signé en porte un).
+const USER_ID = '3f8b2d4e-9a1c-4d5b-8e7f-0a1b2c3d4e5f';
+let user: { id: string } | null = { id: USER_ID };
 let refreshed: Array<{ name: string; value: string }> = [];
 const getUser = vi.fn(async () => ({
   data: { user },
   error: user ? null : { message: 'session invalide' },
 }));
+const signOut = vi.fn(async () => ({ error: null }));
 const createServerClient = vi.fn(
   (
     _url: string,
@@ -42,7 +51,7 @@ const createServerClient = vi.fn(
     },
   ) => {
     if (refreshed.length > 0) options.cookies.setAll(refreshed);
-    return { auth: { getUser } };
+    return { auth: { getUser, signOut } };
   },
 );
 vi.mock('@supabase/ssr', () => ({ createServerClient }));
@@ -50,7 +59,19 @@ vi.mock('@supabase/ssr', () => ({ createServerClient }));
 const { default: proxy, config } = await import('../proxy');
 
 const SITE = 'https://www.nearesto.com';
-const SESSION = 'sb-abcdef-auth-token=base64-eyJzZXNzaW9uIjoiZXNzYWkifQ';
+// Clé de signature du cookie d'activité : celle de l'environnement du processus, que le proxy lit à chaque requête.
+const HMAC_KEY = 'essai-cle-hmac-000000000000000000000000';
+process.env.SECURITY_HMAC_KEY = HMAC_KEY;
+const SUPABASE_SESSION = 'sb-abcdef-auth-token=base64-eyJzZXNzaW9uIjoiZXNzYWkifQ';
+
+/** Cookie d'activité d'une session de restaurateur ouverte à l'instant, modifiable pour vieillir la session. */
+function activityCookie(overrides: Partial<SessionActivity> = {}): string {
+  const activity = { ...startActivity(USER_ID, ['restaurateur'], Date.now()), ...overrides };
+  return `${SESSION_ACTIVITY_COOKIE}=${encodeActivity(activity, HMAC_KEY)}`;
+}
+
+// Session valable : cookie de session Supabase ET cookie d'activité (politique d'expiration, phase 11).
+const SESSION = `${SUPABASE_SESSION}; ${activityCookie()}`;
 
 function request(path: string, init: { method?: string; headers?: Record<string, string> } = {}) {
   return new NextRequest(`${SITE}${path}`, {
@@ -65,8 +86,9 @@ function passesThrough(response: NextResponse) {
 }
 
 beforeEach(() => {
-  user = { id: 'u1' };
+  user = { id: USER_ID };
   refreshed = [];
+  signOut.mockClear();
   handleLocale.mockClear();
   getUser.mockClear();
   createServerClient.mockClear();
@@ -195,7 +217,7 @@ describe('proxy : espaces privés', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      `${SITE}/fr/login?next=%2Ffr%2Fdashboard%2Frestaurants`,
+      `${SITE}/fr/login?returnTo=%2Ffr%2Fdashboard%2Frestaurants`,
     );
     expect(createServerClient).not.toHaveBeenCalled();
     expect(getUser).not.toHaveBeenCalled();
@@ -204,7 +226,7 @@ describe('proxy : espaces privés', () => {
   it('conserve la langue de l’adresse demandée dans la redirection', async () => {
     const response = await proxy(request('/ar/admin'));
 
-    expect(response.headers.get('location')).toBe(`${SITE}/ar/login?next=%2Far%2Fadmin`);
+    expect(response.headers.get('location')).toBe(`${SITE}/ar/login?returnTo=%2Far%2Fadmin`);
   });
 
   it('ne recopie jamais les paramètres d’URL dans l’adresse de retour', async () => {

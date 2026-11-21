@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { createAccount, deleteCreatedAccounts, logIn } from './helpers/accounts';
+import { expect, test } from './helpers/fixtures';
 
 // Critère d'acceptation de la phase 9 : « la CSP ne provoque aucune erreur dans la console du navigateur sur les pages
 // existantes ». Chaque page est ouverte dans un vrai navigateur (mobile puis ordinateur, serveur de production) ; on relève
@@ -45,6 +47,10 @@ const pages = [
   '/ar/signup',
   '/fr/verify-email',
   '/en/verify-email',
+  // Page de connexion (phase 11) : statique, formulaire client.
+  '/fr/login',
+  '/en/login',
+  '/ar/login',
   '/fr/page-inexistante',
   '/en/page-inexistante',
 ];
@@ -61,6 +67,36 @@ for (const path of pages) {
     expect(problems).toEqual([]);
   });
 }
+
+// Espace privé (phase 11) : une fois connecté, le tableau de bord et « Mon profil » ne provoquent aucune erreur de console ni
+// violation de la CSP, et leurs réponses ne sont jamais mises en cache (aucune donnée personnelle ne doit rester dans un cache).
+test('espace privé (tableau de bord, Mon profil) : aucune erreur de console, aucune violation de la CSP, jamais en cache', async ({
+  page,
+}) => {
+  const account = await createAccount('csp-prive', { phone: '+221771234567' });
+  try {
+    const problems = await watch(page);
+    await logIn(page, account);
+
+    for (const path of [
+      '/fr/dashboard',
+      '/fr/dashboard/profile',
+      '/ar/dashboard',
+      '/ar/dashboard/profile',
+    ]) {
+      const response = await page.goto(path);
+      await page.waitForLoadState('networkidle');
+
+      expect(response?.headers()['content-security-policy'], path).toContain("default-src 'self'");
+      expect(response?.headers()['cache-control'], path).toContain('no-store');
+      // Le relevé est remis à zéro à chaque nouvelle page : on le lit page par page.
+      expect(await page.evaluate(() => window.__violations), path).toEqual([]);
+    }
+    expect(problems).toEqual([]);
+  } finally {
+    await deleteCreatedAccounts();
+  }
+});
 
 test('les scripts en ligne de Next.js s’exécutent malgré la CSP : la page s’hydrate', async ({
   page,

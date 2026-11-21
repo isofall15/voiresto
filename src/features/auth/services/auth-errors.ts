@@ -17,6 +17,23 @@ export function isInvalidCodeError(error: AuthError): boolean {
   return error.code === 'otp_expired';
 }
 
+/**
+ * Connexion refusée : adresse inconnue OU mot de passe incorrect. Le service répond la même erreur (« invalid_credentials »,
+ * statut 400) dans les deux cas, et l'application ne les distingue jamais non plus : un message unique, qui ne révèle pas
+ * l'existence du compte.
+ */
+export function isInvalidCredentialsError(error: AuthError): boolean {
+  return error.code === 'invalid_credentials';
+}
+
+/**
+ * Adresse pas encore vérifiée (« email_not_confirmed »). Le service ne la renvoie que si le MOT DE PASSE est correct : elle
+ * ne révèle donc rien à quelqu'un qui n'est pas le titulaire du compte.
+ */
+export function isEmailNotConfirmedError(error: AuthError): boolean {
+  return error.code === 'email_not_confirmed';
+}
+
 /** Adresse déjà inscrite (compte vérifié) : le service le dit ; l'application ne doit jamais le répéter au navigateur. */
 export function isAlreadyRegisteredError(error: AuthError): boolean {
   return error.code === 'user_already_exists' || error.code === 'email_exists';

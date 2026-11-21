@@ -98,7 +98,7 @@ test.describe('espaces privés : CSP à nonce posée par le proxy', () => {
 
       expect(response.status()).toBe(307);
       const locale = path.split('/')[1];
-      expect(response.headers().location).toContain(`/${locale}/login?next=`);
+      expect(response.headers().location).toContain(`/${locale}/login?returnTo=`);
       expectBaseHeaders(response);
 
       const policies = valuesOf(response, 'content-security-policy');

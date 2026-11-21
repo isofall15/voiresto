@@ -26,6 +26,11 @@ type VerifyEmailFormProps = {
   maskedEmail: string;
   /** Secondes restantes avant de pouvoir renvoyer le code (calculées par le serveur depuis l'heure d'envoi). */
   initialResendSeconds: number;
+  /**
+   * Vrai quand l'utilisateur arrive de la connexion (mot de passe correct, adresse pas encore vérifiée) : aucun code n'a été
+   * envoyé à l'instant, le texte le dit et le renvoi est proposé tout de suite.
+   */
+  fromLogin?: boolean;
 };
 
 /** Problème propre à la vérification du code, affiché sous le champ. */
@@ -39,7 +44,11 @@ type CodeProblem = 'incorrect' | 'expired' | 'incomplete' | { tooMany: number };
  * Même protection que l'inscription : verrou synchrone contre le double clic, message clair en cas de perte de
  * connexion, aucune donnée perdue.
  */
-export function VerifyEmailForm({ maskedEmail, initialResendSeconds }: VerifyEmailFormProps) {
+export function VerifyEmailForm({
+  maskedEmail,
+  initialResendSeconds,
+  fromLogin = false,
+}: VerifyEmailFormProps) {
   const t = useTranslations('auth.verify');
   const router = useRouter();
 
@@ -180,7 +189,7 @@ export function VerifyEmailForm({ maskedEmail, initialResendSeconds }: VerifyEma
 
   return (
     <div className="flex flex-col gap-6">
-      <Text>{t('intro', { email: maskedEmail })}</Text>
+      <Text>{t(fromLogin ? 'introFromLogin' : 'intro', { email: maskedEmail })}</Text>
 
       <form onSubmit={handleSubmit} method="post" noValidate className="flex flex-col gap-5">
         {feedback ? <FormFeedbackAlert feedback={feedback} /> : null}

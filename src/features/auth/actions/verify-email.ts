@@ -1,8 +1,10 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { loadIdentity } from '@/lib/security/identity';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
+import { startSessionActivity } from '@/lib/security/session-cookie';
 import { verifyEmailSchema } from '../schemas/verify-email';
 import { isInvalidCodeError, toAuthFailure } from '../services/auth-errors';
 import { enforceEmailRateLimit } from '../services/email-rate-limit';
@@ -58,6 +60,11 @@ export const verifyEmailAction = safeAction({
     if (!data.user || !data.session) {
       throw new Error("La vérification n'a ouvert aucune session");
     }
+
+    // La vérification ouvre une session : son suivi d'activité (politique d'expiration) est créé tout de suite, comme à la
+    // connexion. Sans lui, la garde refuserait cette session.
+    const identity = await loadIdentity(supabase, data.user.id);
+    await startSessionActivity(data.user.id, identity.roles);
 
     await clearPendingVerification();
     return { status: 'verified', userId: data.user.id };

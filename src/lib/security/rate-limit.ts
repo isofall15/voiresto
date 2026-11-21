@@ -47,7 +47,10 @@ export interface RateLimiter {
  * d'authentification et d'écriture sont « fermées » ; la lecture publique est « ouverte ».
  */
 export const RATE_LIMIT_RULES = {
+  /** Connexion (prompt 11) : cinq tentatives par quinze minutes et PAR COUPLE (adresse e-mail + adresse IP). */
   login: { name: 'auth.login', limit: 5, windowSeconds: 15 * 60, failureMode: 'closed' },
+  /** Connexion : par adresse IP seule (tous comptes confondus), large pour les réseaux partagés ; complète `login`. */
+  loginByIp: { name: 'auth.login-ip', limit: 30, windowSeconds: 15 * 60, failureMode: 'closed' },
   passwordReset: {
     name: 'auth.password-reset',
     limit: 5,

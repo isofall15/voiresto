@@ -1,6 +1,10 @@
 import 'server-only';
-import { enforceRateLimit, type RateLimitRule } from '@/lib/security/rate-limit';
-import { getHmacKey, getRateLimiter } from '@/lib/security/services';
+import {
+  enforceRateLimit,
+  type RateLimitDecision,
+  type RateLimitRule,
+} from '@/lib/security/rate-limit';
+import { getHmacKey, getRateLimiter, getRequestContext } from '@/lib/security/services';
 
 /**
  * Limite PAR ADRESSE E-MAIL, quelle que soit l'adresse IP : s'ajoute à la limite par adresse IP de `safeAction`.
@@ -21,6 +25,31 @@ export async function enforceEmailRateLimit(
     route,
     // Valeur fixe à la place de l'adresse IP : la clé ne dépend que de la règle, de la route et de l'adresse e-mail.
     ip: 'any',
+    identifier: email,
+    hmacKey: getHmacKey(),
+  });
+}
+
+/**
+ * Limite PAR COUPLE (adresse e-mail + adresse IP) : la clé dépend de la règle, de la route, de l'adresse condensée ET de
+ * l'adresse IP condensée (connexion, prompt 11). Un attaquant qui change d'adresse IP repart de zéro pour ce couple, mais
+ * la limite par adresse IP seule (`safeAction`) le rattrape ; le titulaire qui se trompe depuis son poste n'est pas bloqué
+ * par un attaquant qui vise son adresse depuis un autre poste. Retourne la décision (tentatives restantes) : l'appelant s'en
+ * sert pour consigner l'avant-dernière tentative ratée dans l'audit.
+ *
+ * Lève `RateLimitedError` (code « RATE_LIMITED », délai d'attente) si la limite est atteinte.
+ */
+export async function enforceEmailAndIpRateLimit(
+  rule: RateLimitRule,
+  route: string,
+  email: string,
+): Promise<RateLimitDecision> {
+  const context = await getRequestContext();
+  return enforceRateLimit({
+    limiter: getRateLimiter(),
+    rule,
+    route,
+    ip: context.ip,
     identifier: email,
     hmacKey: getHmacKey(),
   });
