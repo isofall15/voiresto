@@ -81,9 +81,9 @@ select is(
   'chaque fuseau par défaut existe dans la base IANA du serveur'
 );
 select is(
-  (select count(*)::int from public.countries where is_active),
-  0,
-  'aucun pays n''est actif : activation après import et relecture de ses subdivisions'
+  (select coalesce(string_agg(iso2, ',' order by iso2), '') from public.countries where is_active),
+  'SN',
+  'seul le Sénégal (pays pilote) est actif : les autres pays attendent l''import et la relecture de leurs subdivisions'
 );
 select is(
   (select count(*)::int from public.countries where phone_policy <> 'optional'),

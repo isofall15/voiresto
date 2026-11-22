@@ -9,7 +9,7 @@
 | Question | Réponse |
 | --- | --- |
 | Pays chargé en base | **Sénégal** (pays pilote) : 185 unités, niveaux 1 à 3 de la source officielle. |
-| Pays activé (`countries.is_active`) | **Aucun.** Le Sénégal reste inactif : son activation suit la relecture des données par une personne qui connaît le pays (geography-strategy.md, section 5, étape 6). |
+| Pays activé (`countries.is_active`) | **Le Sénégal seul**, depuis le 22/11/2026 (décision du propriétaire), après le recoupement de ses données avec une source indépendante ([geography-review-sn.md](geography-review-sn.md)). Les 23 autres pays restent inactifs. Les données n'ont **pas** été relues par une personne qui connaît le pays : points à confirmer dans la fiche. |
 | Autres pays du cahier | 23 pays : la fiche COD-AB d'OCHA existe pour **chacun** (licence CC BY-IGO annoncée), aucun n'est chargé. |
 | Niveaux « commune » et « ville ou village » du Sénégal | **Non couverts** : la source officielle ouverte retenue s'arrête au troisième niveau. Saisie contrôlée complémentaire en attendant (section 2.4). |
 | Emprises des pays (contrôle des coordonnées GPS) | 24 pays sur 24 (Natural Earth, domaine public). |
@@ -57,7 +57,7 @@ Chaque unité porte son code de lieu (P-code) de la source, son nom officiel, le
 | Villes et villages (niveau 5) | Niveau déclaré, facultatif, sans unité : le restaurateur saisit sa localité dans la zone contrôlée, qui part à la modération (colonne `restaurants.manual_locality`). | GeoNames (CC BY 4.0, hiérarchie non officielle : rattachement à calculer et à contrôler), OpenStreetMap (licence ODbL : décision sur la question ouverte 16), Wikidata (CC0, couverture inégale). |
 | Un arrondissement sans nom | L'arrondissement `SN010404` (département de Rufisque) s'appelle « N/A » **dans la source officielle elle-même**. Il est chargé tel quel (rien n'est inventé) mais **masqué** : `is_active` est faux, il n'est jamais proposé dans les listes (raison consignée dans `scripts/geo/countries/sn.json`). | Faire donner son vrai nom par une personne qui connaît la zone, puis retirer le masquage : voir [geography-review-sn.md](geography-review-sn.md), section 2. |
 | Noms dans les autres langues | Le nom officiel (français) s'affiche dans les cinq langues. | Wikidata ou CLDR pour les noms principaux ; à relire. |
-| Revue humaine du pays | Les données n'ont pas été relues par une personne qui connaît le Sénégal. | À faire avant l'activation du pays. |
+| Revue humaine du pays | Recoupées le 22/11/2026 avec une source indépendante (régions et départements conformes ; écarts d'arrondissements à confirmer), mais **pas relues par une personne qui connaît le Sénégal** ; le pays est actif. | À faire dès que possible : [geography-review-sn.md](geography-review-sn.md), section 3. |
 | Rattachement des restaurants existants | Sans objet : aucun restaurant n'est encore enregistré. | — |
 
 ## 3. Les 23 autres pays du cahier
@@ -109,7 +109,7 @@ Pour chaque pays, la chaîne est la même : un fichier `scripts/geo/countries/<
 
 ## 4. Décisions et actions attendues du propriétaire
 
-1. **Faire relire** les données du Sénégal par une personne qui connaît le pays (fiche à remplir : [geography-review-sn.md](geography-review-sn.md)), puis décider de l'**activation** du pays.
+1. **Faire confirmer** par une personne qui connaît le Sénégal les points à vérifier de la fiche [geography-review-sn.md](geography-review-sn.md) (arrondissements différents de la source de recoupement, niveau « arrondissement » obligatoire), le pays étant déjà **actif**.
 2. **Décider** des sources des communes et des villes ou villages (section 2.4), en particulier la licence ODbL d'OpenStreetMap (question ouverte 16).
 3. **Confirmer** l'ordre des lots suivants.
 

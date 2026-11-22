@@ -143,10 +143,14 @@ describe('generateCountrySeed : script de données de départ', () => {
     expect(sql).not.toContain('is_active = true');
   });
 
-  it('cite la source, la licence, la version, la date et l’empreinte ; le pays reste inactif', () => {
+  it('cite la source, la licence, la version, la date et l’empreinte ; n’active jamais le pays', () => {
     expect(sql).toContain('-- Licence : Licence d’essai');
     expect(sql).toContain('empreinte SHA-256 du fichier : ' + 'a'.repeat(64));
-    expect(sql).toContain('Le pays reste INACTIF');
+    // L'activation du pays est une décision d'exploitation : le script ne l'écrit jamais.
+    expect(sql).toContain(
+      "L'activation du pays (countries.is_active) est une décision d'exploitation",
+    );
+    expect(sql).not.toMatch(/update public\.countries|insert into public\.countries/);
     expect(sql).not.toMatch(/is_active\s*=\s*true[^;]*countries/);
   });
 

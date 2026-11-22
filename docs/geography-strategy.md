@@ -189,7 +189,7 @@ Choix et limites de la phase 13 :
 - **Les trois niveaux officiels sont obligatoires** (`country_admin_levels.is_required`) : un restaurant du Sénégal ne peut passer « en attente de paiement » ou « actif » sans région, département et arrondissement (déclencheur `restaurants_validate_geography`).
 - **Nom local des niveaux** : en français seulement (langue officielle du pays). Aucune traduction d'un terme administratif n'est inventée : l'interface retombe sur la langue officielle du pays, puis sur un libellé générique traduit.
 - **Noms des unités** : la source ne fournit aucun nom dans une autre langue : `translations` reste vide, le nom officiel s'affiche dans les cinq langues.
-- **Le pays reste inactif** : son activation attend la revue humaine (section 5, étape 6) et la décision du propriétaire.
+- **Le Sénégal est actif** depuis le 22/11/2026, sur décision du propriétaire, après un recoupement de ses données avec une source indépendante ([geography-review-sn.md](geography-review-sn.md)) ; la relecture par une personne qui connaît le pays reste à faire pour les points signalés. Les 23 autres pays restent inactifs.
 - **Unité sans nom dans la source : masquée.** La source officielle nomme « N/A » l'arrondissement `SN010404` (département de Rufisque). Le nom n'est pas inventé : l'unité est chargée **masquée** (`is_active` faux, raison consignée dans `hiddenUnits` du fichier `scripts/geo/countries/sn.json`), donc jamais proposée dans les listes ; le contrôle de qualité refuse tout nom d'attente (« N/A », « null »...) sur une unité visible. Décision du propriétaire du 22/11/2026, en attendant le vrai nom ([geography-review-sn.md](geography-review-sn.md), section 2).
 - **Sources non utilisées pour le pilote** : GADM (exclue, section 4.1), GeoNames, OpenStreetMap, Wikidata et les tableaux de l'ANSD (candidates pour les niveaux fins, à décider).
 - **Attribution** : la licence CC BY-IGO exige de citer la source ; la page des mentions légales (à créer) la reprendra.
@@ -303,7 +303,7 @@ flowchart TD
 La liste complète des pays est celle de la partie 2.1 du cahier. L'ordre est une proposition fondée sur celui du cahier.
 
 
-**État au 21 novembre 2026.** Lot 1 : Sénégal chargé (régions, départements, arrondissements), à relire avant activation. Lots 2 à 4 : la fiche COD-AB d'OCHA existe pour les 23 autres pays, aucun n'est chargé ; détail et lacunes dans [geography-coverage.md](geography-coverage.md), section 3.
+**État au 21 novembre 2026.** Lot 1 : Sénégal chargé (régions, départements, arrondissements), actif depuis le 22/11/2026 (à faire relire par une personne qui connaît le pays). Lots 2 à 4 : la fiche COD-AB d'OCHA existe pour les 23 autres pays, aucun n'est chargé ; détail et lacunes dans [geography-coverage.md](geography-coverage.md), section 3.
 
 ## 12. Risques
 

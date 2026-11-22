@@ -182,8 +182,8 @@ select is(
   5, 'la région de Dakar a cinq départements'
 );
 select is(
-  (select is_active from public.countries where iso2 = 'SN'), false,
-  'le Sénégal reste INACTIF : son activation suit le contrôle et la relecture des données'
+  (select is_active from public.countries where iso2 = 'SN'), true,
+  'le Sénégal (pays pilote) est actif : décision du propriétaire du 22/11/2026, après le recoupement de ses données'
 );
 
 -- ---------------------------------------------------------------------------------------------------------

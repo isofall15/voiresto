@@ -19,15 +19,17 @@
 --     concernés : Cameroun (fr), Tchad (ar), Guinée équatoriale (es), Rwanda (en) ;
 --   - phone_policy : « optional » pour tous les pays tant que la politique du téléphone n'est pas arrêtée
 --     (question ouverte 1) ;
---   - is_active : faux pour tous les pays : un pays n'est activé qu'après l'import et la relecture de ses
---     subdivisions (docs/geography-strategy.md, section 5, étape 8 ; pays pilote : question ouverte 13).
+--   - is_active : faux pour tous les pays sauf le SÉNÉGAL (pays pilote) : un pays n'est activé qu'après l'import et la
+--     relecture de ses subdivisions (docs/geography-strategy.md, section 5, étape 8). Le Sénégal est actif depuis le
+--     22/11/2026, sur décision du propriétaire après le recoupement de ses données (docs/geography-review-sn.md). Cette valeur
+--     ne vaut qu'au PREMIER chargement : rejouer le script ne réécrit jamais is_active (voir la fin du fichier).
 --
 -- Script idempotent : rejouable sans doublon (clé : code ISO alpha-2). Doit passer après 001_currencies.sql.
 
 insert into public.countries
   (iso2, iso3, names, dial_code, currency_code, default_timezone, default_locale, phone_policy, is_active, economic_zone)
 values
-  ('SN', 'SEN', '{"fr": "Sénégal", "en": "Senegal", "es": "Senegal", "pt": "Senegal", "ar": "السنغال"}'::jsonb, '221', 'XOF', 'Africa/Dakar', 'fr', 'optional', false, 'uemoa'),
+  ('SN', 'SEN', '{"fr": "Sénégal", "en": "Senegal", "es": "Senegal", "pt": "Senegal", "ar": "السنغال"}'::jsonb, '221', 'XOF', 'Africa/Dakar', 'fr', 'optional', true, 'uemoa'),
   ('CI', 'CIV', '{"fr": "Côte d’Ivoire", "en": "Côte d’Ivoire", "es": "Côte d’Ivoire", "pt": "Costa do Marfim", "ar": "ساحل العاج"}'::jsonb, '225', 'XOF', 'Africa/Abidjan', 'fr', 'optional', false, 'uemoa'),
   ('BJ', 'BEN', '{"fr": "Bénin", "en": "Benin", "es": "Benín", "pt": "Benin", "ar": "بنين"}'::jsonb, '229', 'XOF', 'Africa/Porto-Novo', 'fr', 'optional', false, 'uemoa'),
   ('TG', 'TGO', '{"fr": "Togo", "en": "Togo", "es": "Togo", "pt": "Togo", "ar": "توغو"}'::jsonb, '228', 'XOF', 'Africa/Lome', 'fr', 'optional', false, 'uemoa'),

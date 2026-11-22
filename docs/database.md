@@ -753,7 +753,7 @@ Devises (ISO 4217) et leur unité minimale.
 
 #### `countries`
 
-Pays pris en charge, créés inactifs ; activés après import et relecture de leurs subdivisions.
+Pays pris en charge, créés inactifs ; activés après import et relecture de leurs subdivisions.  Le Sénégal (pays pilote) est actif depuis le 22/11/2026 (décision du propriétaire, après recoupement de ses données).
 
 | Colonne | Type | Obligatoire | Défaut | Description |
 | --- | --- | --- | --- | --- |

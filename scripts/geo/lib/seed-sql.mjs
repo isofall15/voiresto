@@ -32,7 +32,7 @@ export function generateCountrySeed(dataset) {
     `-- Version : ${source.version}, valide au ${source.validOn} ; récupérée le ${source.retrievedOn} ;` +
       ` empreinte SHA-256 du fichier : ${source.sha256}.`,
     '-- Script idempotent : rejoué, il met à jour les lignes (même pays, même niveau, même code) sans doublon.',
-    '-- Le pays reste INACTIF : son activation suit le contrôle et la relecture des données (docs/geography-coverage.md).',
+    "-- L'activation du pays (countries.is_active) est une décision d'exploitation : elle n'est écrite ni ici ni à chaque rejeu.",
     '',
     '-- Niveaux administratifs du pays (nom local de chaque niveau).',
     'insert into public.country_admin_levels (country_id, depth, code, labels, hierarchy_level, is_required)',

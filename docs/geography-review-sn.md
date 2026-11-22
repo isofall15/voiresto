@@ -1,34 +1,104 @@
 # Fiche de relecture : données géographiques du Sénégal
 
-- **Statut :** à relire (phase 13). Le Sénégal reste **inactif** tant que cette fiche n'est pas remplie et que le propriétaire n'a pas décidé de l'activer.
-- **Pourquoi :** les données viennent d'une source officielle (OCHA Field Information Services Section (FISS), d'après les données du Gouvernement du Sénégal (2009), mises à jour par OCHA ROWCA, version v02) et ont passé tous les contrôles automatiques ; il manque la relecture par une personne qui connaît le pays (geography-strategy.md, section 5, étape 6).
-- **Durée prévue :** une dizaine de minutes.
+- **Statut :** recoupées le 22/11/2026 avec une source indépendante ; le Sénégal est **actif** depuis cette date, sur décision du propriétaire. **Pas encore relues par une personne qui connaît le pays** : les points à confirmer sont à la section 3.
+- **Pourquoi :** les données viennent d'une source officielle (OCHA Field Information Services Section (FISS), d'après les données du Gouvernement du Sénégal (2009), mises à jour par OCHA ROWCA, version v02) et ont passé tous les contrôles automatiques ; la relecture par une personne qui connaît le pays (geography-strategy.md, section 5, étape 6) reste à faire pour les points de la section 3.
 
-## 1. Ce qu'il faut vérifier
+## 1. Ce qu'il faut vérifier (rappel pour une relecture humaine)
 
 1. **Les régions** : sont-elles toutes là, et seulement celles-là (14) ?
 2. **Les départements** : chacun est-il dans la bonne région ? n'en manque-t-il aucun, n'y en a-t-il pas en trop (46 au total) ?
-3. **Les arrondissements** : chacun est-il dans le bon département (125 au total) ?
+3. **Les arrondissements** : chacun est-il dans le bon département (125 au total, dont 1 masqué) ?
 4. **L'orthographe** des noms (accents, tirets, majuscules).
 5. **Les niveaux** : région, département, arrondissement sont les trois niveaux officiels utilisés. Les communes et les villes ou villages ne sont **pas** chargés (la source officielle ouverte s'arrête aux arrondissements) : le restaurateur saisit alors sa localité à la main, et elle est vérifiée par l'équipe.
 
-## 2. Point d'attention déjà repéré
-
-- L'arrondissement de code **SN010404**, dans le département de **Rufisque**, s'appelle « N/A » **dans la source officielle elle-même** (aucun nom). Son vrai nom n'est pas connu ici et n'est pas inventé : l'unité est **masquée** (chargée en base mais jamais proposée aux restaurateurs) en attendant. Il faut la faire nommer par une personne qui connaît la zone, puis retirer le masquage (entrée `hiddenUnits` de `scripts/geo/countries/sn.json`).
-
-## 3. Résultat de la relecture (à remplir)
+## 2. Résultat de la relecture
 
 | Question | Réponse |
 | --- | --- |
-| Relu par |  |
-| Date |  |
-| Verdict | ☐ conforme   ☐ corrections nécessaires |
-| Corrections demandées (nom, unité, ce qui est faux, ce qui est attendu) |  |
-| Décision d'activer le pays | ☐ oui   ☐ non, pas encore |
+| Relu par | **Claude (assistant), à la demande du propriétaire** : recoupement automatisé avec une source indépendante (section 3). Ce n'est **pas** une relecture par une personne qui connaît le pays. |
+| Date | 22/11/2026 |
+| Verdict | ☒ conforme pour les **régions** (14 sur 14) et les **départements** (46 sur 46) ; ☒ **arrondissements** : écarts à confirmer (section 3) |
+| Corrections demandées | Aucune appliquée. Points à confirmer par une personne qui connaît le pays : section 3. |
+| Décision d'activer le pays | ☒ oui : propriétaire, 22/11/2026 (« relis et active le pays ») ; ☐ non |
 
-Si des corrections sont nécessaires : elles passent par une nouvelle version de la source ou par une correction consignée dans le fichier de données (`scripts/geo/data/sn.json`), jamais par une retouche à la main de la base. Après la relecture : activation du pays selon [runbooks/geography-import.md](runbooks/geography-import.md), section 2, étape 7.
+## 3. Recoupement avec une source indépendante (22/11/2026)
 
-## 4. Les données à relire
+**Méthode.** Les noms de la base sont comparés, région par région et département par département, à ceux des pages « Départements du Sénégal » et « Arrondissements du Sénégal » de Wikipédia en français (consultées le 22/11/2026 par l'interface publique de l'encyclopédie ; licence CC BY-SA : **utilisées pour contrôler seulement, jamais importées**). Cette source n'est pas officielle et date en partie de 2008 (133 arrondissements annoncés) alors que la source retenue (OCHA, version v02) est plus récente : des écarts sont donc attendus.
+
+| Niveau | Base | Source de recoupement | Résultat |
+| --- | --- | --- | --- |
+| Régions | 14 | 14 | Toutes identiques |
+| Départements | 46 | 46 | Tous identiques (deux variantes d'orthographe) |
+| Arrondissements | 125 | 107 listés | Écarts d'orthographe et de contenu ci-dessous (la page ne liste pas les arrondissements de plusieurs départements récents) |
+
+### 3.1. Variantes d'orthographe (même unité, écriture différente)
+
+- « Rufisque-Est » (base) et « Rufisque » (recoupement), département Rufisque, région Dakar
+- « Fimla » (base) et « Fimela » (recoupement), département Fatick, région Fatick
+- « Tataguine » (base) et « Tattaguine » (recoupement), département Fatick, région Fatick
+- « Toubakouta » (base) et « Toubacouta » (recoupement), département Foundiougne, région Fatick
+- « Paoscoto » (base) et « Paoskoto » (recoupement), département Nioro du Rip, région Kaolack
+- « Wak Ngouna » (base) et « Wack Ngouna » (recoupement), département Nioro du Rip, région Kaolack
+- Département « Médina-Yorofoula » (base) et « Médina Yoro Foulah » (recoupement), région Kolda
+- « Dioulacolon » (base) et « Djoulacolon » (recoupement), département Kolda, région Kolda
+- « Bonconto » (base) et « Bonkonto » (recoupement), département Vélingara, région Kolda
+- « Sagata Diolof » (base) et « Sagatta Dioloff » (recoupement), département Linguère, région Louga
+- « Koki » (base) et « Coki » (recoupement), département Louga, région Louga
+- « Ouro Sidi » (base) et « Wouro Sidy » (recoupement), département Kanel, région Matam
+- « Gamadji Sarré » (base) et « Gamadji Saré » (recoupement), département Podor, région Saint-Louis
+- « Thillé Boubakar » (base) et « Thillé Boubacar » (recoupement), département Podor, région Saint-Louis
+- « Bogal » (base) et « Boghal » (recoupement), département Bounkiling, région Sédhiou
+- « Kéniéba » (base) et « Kéniaba » (recoupement), département Bakel, région Tambacounda
+- « Moudéri » (base) et « Moudéry » (recoupement), département Bakel, région Tambacounda
+- « Bellé » (base) et « Bélé » (recoupement), département Bakel, région Tambacounda
+- « Dianké Makan » (base) et « Dianké Makha » (recoupement), département Goudiry, région Tambacounda
+- « Koular » (base) et « Koulor » (recoupement), département Goudiry, région Tambacounda
+- « Bouinguel Bamba » (base) et « Boynguel Bamba » (recoupement), département Goudiry, région Tambacounda
+- « Koutiaba Wolof » (base) et « Kouthiaba Wolof » (recoupement), département Koumpentoum, région Tambacounda
+- « Bamba Tialène » (base) et « Bamba Thialène » (recoupement), département Koumpentoum, région Tambacounda
+- « Missira » (base) et « Missirah » (recoupement), département Tambacounda, région Tambacounda
+- « Makacoutibantang » (base) et « Makacolibantang » (recoupement), département Tambacounda, région Tambacounda
+- Département « Mbour » (base) et « M'bour » (recoupement), région Thiès
+- « Noto » (base) et « Notto » (recoupement), département Thiès, région Thiès
+- « Tanghori » (base) et « Tenghory » (recoupement), département Bignona, région Ziguinchor
+- « Loudia Wolof » (base) et « Loudia Ouoloff » (recoupement), département Oussouye, région Ziguinchor
+- « Cabrousse » (base) et « Kabrousse » (recoupement), département Oussouye, région Ziguinchor
+- « Niassia » (base) et « Nyassia » (recoupement), département Ziguinchor, région Ziguinchor
+
+Ces écarts sont normaux : les translittérations varient d'une source à l'autre. **Aucun nom n'est modifié** : la base garde l'écriture de la source officielle.
+
+### 3.2. Écarts à confirmer par une personne qui connaît le pays
+
+- Département **Pikine** (Dakar) : arrondissements seulement dans la base : Pikine Dagoudane ; seulement dans la source de recoupement : Dagoudane, Niayes.
+- Département **Rufisque** (Dakar) : arrondissements seulement dans la base : Diamniadio, N/A (masqué) ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Keur Massar** (Dakar) : arrondissements seulement dans la base : Jaxaay, Malika, Yeumbeul ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Fatick** (Fatick) : arrondissements seulement dans la base : Ndiob ; seulement dans la source de recoupement : Diakhao.
+- Département **Birkelane** (Kaffrine) : arrondissements seulement dans la base : Mabo, Keur Mboucki ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Kaffrine** (Kaffrine) : arrondissements seulement dans la base : Gnibi, Katakel ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Koungheul** (Kaffrine) : arrondissements seulement dans la base : Missira Wadène, Ida Mouride, Lour Escale ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Malem-Hodar** (Kaffrine) : arrondissements seulement dans la base : Darou Minam 2, Sagna ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Kaolack** (Kaolack) : arrondissements seulement dans la base : Ngothie ; seulement dans la source de recoupement : Sibassor.
+- Département **Médina-Yorofoula** (Kolda) : arrondissements seulement dans la base : Ndorna, Niaming, Fafacourou ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Kébémer** (Louga) : arrondissements seulement dans la base : Sagata Geth ; seulement dans la source de recoupement : Sagatta.
+- Département **Ranérou** (Matam) : arrondissements seulement dans la base : Vélingara ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Dagana** (Saint-Louis) : arrondissements seulement dans la base : Ndiaye Ngènt ; seulement dans la source de recoupement : Ndiaye.
+- Département **Mbour** (Thiès) : arrondissements seulement dans la base : Séssène, Sindia, Fissel ; seulement dans la source de recoupement : aucun (la page ne liste pas ses arrondissements).
+- Département **Thiès** (Thiès) : arrondissements seulement dans la base : aucun ; seulement dans la source de recoupement : Thiès Nord, Thiès Sud.
+
+Points qui méritent une attention particulière :
+
+- **Thiès** : la source de recoupement liste « Thiès Nord » et « Thiès Sud », absents de la source officielle retenue. Si la ville de Thiès n'a pas d'arrondissement dans la source officielle, un restaurateur de cette ville ne pourrait pas choisir un arrondissement correct (voir la question ci-dessous).
+- **Kaolack** : « Sibassor » (recoupement) contre « Ngothie » (base).
+- **Pikine, Rufisque, Keur Massar** : la source de recoupement date d'avant la création du département de Keur Massar (2021) et de l'arrondissement de Diamniadio ; les écarts s'expliquent probablement par ces créations.
+- **Kaffrine** (quatre départements) et plusieurs départements récents : la page de recoupement ne liste pas leurs arrondissements, ils ne peuvent donc pas être comparés.
+
+**Question à trancher** (elle modifie un comportement du cahier, d'où la proposition) : le niveau « arrondissement » est **obligatoire** pour le Sénégal (`is_required`). Si des villes n'ont pas d'arrondissement dans la source, il vaut mieux le rendre **facultatif**, pour ne pas imposer une subdivision qui n'existe pas (cahier, partie 4.2). Tant que cette décision n'est pas prise, aucune création de restaurant n'existe encore : rien n'est bloqué.
+
+## 4. Point d'attention : unité sans nom dans la source
+
+- L'arrondissement de code **SN010404**, dans le département de **Rufisque**, s'appelle « N/A » **dans la source officielle elle-même** (aucun nom). Son vrai nom n'est pas connu ici et n'est pas inventé : l'unité est **masquée** (chargée en base mais jamais proposée aux restaurateurs) en attendant. Il faut la faire nommer par une personne qui connaît la zone, puis retirer le masquage (entrée `hiddenUnits` de `scripts/geo/countries/sn.json`).
+
+## 5. Les données
 
 Total : 14 régions, 46 départements, 125 arrondissements (source : https://data.humdata.org/dataset/cod-ab-sen). Entre parenthèses : le code officiel (P-code) de chaque unité.
 
