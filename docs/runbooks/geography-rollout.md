@@ -1,8 +1,8 @@
 # Guide d'exploitation : charger et activer les 24 pays dans les bases hébergées
 
-- **Statut :** procédure **préparée le 22/11/2026, non exécutée**. Aucune base hébergée n'a été touchée : il faut l'accord du propriétaire, environnement par environnement, et un accès (section 1).
+- **Statut :** procédure préparée le 22/11/2026 ; **exécutée en préproduction le 22/11/2026 (section 7), pas en production**. Chaque environnement demande l'accord du propriétaire et un accès (section 1).
 - **Documents liés :** [geography-import.md](geography-import.md) (import et sections 8 et 9), [environments.md](environments.md) (création des environnements), [../geography-review-countries.md](../geography-review-countries.md) (décision et points ouverts).
-- **Ce qui a été essayé sur la base locale** : la requête de contrôle (24 lignes « ok »), l'activation, son rejeu (aucune ligne en trop) et le retour arrière d'un pays, tout annulé ensuite. Ce qui **n'a pas** pu être essayé : le chargement sur un projet hébergé réel.
+- **Ce qui a été essayé sur la base locale** : la requête de contrôle (24 lignes « ok »), l'activation, son rejeu (aucune ligne en trop) et le retour arrière d'un pays, tout annulé ensuite. Le cas A (environnement neuf) a ensuite été exécuté en préproduction ; le **cas B** (environnement déjà créé, étapes 1B et 3) n'a **pas** été exécuté sur une base hébergée.
 
 ## 0. Quel cas ?
 
@@ -39,16 +39,18 @@ Le dépôt ne contient aucun projet lié (`supabase/.temp` sans référence de p
 
 ### Étape 0. Contrôle de départ (lecture seule)
 
-Lancer [scripts/geo/hosted-check.sql](../../scripts/geo/hosted-check.sql) (éditeur SQL du tableau de bord, ou `psql "$env:HOSTED_DB_URL" -f scripts/geo/hosted-check.sql`). Avant le chargement, les pays sans données montrent « ECART » : c'est normal, c'est la photo de départ à conserver.
+Lancer [scripts/geo/hosted-check.sql](../../scripts/geo/hosted-check.sql) (éditeur SQL du tableau de bord, ou `npx supabase db query --remote=<référence> --read-only --file scripts/geo/hosted-check.sql`). Avant le chargement, les pays sans données montrent « ECART » : c'est normal, c'est la photo de départ à conserver. Sur un projet **sans migration**, la requête échoue (« relation inexistante ») : c'est aussi une photo de départ (cas A).
+
+Désigner le projet par sa **référence** (`--remote=<référence>`, visible dans `npx supabase projects list`) plutôt que par `supabase link` : la cible est explicite dans chaque commande. La CLI laisse malgré tout un fichier de liaison (`supabase/.temp/linked-project.json`, ignoré par Git) : **le supprimer après usage**, pour qu'une commande `--remote` sans référence ne vise pas ce projet par erreur. Contrôler la ligne « Target: ... » que la CLI affiche, **y compris l'étiquette d'environnement** de Supabase (section 7, constat 1).
 
 ### Étape 1A (cas A, environnement neuf)
 
 ```powershell
-supabase db push --remote --dry-run
-supabase db push --remote --include-seed
+npx supabase db push --remote=<référence> --dry-run --skip-vault --include-seed
+npx supabase db push --remote=<référence> --skip-vault --include-seed --yes
 ```
 
-La CLI demande une confirmation : la lire, ne jamais la contourner (environments.md, section 5, étapes 3 et 4). Continuer à l'étape 2.
+La simulation (`--dry-run`) liste les migrations et les fichiers de données : **la relire** (29 migrations et 28 fichiers de données au 22/11/2026). `--skip-vault` évite d'écrire dans le coffre de secrets du projet des valeurs lues dans `supabase/config.toml` (valeurs locales). `--yes` répond à la confirmation d'une modification hébergée : ne l'ajouter qu'**après** avoir relu la simulation et obtenu l'accord du propriétaire (environments.md, section 5, étapes 3 et 4). Continuer à l'étape 2.
 
 ### Étape 1B (cas B, environnement déjà créé)
 
@@ -66,7 +68,7 @@ Sans `psql` : coller chaque fichier dans l'éditeur SQL du tableau de bord (le 
 
 ### Étape 2. Contrôle après chargement (lecture seule)
 
-Relancer `scripts/geo/hosted-check.sql`. **Attendu : 24 lignes, « resultat » = ok partout** (par exemple Sénégal : 5 niveaux, 185 unités, 1 masquée ; Tanzanie : 3 niveaux, 3 844 unités). **Une seule ligne « ECART » arrête la procédure** : ne pas activer, relever la ligne, chercher la cause (fichier non chargé ? version différente des données ?).
+Relancer `scripts/geo/hosted-check.sql` (même commande qu'à l'étape 0). **Attendu : 24 lignes, « resultat » = ok partout** (par exemple Sénégal : 5 niveaux, 185 unités, 1 masquée ; Tanzanie : 3 niveaux, 3 844 unités). **Une seule ligne « ECART » arrête la procédure** : ne pas activer, relever la ligne, chercher la cause (fichier non chargé ? version différente des données ?).
 
 ### Étape 3. Activation (cas B ; en cas A, déjà faite par le premier chargement)
 
@@ -138,3 +140,24 @@ Les listes (pays, niveaux, unités) sont mises en cache par l'application pendan
 - La création des projets Supabase, des variables Vercel et de la messagerie : [environments.md](environments.md), section 5.
 - Les tarifs des devises autres que XOF et XAF : aucun tarif n'existe pour les pays hors zones UEMOA et CEMAC ([../pricing-currency-policy.md](../pricing-currency-policy.md)) ; **un restaurateur de ces pays ne pourra pas payer son abonnement tant que le propriétaire n'a pas fixé un tarif**. À décider avant d'ouvrir ces pays au public.
 - La relecture des données par une personne qui connaît chaque pays, et les points de la section 4 de [../geography-review-countries.md](../geography-review-countries.md).
+
+## 7. Journal des exécutions
+
+### 22/11/2026 : préproduction (cas A)
+
+Sur accord du propriétaire (« commencer par la préproduction », puis confirmation du projet désigné). Aucune autre base n'a été touchée.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | Base **vide** (aucune table, aucune migration), 0 compte. |
+| Simulation | 29 migrations et 28 fichiers de données (devises, pays, tarifs, emprises, 24 géographies), identiques à ceux du dépôt. |
+| Chargement | `db push --skip-vault --include-seed --yes` terminé sans erreur. |
+| Contrôle (étape 2) | **24 lignes, 24 « ok »**, aucun écart ; 24 pays actifs. |
+| État général | 29 migrations enregistrées ; 12 devises ; 2 tarifs (XOF, XAF) ; 0 restaurant ; seaux `menu-photos` et `restaurant-photos` **privés** ; **aucune table sans RLS** ; analyseurs de la CLI (`db advisors`) : aucun problème. |
+
+**Constats :**
+
+1. **L'étiquette d'environnement du projet dans Supabase est « production »**, alors que le propriétaire l'a désigné comme la préproduction. À corriger dans le tableau de bord (réglages du projet) pour éviter toute confusion, et pour que les outils (CLI, analyseurs) ne le prennent pas pour la production.
+2. **Aucune ligne d'audit pour l'activation** : en cas A, les pays sont activés par le premier chargement de `002_countries.sql`, qui n'écrit rien dans `audit_logs` (0 ligne). L'activation est tracée par ce journal d'exécution et par la décision du 22/11/2026 ([../geography-review-countries.md](../geography-review-countries.md)).
+3. **Non fait** : essai à la main (étape 5), réglages d'authentification du projet (environments.md, section 5, étape 2), variables Vercel, messagerie, widget Turnstile : leur état n'a pas été vérifié.
+4. **Production** : non chargée.
