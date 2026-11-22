@@ -40,6 +40,14 @@ export function buildDataset(config, workbook) {
     throw new Error(`Dates de validité multiples dans la source : ${parsed.validOn.join(', ')}.`);
   }
 
+  // Unités MASQUÉES (jamais proposées dans les listes) : seules celles que la configuration du pays nomme, avec la raison. Un code
+  // inconnu arrête l'import : une raison ne doit jamais rester attachée à une unité qui n'existe plus dans la source.
+  const hiddenUnits = config.hiddenUnits ?? {};
+  const codes = new Set(parsed.units.map((unit) => unit.code));
+  for (const code of Object.keys(hiddenUnits)) {
+    if (!codes.has(code)) throw new Error(`Unité masquée inconnue dans la source : ${code}.`);
+  }
+
   return {
     iso2: config.iso2,
     iso3: config.iso3,
@@ -62,6 +70,7 @@ export function buildDataset(config, workbook) {
         translations: unit.translations,
         lat: unit.lat,
         lon: unit.lon,
+        ...(hiddenUnits[unit.code] ? { active: false, hiddenReason: hiddenUnits[unit.code] } : {}),
       }))
       // Ordre stable : par profondeur du niveau puis par code (relectures et différences lisibles).
       .sort((a, b) => {

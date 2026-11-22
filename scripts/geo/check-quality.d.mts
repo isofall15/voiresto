@@ -16,6 +16,9 @@ export type GeoDatasetUnit = {
   translations: Record<string, string>;
   lat: number;
   lon: number;
+  /** Faux : unité masquée (jamais proposée dans les listes) ; `hiddenReason` dit pourquoi. */
+  active?: boolean;
+  hiddenReason?: string;
 };
 export type GeoDatasetSource = {
   kind: string;

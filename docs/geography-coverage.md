@@ -22,7 +22,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | Région | `region` | region | oui | 14 (attendu par la source : 14) |
 | 2 | Département | `departement` | department | oui | 46 (attendu par la source : 46) |
-| 3 | Arrondissement | `arrondissement` | arrondissement | oui | 125 (attendu par la source : 125) |
+| 3 | Arrondissement | `arrondissement` | arrondissement | oui | 125 (attendu par la source : 125), dont 1 masquée |
 | 4 | Commune | `commune` | commune | non | 0 (non importé) |
 | 5 | Ville ou village | `localite` | locality | non | 0 (non importé) |
 
@@ -55,7 +55,7 @@ Chaque unité porte son code de lieu (P-code) de la source, son nom officiel, le
 | --- | --- | --- |
 | Communes (niveau 4) | Niveau déclaré, facultatif, sans unité : l'interface le saute. | Liste officielle des collectivités territoriales à obtenir auprès de l'administration ; à défaut, le tableau d'effectifs de l'ANSD (RGPHAE 2013, jeu HDX sous licence CC BY) donne la structure « ville et commune d'arrondissement ou communauté rurale » de 2013, qui date d'avant les dernières réformes. |
 | Villes et villages (niveau 5) | Niveau déclaré, facultatif, sans unité : le restaurateur saisit sa localité dans la zone contrôlée, qui part à la modération (colonne `restaurants.manual_locality`). | GeoNames (CC BY 4.0, hiérarchie non officielle : rattachement à calculer et à contrôler), OpenStreetMap (licence ODbL : décision sur la question ouverte 16), Wikidata (CC0, couverture inégale). |
-| Un arrondissement sans nom | L'arrondissement `SN010404` (département de Rufisque) s'appelle « N/A » **dans la source officielle elle-même**. Il est chargé tel quel (rien n'est inventé) ; il s'afficherait sous ce nom dans la liste. | Faire donner son vrai nom par une personne qui connaît la zone, ou le masquer en attendant (colonne `is_active`) : voir [geography-review-sn.md](geography-review-sn.md), section 2. |
+| Un arrondissement sans nom | L'arrondissement `SN010404` (département de Rufisque) s'appelle « N/A » **dans la source officielle elle-même**. Il est chargé tel quel (rien n'est inventé) mais **masqué** : `is_active` est faux, il n'est jamais proposé dans les listes (raison consignée dans `scripts/geo/countries/sn.json`). | Faire donner son vrai nom par une personne qui connaît la zone, puis retirer le masquage : voir [geography-review-sn.md](geography-review-sn.md), section 2. |
 | Noms dans les autres langues | Le nom officiel (français) s'affiche dans les cinq langues. | Wikidata ou CLDR pour les noms principaux ; à relire. |
 | Revue humaine du pays | Les données n'ont pas été relues par une personne qui connaît le Sénégal. | À faire avant l'activation du pays. |
 | Rattachement des restaurants existants | Sans objet : aucun restaurant n'est encore enregistré. | — |

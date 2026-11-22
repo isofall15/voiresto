@@ -36,3 +36,7 @@ Un fichier source différent de celui consigné **arrête l'import** : la sourc
 ## 6. Piège local : cache de données après une recréation de la base
 
 Les listes de pays, de niveaux et d’unités sont mises en cache par Next.js (dossier `.next/cache/fetch-cache`, un jour). Une recréation de la base (`npm run db:reset`, `npm run test:db`) donne de **nouveaux identifiants** aux pays : si l’application a été construite avant, les tests de parcours de la géographie reçoivent d’anciens identifiants et la validation répond « pays inconnu ». Après toute recréation de la base, **reconstruire** (`npm run build`) ou supprimer `.next/cache/fetch-cache` avant de lancer les tests de parcours. Aucun effet en production : les identifiants des pays y sont stables (les données de départ sont idempotentes).
+
+## 7. Unité sans nom dans la source
+
+Un nom d’attente de la source (« N/A », « null »...) ne doit jamais être montré à un restaurateur. Le contrôle de qualité (`npm run geo:check`) refuse ce nom sur une unité visible. Ne rien inventer : déclarer l’unité dans `hiddenUnits` du fichier du pays (`scripts/geo/countries/<pays>.json`, code de lieu et raison), puis relancer `npm run geo:build -- <PAYS>` : l’unité est chargée **masquée** (`is_active` faux). Quand son vrai nom est connu (nouvelle version de la source, ou nom confirmé par une personne qui connaît la zone), retirer l’entrée de `hiddenUnits`. Exemple : l’arrondissement `SN010404` du Sénégal.

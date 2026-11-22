@@ -142,7 +142,7 @@
     {"level":"arrondissement","code":"SN010401","parent":"SN0104","name":"Sangalkam","translations":{},"lat":14.810243,"lon":-17.218671},
     {"level":"arrondissement","code":"SN010402","parent":"SN0104","name":"Rufisque-Est","translations":{},"lat":14.723919,"lon":-17.273637},
     {"level":"arrondissement","code":"SN010403","parent":"SN0104","name":"Diamniadio","translations":{},"lat":14.692913,"lon":-17.15672},
-    {"level":"arrondissement","code":"SN010404","parent":"SN0104","name":"N/A","translations":{},"lat":14.707583,"lon":-17.215483},
+    {"level":"arrondissement","code":"SN010404","parent":"SN0104","name":"N/A","translations":{},"lat":14.707583,"lon":-17.215483,"active":false,"hiddenReason":"Nom absent de la source officielle (« N/A ») : unité masquée en attendant son vrai nom (docs/geography-review-sn.md)."},
     {"level":"arrondissement","code":"SN010501","parent":"SN0105","name":"Jaxaay","translations":{},"lat":14.764723,"lon":-17.294466},
     {"level":"arrondissement","code":"SN010502","parent":"SN0105","name":"Malika","translations":{},"lat":14.793007,"lon":-17.320342},
     {"level":"arrondissement","code":"SN010503","parent":"SN0105","name":"Yeumbeul","translations":{},"lat":14.781249,"lon":-17.352148},

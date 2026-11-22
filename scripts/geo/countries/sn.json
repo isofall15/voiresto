@@ -16,6 +16,9 @@
     "retrievedOn": "2026-11-21",
     "notes": "Fiche HDX : 14 régions, 46 départements, 125 arrondissements ; valide depuis le 20/05/2024, revue d'exactitude et d'exhaustivité du 30/10/2025."
   },
+  "hiddenUnits": {
+    "SN010404": "Nom absent de la source officielle (« N/A ») : unité masquée en attendant son vrai nom (docs/geography-review-sn.md)."
+  },
   "levels": [
     {
       "depth": 1,

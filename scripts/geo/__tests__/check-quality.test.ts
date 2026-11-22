@@ -147,6 +147,36 @@ describe('checkDataset : chaque défaut est détecté', () => {
     }
   });
 
+  it('nom d’attente de la source (« N/A ») : refusé tant que l’unité est visible, accepté si elle est masquée avec sa raison', () => {
+    for (const name of ['N/A', 'n/a', 'NA', 'null', 'Inconnu', '??']) {
+      const visible = valid();
+      visible.units[0] = unit('R1', 'region', null, name);
+      expect(codes(visible), name).toContain('placeholder_name');
+    }
+
+    const hidden = valid();
+    hidden.units[0] = {
+      ...unit('R1', 'region', null, 'N/A'),
+      active: false,
+      hiddenReason: 'Nom absent de la source',
+    };
+    expect(checkDataset(hidden)).toEqual([]);
+  });
+
+  it('unité masquée sans raison consignée : refusée', () => {
+    const data = valid();
+    data.units[0] = { ...data.units[0]!, active: false };
+    expect(codes(data)).toContain('hidden_without_reason');
+    data.units[0] = { ...data.units[0]!, active: false, hiddenReason: '   ' };
+    expect(codes(data)).toContain('hidden_without_reason');
+  });
+
+  it('un nom qui contient « na » sans en être un n’est pas pris pour un nom d’attente', () => {
+    const data = valid();
+    data.units[0] = unit('R1', 'region', null, 'Dakar Na');
+    expect(codes(data)).not.toContain('placeholder_name');
+  });
+
   it('traduction dans une langue hors des cinq', () => {
     const data = valid();
     data.units[0] = { ...data.units[0]!, translations: { de: 'Region' } };
@@ -209,6 +239,17 @@ describe('fichiers de données versionnés', () => {
     for (const u of sn.units) {
       const parent = u.parent === null ? null : byCode.get(u.parent);
       expect(parent === null ? null : parent?.level, u.code).toBe(above[u.level]);
+    }
+  });
+
+  it('Sénégal : la seule unité masquée est l’arrondissement sans nom de la source, avec sa raison ; tout nom d’attente est masqué', () => {
+    const sn = readDataset('SN');
+    const hidden = sn.units.filter((u) => u.active === false);
+    expect(hidden.map((u) => [u.code, u.name, u.parent])).toEqual([['SN010404', 'N/A', 'SN0104']]);
+    expect(hidden[0]?.hiddenReason).toMatch(/Nom absent de la source/);
+    for (const u of sn.units) {
+      if (/^(n\/?a|na|null|none|inconnu|unknown)$/i.test(u.name))
+        expect(u.active, u.code).toBe(false);
     }
   });
 

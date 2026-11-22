@@ -110,6 +110,31 @@ test.describe('lectures publiques de la géographie', () => {
     expect(arrondissements.options.length).toBeGreaterThan(0);
   });
 
+  test('l’arrondissement que la source officielle nomme « N/A » n’est JAMAIS proposé (unité masquée)', async ({
+    request,
+  }) => {
+    const country = await senegalId();
+
+    const response = await request.get(
+      `/api/geography/children?country=${country}&parent=${await unitId('SN0104')}&locale=fr`,
+    );
+
+    const names = ((await response.json()) as { options: { name: string }[] }).options.map(
+      (option) => option.name,
+    );
+    expect(names).not.toContain('N/A');
+    expect(names).toEqual(await expectedChildren('SN0104'));
+    // Le département de Rufisque a quatre arrondissements dans la source ; trois sont proposés.
+    expect(names).toHaveLength(3);
+    // L'unité reste en base, masquée : rien n'est supprimé ni inventé.
+    const { data } = await admin
+      .from('administrative_regions')
+      .select('is_active, name')
+      .eq('code', 'SN010404')
+      .single();
+    expect(data).toEqual({ is_active: false, name: 'N/A' });
+  });
+
   test('les niveaux du pays, avec leur nom local et leur caractère obligatoire', async ({
     request,
   }) => {

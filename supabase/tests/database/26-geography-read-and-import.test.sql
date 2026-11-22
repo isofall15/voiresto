@@ -5,7 +5,7 @@
 -- 20-rls-admin.test.sql. Ce fichier prouve ce qui a été ajouté : les données chargées par supabase/seed/ et leurs droits.
 begin;
 
-select plan(46);
+select plan(48);
 
 -- Nombre de lignes touchées par une instruction exécutée EN TANT QUE le compte demandé (rôle de l'API et identité de la
 -- session). Les CTE qui modifient des données ne sont pas permises dans une sous-requête, d'où cette fonction.
@@ -146,8 +146,17 @@ select is(
   0, 'noms valables, codes de la source et provenance renseignés pour toutes les unités'
 );
 select is(
-  (select count(*)::int from public.administrative_regions where centroid is null or not is_active),
-  0, 'chaque unité est active et a son centre'
+  (select count(*)::int from public.administrative_regions where centroid is null),
+  0, 'chaque unité a son centre'
+);
+select is(
+  (select string_agg(code || ':' || name, ',' order by code) from public.administrative_regions where not is_active),
+  'SN010404:N/A',
+  'une seule unité est masquée : l''arrondissement que la source officielle nomme « N/A » (jamais proposé dans les listes)'
+);
+select is(
+  (select count(*)::int from public.administrative_regions where is_active and name ~* '^(n/?a|na|null|none|inconnu|unknown)$'),
+  0, 'aucun nom d''attente de la source n''est visible'
 );
 select is(
   (select count(*)::int from public.administrative_regions as r join public.countries as c on c.id = r.country_id

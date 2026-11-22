@@ -9,7 +9,7 @@ Import des données géographiques (phase 13) : scripts reproductibles, sans dé
 
 | Dossier | Contenu |
 | --- | --- |
-| `countries/` | Une configuration par pays : source, licence, version, empreinte SHA-256, niveaux locaux et effectifs attendus (`sn.json`) |
+| `countries/` | Une configuration par pays : source, licence, version, empreinte SHA-256, niveaux locaux, effectifs attendus et `hiddenUnits` (unités chargées mais masquées, avec leur raison, par exemple un nom absent de la source) (`sn.json`) |
 | `data/` | Données normalisées **versionnées** (`sn.json`), emprises, résultat du sondage |
 | `lib/` | `zip.mjs` et `xlsx.mjs` (lecteurs sans dépendance), `cod-ab.mjs` (format COD-AB d'OCHA, commun à tous les pays), `download.mjs` (hôtes autorisés, empreinte), `normalize.mjs`, `seed-sql.mjs` |
 | `__tests__/` | Tests des lecteurs, de la lecture COD-AB, du contrôle de qualité (y compris sur les fichiers du dépôt), des scripts SQL générés et du téléchargement |

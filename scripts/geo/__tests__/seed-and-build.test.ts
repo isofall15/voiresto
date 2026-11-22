@@ -88,6 +88,22 @@ describe('buildDataset et formatDataset', () => {
     expect(dataset.units.map((unit) => unit.code)).toEqual(['SN01', 'SN0101']);
   });
 
+  it('MASQUE les unités nommées par la configuration (avec la raison) et refuse un code inconnu de la source', () => {
+    const hidden = buildDataset(
+      { ...config, hiddenUnits: { SN0101: 'Raison d’essai' } },
+      workbook(),
+    );
+    expect(hidden.units.find((unit) => unit.code === 'SN0101')).toMatchObject({
+      active: false,
+      hiddenReason: 'Raison d’essai',
+    });
+    expect(hidden.units.find((unit) => unit.code === 'SN01')).not.toHaveProperty('active');
+
+    expect(() => buildDataset({ ...config, hiddenUnits: { SN9999: 'x' } }, workbook())).toThrow(
+      /Unité masquée inconnue/,
+    );
+  });
+
   it('refuse une version de la source différente de celle consignée', () => {
     const changed = { ...config, source: { ...config.source, version: 'v03' } };
     expect(() => buildDataset(changed, workbook())).toThrow(/Version de la source inattendue/);
@@ -115,6 +131,16 @@ describe('generateCountrySeed : script de données de départ', () => {
     expect(sql).toContain(
       'on conflict (country_id, level_id, code) where code is not null do update set',
     );
+  });
+
+  it('une unité masquée est chargée INACTIVE ; les autres actives ; le rejeu respecte le fichier de données', () => {
+    const hidden = generateCountrySeed(
+      buildDataset({ ...config, hiddenUnits: { SN0101: 'Raison d’essai' } }, workbook()),
+    );
+    expect(hidden).toContain("('SN0101', 'SN01', 'Dakar', '{}', -17.45, 14.71, false)");
+    expect(hidden).toContain("('SN01', null, 'N''Dakar', '{}', -17.2, 14.7, true)");
+    expect(hidden).toContain('is_active = excluded.is_active');
+    expect(sql).not.toContain('is_active = true');
   });
 
   it('cite la source, la licence, la version, la date et l’empreinte ; le pays reste inactif', () => {

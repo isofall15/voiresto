@@ -74,12 +74,13 @@ export function generateCountrySeed(dataset) {
     lines.push(
       `-- ${level.labels.fr ?? level.code} : ${units.length} unité(s).`,
       'insert into public.administrative_regions',
-      '  (country_id, parent_id, level_id, code, name, translations, source, data_version, centroid)',
+      '  (country_id, parent_id, level_id, code, name, translations, source, data_version, centroid, is_active)',
       'select c.id, ' +
         (parentLevelCode ? 'p.id' : 'null::uuid') +
         ', l.id, v.code, v.name, v.translations::jsonb, ' +
         `${sqlText(provenance)}, ${sqlText(version)},`,
-      '  extensions.st_setsrid(extensions.st_makepoint(v.lon::double precision, v.lat::double precision), 4326)::extensions.geography',
+      '  extensions.st_setsrid(extensions.st_makepoint(v.lon::double precision, v.lat::double precision), 4326)::extensions.geography,',
+      '  v.is_active',
       'from public.countries as c',
       `join public.country_admin_levels as l on l.country_id = c.id and l.code = ${sqlText(level.code)}`,
       'cross join (values',
@@ -92,10 +93,12 @@ export function generateCountrySeed(dataset) {
             sqlText(JSON.stringify(unit.translations ?? {})),
             sqlNumber(unit.lon),
             sqlNumber(unit.lat),
+            // Une unité masquée n'est jamais proposée dans les listes (raison dans le fichier de données).
+            unit.active === false ? 'false' : 'true',
           ]),
         )
         .join(',\n'),
-      ') as v (code, parent_code, name, translations, lon, lat)',
+      ') as v (code, parent_code, name, translations, lon, lat, is_active)',
     );
     if (parentLevelCode) {
       lines.push(
@@ -112,7 +115,7 @@ export function generateCountrySeed(dataset) {
       '  source = excluded.source,',
       '  data_version = excluded.data_version,',
       '  centroid = excluded.centroid,',
-      '  is_active = true;',
+      '  is_active = excluded.is_active;',
       '',
     );
   }

@@ -12,6 +12,8 @@ import { searchKey } from './lib/normalize.mjs';
 
 const LANGUAGES = new Set(['fr', 'en', 'es', 'pt', 'ar']);
 const HIERARCHY_LEVELS = new Set(['region', 'department', 'arrondissement', 'commune', 'locality']);
+/** Texte d'attente qu'une source met à la place d'un nom absent (« N/A », « null »...) : jamais montré à un restaurateur. */
+const PLACEHOLDER_NAME = /^(n\/?a|na|null|none|inconnu|unknown|\?+)$/i;
 /** Marge (degrés, environ 55 km) autour de l'emprise du pays : tolérance de généralisation et des frontières. */
 export const BOUNDS_MARGIN_DEGREES = 0.5;
 
@@ -88,6 +90,26 @@ export function checkDataset(dataset, options = {}) {
       /[\u0000-\u001f\u007f]/.test(unit.name)
     ) {
       problem('unit_name', `Nom invalide pour « ${unit.code} » : « ${unit.name} ».`);
+    }
+    // Une unité masquée (jamais proposée dans les listes) dit pourquoi ; un nom d'attente de la source ne doit jamais rester visible.
+    if (
+      unit.active === false &&
+      (typeof unit.hiddenReason !== 'string' || unit.hiddenReason.trim() === '')
+    ) {
+      problem(
+        'hidden_without_reason',
+        `L'unité masquée « ${unit.code} » n'a pas de raison consignée.`,
+      );
+    }
+    if (
+      typeof unit.name === 'string' &&
+      PLACEHOLDER_NAME.test(unit.name.trim()) &&
+      unit.active !== false
+    ) {
+      problem(
+        'placeholder_name',
+        `« ${unit.code} » s'appelle « ${unit.name} » (nom d'attente de la source) : l'unité doit être masquée ou nommée.`,
+      );
     }
     if (!levelByCode.has(unit.level))
       problem('unit_level', `Niveau inconnu « ${unit.level} » pour « ${unit.code} ».`);

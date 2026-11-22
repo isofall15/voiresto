@@ -190,6 +190,7 @@ Choix et limites de la phase 13 :
 - **Nom local des niveaux** : en français seulement (langue officielle du pays). Aucune traduction d'un terme administratif n'est inventée : l'interface retombe sur la langue officielle du pays, puis sur un libellé générique traduit.
 - **Noms des unités** : la source ne fournit aucun nom dans une autre langue : `translations` reste vide, le nom officiel s'affiche dans les cinq langues.
 - **Le pays reste inactif** : son activation attend la revue humaine (section 5, étape 6) et la décision du propriétaire.
+- **Unité sans nom dans la source : masquée.** La source officielle nomme « N/A » l'arrondissement `SN010404` (département de Rufisque). Le nom n'est pas inventé : l'unité est chargée **masquée** (`is_active` faux, raison consignée dans `hiddenUnits` du fichier `scripts/geo/countries/sn.json`), donc jamais proposée dans les listes ; le contrôle de qualité refuse tout nom d'attente (« N/A », « null »...) sur une unité visible. Décision du propriétaire du 22/11/2026, en attendant le vrai nom ([geography-review-sn.md](geography-review-sn.md), section 2).
 - **Sources non utilisées pour le pilote** : GADM (exclue, section 4.1), GeoNames, OpenStreetMap, Wikidata et les tableaux de l'ANSD (candidates pour les niveaux fins, à décider).
 - **Attribution** : la licence CC BY-IGO exige de citer la source ; la page des mentions légales (à créer) la reprendra.
 

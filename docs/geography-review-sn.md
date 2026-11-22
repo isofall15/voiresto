@@ -14,7 +14,7 @@
 
 ## 2. Point d'attention déjà repéré
 
-- L'arrondissement de code **SN010404**, dans le département de **Rufisque**, s'appelle « N/A » **dans la source officielle elle-même** (aucun nom). Son vrai nom n'est pas connu ici et n'est pas inventé. Il faut le faire donner par une personne qui connaît la zone, ou le masquer en attendant (colonne `is_active`).
+- L'arrondissement de code **SN010404**, dans le département de **Rufisque**, s'appelle « N/A » **dans la source officielle elle-même** (aucun nom). Son vrai nom n'est pas connu ici et n'est pas inventé : l'unité est **masquée** (chargée en base mais jamais proposée aux restaurateurs) en attendant. Il faut la faire nommer par une personne qui connaît la zone, puis retirer le masquage (entrée `hiddenUnits` de `scripts/geo/countries/sn.json`).
 
 ## 3. Résultat de la relecture (à remplir)
 
@@ -38,7 +38,7 @@ Total : 14 régions, 46 départements, 125 arrondissements (source : https://d
 - **Guédiawaye** (SN0102) : 1 arrondissement — Guédiawaye
 - **Keur Massar** (SN0105) : 3 arrondissements — Jaxaay, Malika, Yeumbeul
 - **Pikine** (SN0103) : 2 arrondissements — Pikine Dagoudane, Thiaroye
-- **Rufisque** (SN0104) : 4 arrondissements — Diamniadio, N/A, Rufisque-Est, Sangalkam
+- **Rufisque** (SN0104) : 4 arrondissements — Diamniadio, N/A (masqué), Rufisque-Est, Sangalkam
 
 ### Diourbel (SN02) : 3 départements
 
