@@ -1,8 +1,8 @@
 # Guide d'exploitation : charger et activer les 24 pays dans les bases hébergées
 
-- **Statut :** procédure préparée le 22/11/2026 ; **exécutée en préproduction le 22/11/2026 (section 7), pas en production**. Chaque environnement demande l'accord du propriétaire et un accès (section 1).
+- **Statut :** procédure préparée le 22/11/2026 ; **exécutée le 22/11/2026 sur les deux projets hébergés (section 7) : la production, par erreur de désignation, puis la préproduction**. Chaque nouvel environnement demande l'accord du propriétaire et un accès (section 1).
 - **Documents liés :** [geography-import.md](geography-import.md) (import et sections 8 et 9), [environments.md](environments.md) (création des environnements), [../geography-review-countries.md](../geography-review-countries.md) (décision et points ouverts).
-- **Ce qui a été essayé sur la base locale** : la requête de contrôle (24 lignes « ok »), l'activation, son rejeu (aucune ligne en trop) et le retour arrière d'un pays, tout annulé ensuite. Le cas A (environnement neuf) a ensuite été exécuté en préproduction ; le **cas B** (environnement déjà créé, étapes 1B et 3) n'a **pas** été exécuté sur une base hébergée.
+- **Ce qui a été essayé sur la base locale** : la requête de contrôle (24 lignes « ok »), l'activation, son rejeu (aucune ligne en trop) et le retour arrière d'un pays, tout annulé ensuite ; le retour arrière **complet** d'un environnement (section 8), suivi du rejeu des migrations. Le cas A (environnement neuf) a ensuite été exécuté sur les deux projets hébergés ; le **cas B** (environnement déjà créé, étapes 1B et 3) n'a **pas** été exécuté sur une base hébergée.
 
 ## 0. Quel cas ?
 
@@ -15,7 +15,7 @@ Le dépôt ne contient aucun projet lié (`supabase/.temp` sans référence de p
 
 ## 1. Avant de commencer : accord, accès, précautions
 
-1. **Accord explicite du propriétaire** pour chaque environnement : préproduction d'abord, production ensuite, jamais les deux d'un coup.
+1. **Cible confirmée nommément, puis accord explicite.** Avant toute écriture, lire la ligne « Target: … » que la CLI affiche (nom du projet et **étiquette d'environnement**), la rapprocher de ce que dit le propriétaire (région comprise) et **lui faire confirmer le projet par sa référence**. Deux projets portent le même nom dans le compte du propriétaire : le 22/11/2026, la production a été chargée à la place de la préproduction (section 7). L'accord vaut pour **un** environnement et **une** action : préproduction d'abord, production ensuite, jamais les deux d'un coup.
 2. **Accès** : projet lié à la CLI (`supabase link --project-ref <référence>`) pour le cas A ; **chaîne de connexion de la base** (Supabase, Project Settings, Database) pour le cas B avec `psql`, ou accès à l'éditeur SQL du tableau de bord. La chaîne de connexion n'est **jamais** écrite dans le dépôt ni dans un fichier `.env*` : seulement dans une variable de la session du terminal (par exemple `$env:HOSTED_DB_URL` en PowerShell), qu'on ferme ensuite.
 3. **Rappel du risque accepté** : la licence d'origine des jeux de la Guinée équatoriale (GADM), du Congo-Brazzaville et du Togo (GAUL) n'est pas confirmée ([../geography-review-countries.md](../geography-review-countries.md), 4.1). Le propriétaire a décidé d'activer quand même ; si le risque doit être levé **avant** la mise en ligne, activer les 21 autres pays et attendre pour ces trois-là (la section 4 sait fermer un pays).
 4. **Sauvegarde** : vérifier qu'une sauvegarde récente existe (tableau de bord, Database, Backups ; les possibilités dépendent du plan du projet) avant toute écriture.
@@ -50,7 +50,7 @@ npx supabase db push --remote=<référence> --dry-run --skip-vault --include-see
 npx supabase db push --remote=<référence> --skip-vault --include-seed --yes
 ```
 
-La simulation (`--dry-run`) liste les migrations et les fichiers de données : **la relire** (29 migrations et 28 fichiers de données au 22/11/2026). `--skip-vault` évite d'écrire dans le coffre de secrets du projet des valeurs lues dans `supabase/config.toml` (valeurs locales). `--yes` répond à la confirmation d'une modification hébergée : ne l'ajouter qu'**après** avoir relu la simulation et obtenu l'accord du propriétaire (environments.md, section 5, étapes 3 et 4). Continuer à l'étape 2.
+La simulation (`--dry-run`) liste les migrations et les fichiers de données : **la relire** (29 migrations et 28 fichiers de données au 22/11/2026). `--skip-vault` évite d'écrire dans le coffre de secrets du projet des valeurs lues dans `supabase/config.toml` (valeurs locales). `--yes` répond à la confirmation d'une modification hébergée : ne l'ajouter qu'**après** avoir relu la simulation et obtenu l'accord du propriétaire (environments.md, section 5, étapes 3 et 4). Continuer à l'étape 2. **Projet portant l'option Supabase « activer la RLS automatiquement »** : il contient la fonction `public.rls_auto_enable` et le déclencheur `ensure_rls` ; le contrôle de sécurité de la migration `20261119220800` refuse cette fonction (« SECURITY DEFINER sans search_path vide ») et la poussée s'arrête à la migration 18 sur 29 (les migrations déjà appliquées restent, la reprise continue). Pour s'aligner sur la production, qui n'en a pas : `drop event trigger if exists ensure_rls; drop function if exists public.rls_auto_enable();` (sur accord du propriétaire ; la définition est conservée en section 7), puis relancer le même `db push`.
 
 ### Étape 1B (cas B, environnement déjà créé)
 
@@ -143,21 +143,168 @@ Les listes (pays, niveaux, unités) sont mises en cache par l'application pendan
 
 ## 7. Journal des exécutions
 
-### 22/11/2026 : préproduction (cas A)
+### 22/11/2026 : production, par erreur de désignation (cas A)
 
-Sur accord du propriétaire (« commencer par la préproduction », puis confirmation du projet désigné). Aucune autre base n'a été touchée.
+Le propriétaire m'a désigné un projet comme « préproduction » ; **c'était la production**. La CLI l'affichait pourtant « · production » (signalé au propriétaire, qui a confirmé le projet) : l'étiquette était juste. Le propriétaire a reconnu l'erreur ensuite.
 
 | Étape | Résultat |
 | --- | --- |
 | Départ | Base **vide** (aucune table, aucune migration), 0 compte. |
-| Simulation | 29 migrations et 28 fichiers de données (devises, pays, tarifs, emprises, 24 géographies), identiques à ceux du dépôt. |
-| Chargement | `db push --skip-vault --include-seed --yes` terminé sans erreur. |
+| Chargement | `db push --skip-vault --include-seed --yes` : 29 migrations et 28 fichiers de données, sans erreur. |
 | Contrôle (étape 2) | **24 lignes, 24 « ok »**, aucun écart ; 24 pays actifs. |
-| État général | 29 migrations enregistrées ; 12 devises ; 2 tarifs (XOF, XAF) ; 0 restaurant ; seaux `menu-photos` et `restaurant-photos` **privés** ; **aucune table sans RLS** ; analyseurs de la CLI (`db advisors`) : aucun problème. |
+| État général | 29 migrations ; 12 devises ; 2 tarifs (XOF, XAF) ; 0 compte ; 0 restaurant ; seaux `menu-photos` et `restaurant-photos` **privés** ; **aucune table sans RLS** ; `db advisors` : aucun problème. |
+| Retour arrière | Demandé, **préparé et testé en local** (section 8), puis **refusé par le propriétaire** à la question de confirmation (« Non, ne rien effacer ») : **la production reste chargée**, rien n'a été supprimé. |
+
+**La production contient donc, depuis le 22/11/2026, le schéma complet et les données de départ (24 pays actifs).** Aucun compte, aucun restaurant, aucun fichier : aucune donnée réelle.
+
+### 22/11/2026 : préproduction (cas A, avec un blocage)
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | Base **vide** ; extensions de la plateforme seules (`pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`) ; 0 compte. |
+| Première poussée | **Arrêt à la migration 18 sur 29** (17 appliquées, aucune donnée de départ) : le contrôle de sécurité de `20261119220800` refuse `public.rls_auto_enable`, fonction de la plateforme (option « activer la RLS automatiquement »), absente de la production. |
+| Décision du propriétaire | « Retirer cette aide de la préprod » : `drop event trigger ensure_rls` et `drop function public.rls_auto_enable()` sur ce projet seulement. Le dépôt n'est pas modifié. |
+| Reprise | Même `db push` : 12 migrations restantes (29 au total) et 28 fichiers de données, sans erreur. |
+| Contrôle (étape 2) | **24 lignes, 24 « ok »**, aucun écart ; 24 pays actifs. |
+| État général | 29 migrations ; 12 devises ; 2 tarifs ; 0 compte ; 0 restaurant ; seaux **privés** ; **aucune table sans RLS** ; empreinte des objets du schéma public identique à celle de la base locale (10 mesures) ; `db advisors` : aucun problème. |
+
+<details>
+<summary>Définition de la fonction retirée (pour la recréer si l'option est rétablie)</summary>
+
+```sql
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+ RETURNS event_trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+  cmd record;
+  tbl name;
+BEGIN
+  FOR cmd IN
+    SELECT *
+    FROM pg_event_trigger_ddl_commands()
+    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      AND object_type IN ('table','partitioned table')
+  LOOP
+     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
+      BEGIN
+        SELECT c.relname INTO tbl FROM pg_catalog.pg_class c WHERE c.oid = cmd.objid;
+        EXECUTE format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);
+        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      EXCEPTION
+        WHEN OTHERS THEN
+          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      END;
+     ELSE
+        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;
+     END IF;
+  END LOOP;
+END;
+$function$;
+
+CREATE EVENT TRIGGER ensure_rls ON ddl_command_end EXECUTE FUNCTION public.rls_auto_enable();
+```
+
+(La fonction est reproduite telle que la plateforme l'avait créée. Le filtre de commandes du déclencheur n'a pas été relevé avant sa suppression : la ligne du déclencheur est donc **indicative**. Rétablir plutôt l'option « activer la RLS automatiquement » dans le tableau de bord de Supabase, qui recrée l'ensemble.)
+
+</details>
 
 **Constats :**
 
-1. **L'étiquette d'environnement du projet dans Supabase est « production »**, alors que le propriétaire l'a désigné comme la préproduction. À corriger dans le tableau de bord (réglages du projet) pour éviter toute confusion, et pour que les outils (CLI, analyseurs) ne le prennent pas pour la production.
-2. **Aucune ligne d'audit pour l'activation** : en cas A, les pays sont activés par le premier chargement de `002_countries.sql`, qui n'écrit rien dans `audit_logs` (0 ligne). L'activation est tracée par ce journal d'exécution et par la décision du 22/11/2026 ([../geography-review-countries.md](../geography-review-countries.md)).
-3. **Non fait** : essai à la main (étape 5), réglages d'authentification du projet (environments.md, section 5, étape 2), variables Vercel, messagerie, widget Turnstile : leur état n'a pas été vérifié.
-4. **Production** : non chargée.
+1. **Les deux projets du compte portent le même nom** (« nearesto »), dans deux organisations et deux régions différentes (production : Irlande ; préproduction : Oregon). C'est ce qui a permis la confusion. Nommer clairement les projets dans le tableau de bord (par exemple « nearesto-production » et « nearesto-staging »).
+2. **Aucune ligne d'audit pour l'activation** : en cas A, les pays sont activés par le premier chargement de `002_countries.sql`, qui n'écrit rien dans `audit_logs` (0 ligne dans les deux projets). L'activation est tracée par ce journal et par la décision du 22/11/2026 ([../geography-review-countries.md](../geography-review-countries.md)).
+3. **Les deux projets n'étaient pas configurés de la même façon** (option « activer la RLS automatiquement » : présente en préproduction, absente en production). La préproduction a été alignée sur la production (section 7, ci-dessus).
+4. **Non fait, ni vérifié** pour aucun des deux projets : essai à la main (étape 5), réglages d'authentification (environments.md, section 5, étape 2), variables Vercel, messagerie, widget Turnstile, sauvegardes.
+
+## 8. Retour arrière complet d'un environnement chargé (essayé en local, jamais exécuté sur une base hébergée)
+
+À utiliser **seulement** pour remettre un projet dans l'état « neuf » (par exemple un projet chargé par erreur). **Suppression définitive** : tout ce que les migrations et les données de départ ont créé disparaît (tables, schéma `private`, seaux de stockage et leurs politiques, déclencheur d'inscription sur `auth.users`, extensions `postgis`, `btree_gist`, `pg_trgm`, `citext`, historique des migrations). Sont **conservés** : le projet, ses clés et ses réglages, les extensions de la plateforme, les schémas `auth`, `storage` et `realtime` eux-mêmes.
+
+- Le bloc est **atomique** et s'arrête **sans rien effacer** s'il trouve un compte, un profil, un restaurant, un objet du stockage ou une ligne d'audit.
+- **Essai du 22/11/2026 (base locale)** : état avant, retour arrière, **rejeu complet des migrations et des données** : état final identique à l'état avant (schémas, extensions, objets, fonctions, types, seaux, politiques, déclencheur, privilèges par défaut, effectifs). Après le retour arrière seul : schéma public vide, extensions de la plateforme seules (celles d'un projet neuf), privilèges par défaut du rôle `postgres` identiques à ceux d'un projet neuf.
+- Limite : l'état d'un projet neuf n'a pas été relevé avant le premier chargement de la production ; il a été reconstitué à partir du second projet, vide au départ (mêmes extensions).
+- **Accord explicite du propriétaire, nommant le projet par sa référence, avant toute exécution.**
+
+```sql
+-- RETOUR ARRIÈRE : remet un projet Supabase dans l'état « neuf », avant le chargement des migrations et des données de départ de
+-- Nearesto. Un seul bloc : atomique (la moindre erreur annule tout). Il REFUSE de rien supprimer si une donnée réelle existe.
+do $rollback$
+declare
+  r record;
+begin
+  -- 0. Garde-fous : aucune donnée réelle (comptes, profils, restaurants, objets du stockage, lignes d'audit autres que le chargement).
+  if exists (select 1 from auth.users) then raise exception 'ARRET : des comptes existent'; end if;
+  if exists (select 1 from storage.objects) then raise exception 'ARRET : des objets existent dans le stockage'; end if;
+  if exists (select 1 from public.profiles) then raise exception 'ARRET : des profils existent'; end if;
+  if exists (select 1 from public.restaurants) then raise exception 'ARRET : des restaurants existent'; end if;
+  if exists (select 1 from public.audit_logs) then raise exception 'ARRET : le journal d''audit n''est pas vide'; end if;
+
+  -- 1. Déclencheur d'inscription posé sur auth.users par la migration « handle_new_user ».
+  drop trigger if exists on_auth_user_created on auth.users;
+
+  -- 2. Stockage : politiques et seaux créés par la migration (aucun objet : vérifié plus haut).
+  drop policy if exists storage_photos_select_public on storage.objects;
+  drop policy if exists storage_photos_select_authenticated on storage.objects;
+  drop policy if exists storage_photos_insert_owner on storage.objects;
+  drop policy if exists storage_photos_delete_owner_or_moderator on storage.objects;
+  perform set_config('storage.allow_delete_query', 'true', true);
+  delete from storage.buckets where id in ('menu-photos', 'restaurant-photos');
+
+  -- 3. Schéma public : tout ce que les migrations y ont créé (relations, séquences, fonctions, types), hors objets d'extension.
+  for r in
+    select c.relname, c.relkind::text as kind
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('v', 'm', 'f', 'r', 'p')
+      and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')
+    order by case c.relkind::text when 'v' then 0 when 'm' then 0 else 1 end, c.relname
+  loop
+    execute format('drop %s if exists public.%I cascade',
+      case r.kind when 'v' then 'view' when 'm' then 'materialized view' when 'f' then 'foreign table' else 'table' end, r.relname);
+  end loop;
+  for r in
+    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'S' and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')
+  loop
+    execute format('drop sequence if exists public.%I cascade', r.relname);
+  end loop;
+  for r in
+    select p.oid::regprocedure::text as signature from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+  loop
+    execute format('drop function if exists %s cascade', r.signature);
+  end loop;
+  for r in
+    select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public' and t.typtype in ('e', 'd', 'r', 'c')
+      and not exists (select 1 from pg_class c where c.reltype = t.oid)
+      and not exists (select 1 from pg_depend d where d.objid = t.oid and d.deptype = 'e')
+      and t.typelem = 0
+  loop
+    execute format('drop type if exists public.%I cascade', r.typname);
+  end loop;
+
+  -- 4. Schéma privé (fonctions et tables d'aide aux politiques).
+  drop schema if exists private cascade;
+
+  -- 5. Extensions installées par les migrations (sans « cascade » : un objet dépendant arrêterait tout). pgcrypto, uuid-ossp,
+  --    pg_stat_statements et supabase_vault sont des extensions de la plateforme : conservées.
+  drop extension if exists postgis;
+  drop extension if exists btree_gist;
+  drop extension if exists pg_trgm;
+  drop extension if exists citext;
+
+  -- 6. Privilèges par défaut : retour aux valeurs de la plateforme (anon et authenticated reçoivent les droits sur les objets futurs
+  --    du schéma public ; les fonctions futures sont de nouveau exécutables par PUBLIC).
+  alter default privileges for role postgres in schema public grant all on tables to anon, authenticated;
+  alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated;
+  alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated;
+  alter default privileges for role postgres grant execute on functions to public;
+
+  -- 7. Historique des migrations tenu par la CLI (recréé à la demande au prochain « db push »).
+  drop schema if exists supabase_migrations cascade;
+end
+$rollback$;
+```
+
