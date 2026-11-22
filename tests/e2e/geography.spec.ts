@@ -245,10 +245,17 @@ test.describe('page de contrôle : cascade géographique', () => {
     await expect(page.getByLabel('Département', { exact: true })).toHaveValue('');
     expect(await optionTexts(page, 'Département')).toEqual(await expectedChildren('SN13'));
 
-    // Changement de pays : tous les niveaux disparaissent, seule la saisie d'une localité reste possible.
+    // Changement de pays : tous les niveaux du Sénégal disparaissent et la cascade du nouveau pays repart vide. Depuis l'import
+    // des 23 autres pays, la Côte d'Ivoire a ses propres niveaux : seul son premier niveau (« Région ou district autonome »)
+    // est proposé, sans valeur, puis le choix s'arrête là tant qu'aucune région n'est choisie.
     await page.getByLabel('Pays', { exact: true }).selectOption({ label: 'Côte d’Ivoire' });
     await expect(page.getByLabel('Région', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('combobox')).toHaveCount(1);
+    await expect(page.getByLabel('Département', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Arrondissement', { exact: true })).toHaveCount(0);
+    const ivorianRegion = page.getByLabel('Région ou district autonome', { exact: true });
+    await expect(ivorianRegion).toBeVisible();
+    await expect(ivorianRegion).toHaveValue('');
+    await expect(page.getByRole('combobox')).toHaveCount(2);
     await expect(page.getByRole('button', { name: /n’est pas dans la liste/ })).toBeVisible();
   });
 
