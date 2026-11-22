@@ -69,8 +69,8 @@ select lives_ok(
 select is(
   (select string_agg(l.code || ':' || coalesce(l.hierarchy_level::text, '-') || ':' || l.is_required::text, ',' order by l.depth)
    from public.country_admin_levels as l join public.countries as c on c.id = l.country_id where c.iso2 = 'SN'),
-  'region:region:true,departement:department:true,arrondissement:arrondissement:true,commune:commune:false,localite:locality:false',
-  'Sénégal : cinq niveaux ; les trois officiels sont obligatoires, commune et ville ou village déclarés facultatifs (sans données)'
+  'region:region:true,departement:department:true,arrondissement:arrondissement:false,commune:commune:false,localite:locality:false',
+  'Sénégal : cinq niveaux ; région et département obligatoires, arrondissement facultatif (décision du propriétaire du 22/11/2026), commune et ville ou village facultatifs (sans données)'
 );
 select is(
   (select labels->>'fr' from public.country_admin_levels as l join public.countries as c on c.id = l.country_id

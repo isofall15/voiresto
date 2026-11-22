@@ -45,8 +45,9 @@
         "fr": "Arrondissement"
       },
       "hierarchyLevel": "arrondissement",
-      "isRequired": true,
-      "expectedCount": 125
+      "isRequired": false,
+      "expectedCount": 125,
+      "coverage": "Facultatif (décision du propriétaire du 22/11/2026) : les villes dont la source officielle ne donne pas d'arrondissement ne doivent pas se voir imposer une subdivision qui n'existe pas (cahier, partie 4.2)."
     },
     {
       "depth": 4,

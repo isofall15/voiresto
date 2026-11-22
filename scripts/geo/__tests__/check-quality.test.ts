@@ -253,12 +253,12 @@ describe('fichiers de données versionnés', () => {
     }
   });
 
-  it('Sénégal : les niveaux non importés sont déclarés facultatifs, les trois officiels obligatoires', () => {
+  it('Sénégal : région et département obligatoires, arrondissement (décision du propriétaire) et niveaux non importés facultatifs', () => {
     const sn = readDataset('SN');
     expect(sn.levels.map((l) => [l.code, l.hierarchyLevel, l.isRequired])).toEqual([
       ['region', 'region', true],
       ['departement', 'department', true],
-      ['arrondissement', 'arrondissement', true],
+      ['arrondissement', 'arrondissement', false],
       ['commune', 'commune', false],
       ['localite', 'locality', false],
     ]);

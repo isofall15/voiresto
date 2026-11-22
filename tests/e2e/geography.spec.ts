@@ -149,7 +149,7 @@ test.describe('lectures publiques de la géographie', () => {
       [
         [1, 'region', 'Région', true],
         [2, 'departement', 'Département', true],
-        [3, 'arrondissement', 'Arrondissement', true],
+        [3, 'arrondissement', 'Arrondissement', false],
         [4, 'commune', 'Commune', false],
         [5, 'localite', 'Ville ou village', false],
       ],

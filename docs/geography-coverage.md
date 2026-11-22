@@ -22,7 +22,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | Région | `region` | region | oui | 14 (attendu par la source : 14) |
 | 2 | Département | `departement` | department | oui | 46 (attendu par la source : 46) |
-| 3 | Arrondissement | `arrondissement` | arrondissement | oui | 125 (attendu par la source : 125), dont 1 masquée |
+| 3 | Arrondissement | `arrondissement` | arrondissement | non | 125 (attendu par la source : 125), dont 1 masquée |
 | 4 | Commune | `commune` | commune | non | 0 (non importé) |
 | 5 | Ville ou village | `localite` | locality | non | 0 (non importé) |
 
@@ -109,7 +109,7 @@ Pour chaque pays, la chaîne est la même : un fichier `scripts/geo/countries/<
 
 ## 4. Décisions et actions attendues du propriétaire
 
-1. **Faire confirmer** par une personne qui connaît le Sénégal les points à vérifier de la fiche [geography-review-sn.md](geography-review-sn.md) (arrondissements différents de la source de recoupement), le pays étant déjà **actif**. Le niveau « arrondissement » reste **obligatoire** (décision du propriétaire du 22/11/2026) ; à rouvrir si des villes s'avèrent sans arrondissement.
+1. **Faire confirmer** par une personne qui connaît le Sénégal les points à vérifier de la fiche [geography-review-sn.md](geography-review-sn.md) (arrondissements différents de la source de recoupement), le pays étant déjà **actif**. Le niveau « arrondissement » est **facultatif** (décision du propriétaire du 22/11/2026, pour les villes sans arrondissement dans la source) ; à rouvrir si la relecture montre que tous les arrondissements sont connus.
 2. **Décider** des sources des communes et des villes ou villages (section 2.4), en particulier la licence ODbL d'OpenStreetMap (question ouverte 16).
 3. **Confirmer** l'ordre des lots suivants.
 

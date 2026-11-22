@@ -16,7 +16,7 @@ from public.countries as c
 cross join (values
   (1, 'region', '{"fr":"Région"}', 'region', true),
   (2, 'departement', '{"fr":"Département"}', 'department', true),
-  (3, 'arrondissement', '{"fr":"Arrondissement"}', 'arrondissement', true),
+  (3, 'arrondissement', '{"fr":"Arrondissement"}', 'arrondissement', false),
   (4, 'commune', '{"fr":"Commune"}', 'commune', false),
   (5, 'localite', '{"fr":"Ville ou village"}', 'locality', false)
 ) as v (depth, code, labels, hierarchy_level, is_required)
