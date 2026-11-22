@@ -1,0 +1,65 @@
+{
+  "iso2": "ZM",
+  "iso3": "ZMB",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Zambia - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Disaster Management and Mitigation Unit (DMMU) Zambia",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-zmb",
+    "downloadUrl": "https://data.humdata.org/dataset/01c71cfd-32ff-4a32-a1dd-5909702c12db/resource/ce1f0767-d702-41ea-9307-385c55b8bbf1/download/zmb_admin_boundaries.xlsx",
+    "file": "zmb-zmb_admin_boundaries.xlsx",
+    "sha256": "87ab470d55a1b91db18e5c2d9b0854d2dcce4431a48f617cc82153d8aa3d7a29",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v02",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 10 ; niveau 2 : 116 ; niveau 3 : 156 ; niveau 4 : 1853 ; période de validité 2023-06-29."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "province",
+      "sourceLevel": 1,
+      "labels": {
+        "en": "Province"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 10
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "en": "District"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 116
+    },
+    {
+      "depth": 3,
+      "code": "constituency",
+      "sourceLevel": 3,
+      "labels": {
+        "en": "Constituency"
+      },
+      "hierarchyLevel": "arrondissement",
+      "isRequired": false,
+      "expectedCount": 156
+    },
+    {
+      "depth": 4,
+      "code": "ward",
+      "sourceLevel": 4,
+      "labels": {
+        "en": "Ward"
+      },
+      "hierarchyLevel": "commune",
+      "isRequired": false,
+      "expectedCount": 1853
+    }
+  ]
+}

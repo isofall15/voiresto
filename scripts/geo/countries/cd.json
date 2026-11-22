@@ -1,0 +1,43 @@
+{
+  "iso2": "CD",
+  "iso3": "COD",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Democratic Republic of the Congo - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Referenciel Géographique Commun",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-cod",
+    "downloadUrl": "https://data.humdata.org/dataset/f42132b9-8cc6-4201-b020-9259c56e8868/resource/9a9f9847-6a62-461f-bba9-ac8fce5f4831/download/cod_admin_boundaries.xlsx",
+    "file": "cod-cod_admin_boundaries.xlsx",
+    "sha256": "ceec3737e3c262455c3be38c5231c3f58dbe74c46f349de85b27096b279793d5",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 26 ; niveau 2 : 164 ; niveau 3 : 519 ; période de validité 2019-09-11."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "province",
+      "sourceLevel": 1,
+      "labels": {
+        "fr": "Province"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 26
+    },
+    {
+      "depth": 2,
+      "code": "territoire",
+      "sourceLevel": 2,
+      "labels": {
+        "fr": "Territoire"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 164
+    }
+  ]
+}

@@ -5,10 +5,14 @@ export type CodAbUnit = {
   parent: string | null;
   name: string;
   translations: Record<string, string>;
-  lat: number;
-  lon: number;
+  lat: number | null;
+  lon: number | null;
 };
 export function parseCodAb(
   sheets: Record<string, string[][]>,
-  options: { iso3: string; levels: { sourceLevel: number; code: string }[] },
-): { units: CodAbUnit[]; versions: string[]; validOn: string[] };
+  options: {
+    iso3: string;
+    template?: 'standard' | 'legacy';
+    levels: { sourceLevel: number; code: string }[];
+  },
+): { units: CodAbUnit[]; versions: string[]; validOn: string[]; withoutCenter: number };

@@ -197,6 +197,17 @@ describe('checkDataset : chaque défaut est détecté', () => {
     outside.units[0] = unit('R1', 'region', null, 'Région Un', 48.85, 2.35);
     expect(codes(outside, { bounds })).toContain('outside_country');
   });
+
+  it('centre absent des deux coordonnées (source sans centre) : permis ; renseigné d’un seul côté : refusé', () => {
+    const bounds = { west: -17.5, south: 12.3, east: -11.4, north: 16.7 };
+    const none = valid();
+    none.units[0] = { ...unit('R1', 'region', null, 'Région Un'), lat: null, lon: null };
+    expect(codes(none, { bounds })).toEqual([]);
+
+    const half = valid();
+    half.units[0] = { ...unit('R1', 'region', null, 'Région Un'), lon: null };
+    expect(codes(half, { bounds })).toContain('coordinates');
+  });
 });
 
 describe('fichiers de données versionnés', () => {

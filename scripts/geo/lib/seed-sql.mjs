@@ -91,8 +91,9 @@ export function generateCountrySeed(dataset) {
             unit.parent === null ? 'null' : sqlText(unit.parent),
             sqlText(unit.name),
             sqlText(JSON.stringify(unit.translations ?? {})),
-            sqlNumber(unit.lon),
-            sqlNumber(unit.lat),
+            // Centre absent de la source (quelques pays) : NULL, jamais une valeur devinée.
+            unit.lon === null ? 'null' : sqlNumber(unit.lon),
+            unit.lat === null ? 'null' : sqlNumber(unit.lat),
             // Une unité masquée n'est jamais proposée dans les listes (raison dans le fichier de données).
             unit.active === false ? 'false' : 'true',
           ]),

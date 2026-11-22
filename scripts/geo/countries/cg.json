@@ -1,0 +1,43 @@
+{
+  "iso2": "CG",
+  "iso3": "COG",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Congo - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Global Administrative Unit Layers (GAUL)",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-cog",
+    "downloadUrl": "https://data.humdata.org/dataset/762e2263-c6f1-4ef6-a3bc-48338a6484a8/resource/093c7b7b-df14-4e42-a1e9-9272a6ae627a/download/cog_admin_boundaries.xlsx",
+    "file": "cog-cog_admin_boundaries.xlsx",
+    "sha256": "da66fa30fec9fd8916e0af4b721196fefc751c92ca3f521863949e3535cd856c",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 12 ; niveau 2 : 89 ; période de validité 2019-06-17."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "departement",
+      "sourceLevel": 1,
+      "labels": {
+        "fr": "Département"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 12
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "fr": "District"
+      },
+      "hierarchyLevel": "arrondissement",
+      "isRequired": true,
+      "expectedCount": 89
+    }
+  ]
+}

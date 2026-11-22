@@ -1,0 +1,92 @@
+{
+  "iso2": "GW",
+  "iso3": "GNB",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Guinea-Bissau - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Second Administrative Level Boundaries (SALB)",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-gnb",
+    "downloadUrl": "https://data.humdata.org/dataset/3db6297f-55d7-4e79-8969-281b1838ef79/resource/8aeca94e-2338-45af-8f9e-58902df2a237/download/gnb_admin_boundaries.xlsx",
+    "file": "gnb-gnb_admin_boundaries.xlsx",
+    "sha256": "f42d00e0129a6fc5ece65dfd94774f53966f7fd7a3c602a51d22aa92fffe6818",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 9 ; niveau 2 : 39 ; période de validité 2021-06-09.",
+    "validOn": "2021-06-09"
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "regiao",
+      "labels": {
+        "pt": "Região"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 9
+    },
+    {
+      "depth": 2,
+      "code": "setor",
+      "labels": {
+        "pt": "Setor"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 39
+    }
+  ],
+  "units": [
+    {"level":"regiao","code":"GW01","parent":null,"name":"Bafata","translations":{},"lat":12.13829,"lon":-14.754614},
+    {"level":"regiao","code":"GW02","parent":null,"name":"Biombo","translations":{},"lat":11.881091,"lon":-15.785565},
+    {"level":"regiao","code":"GW03","parent":null,"name":"Bolama/Bijagos","translations":{},"lat":11.541626,"lon":-16.342725},
+    {"level":"regiao","code":"GW04","parent":null,"name":"Cacheu","translations":{},"lat":12.194394,"lon":-15.990266},
+    {"level":"regiao","code":"GW05","parent":null,"name":"Gabu","translations":{},"lat":12.11949,"lon":-14.186602},
+    {"level":"regiao","code":"GW06","parent":null,"name":"Oio","translations":{},"lat":12.28747,"lon":-15.340597},
+    {"level":"regiao","code":"GW07","parent":null,"name":"Quinara","translations":{},"lat":11.634851,"lon":-14.969532},
+    {"level":"regiao","code":"GW08","parent":null,"name":"Bissau","translations":{},"lat":11.86943,"lon":-15.612305},
+    {"level":"regiao","code":"GW09","parent":null,"name":"Tombali","translations":{},"lat":11.305598,"lon":-15.111697},
+    {"level":"setor","code":"GW0101","parent":"GW01","name":"Bafata","translations":{},"lat":12.188255,"lon":-14.585532},
+    {"level":"setor","code":"GW0102","parent":"GW01","name":"Bambadinca","translations":{},"lat":12.018955,"lon":-14.853277},
+    {"level":"setor","code":"GW0103","parent":"GW01","name":"Contuboel","translations":{},"lat":12.480595,"lon":-14.693338},
+    {"level":"setor","code":"GW0104","parent":"GW01","name":"Galomaro/Cosse","translations":{},"lat":11.966655,"lon":-14.611596},
+    {"level":"setor","code":"GW0105","parent":"GW01","name":"Gamamudo/Ganadu","translations":{},"lat":12.27541,"lon":-14.809798},
+    {"level":"setor","code":"GW0106","parent":"GW01","name":"Xitole","translations":{},"lat":11.763365,"lon":-14.679675},
+    {"level":"setor","code":"GW0201","parent":"GW02","name":"Quinhamel","translations":{},"lat":11.871788,"lon":-15.869425},
+    {"level":"setor","code":"GW0202","parent":"GW02","name":"Prabis","translations":{},"lat":11.811422,"lon":-15.739484},
+    {"level":"setor","code":"GW0203","parent":"GW02","name":"Safim","translations":{},"lat":11.941495,"lon":-15.67381},
+    {"level":"setor","code":"GW0301","parent":"GW03","name":"Bolama","translations":{},"lat":11.566986,"lon":-15.536151},
+    {"level":"setor","code":"GW0302","parent":"GW03","name":"Bubaque","translations":{},"lat":11.234221,"lon":-15.740462},
+    {"level":"setor","code":"GW0303","parent":"GW03","name":"Caravela","translations":{},"lat":11.541626,"lon":-16.342725},
+    {"level":"setor","code":"GW0304","parent":"GW03","name":"Uno","translations":{},"lat":11.112896,"lon":-16.122521},
+    {"level":"setor","code":"GW0401","parent":"GW04","name":"Bigene","translations":{},"lat":12.361765,"lon":-15.836073},
+    {"level":"setor","code":"GW0402","parent":"GW04","name":"Bula","translations":{},"lat":12.140705,"lon":-15.757298},
+    {"level":"setor","code":"GW0403","parent":"GW04","name":"Cacheu/Calequisse","translations":{},"lat":12.16409,"lon":-16.109833},
+    {"level":"setor","code":"GW0404","parent":"GW04","name":"Caio","translations":{},"lat":11.95239,"lon":-16.181135},
+    {"level":"setor","code":"GW0405","parent":"GW04","name":"Canchungo","translations":{},"lat":12.070795,"lon":-16.012338},
+    {"level":"setor","code":"GW0406","parent":"GW04","name":"Sao Domingos","translations":{},"lat":12.320933,"lon":-16.364131},
+    {"level":"setor","code":"GW0501","parent":"GW05","name":"Boe","translations":{},"lat":11.85795,"lon":-14.099825},
+    {"level":"setor","code":"GW0502","parent":"GW05","name":"Gabu","translations":{},"lat":12.173455,"lon":-14.223125},
+    {"level":"setor","code":"GW0503","parent":"GW05","name":"Pirada","translations":{},"lat":12.54197,"lon":-14.096982},
+    {"level":"setor","code":"GW0504","parent":"GW05","name":"Pitche","translations":{},"lat":12.400463,"lon":-13.875374},
+    {"level":"setor","code":"GW0505","parent":"GW05","name":"Sonaco","translations":{},"lat":12.38953,"lon":-14.403226},
+    {"level":"setor","code":"GW0601","parent":"GW06","name":"Bissora","translations":{},"lat":12.198065,"lon":-15.503234},
+    {"level":"setor","code":"GW0602","parent":"GW06","name":"Farim","translations":{},"lat":12.525585,"lon":-15.175682},
+    {"level":"setor","code":"GW0603","parent":"GW06","name":"Mansaba","translations":{},"lat":12.327735,"lon":-15.199421},
+    {"level":"setor","code":"GW0604","parent":"GW06","name":"Mansoa","translations":{},"lat":12.05006,"lon":-15.227272},
+    {"level":"setor","code":"GW0605","parent":"GW06","name":"Nhacra","translations":{},"lat":11.97204,"lon":-15.509145},
+    {"level":"setor","code":"GW0701","parent":"GW07","name":"Buba","translations":{},"lat":11.621799,"lon":-14.975258},
+    {"level":"setor","code":"GW0702","parent":"GW07","name":"Empada","translations":{},"lat":11.486601,"lon":-15.250186},
+    {"level":"setor","code":"GW0703","parent":"GW07","name":"Fulacunda","translations":{},"lat":11.788455,"lon":-15.141175},
+    {"level":"setor","code":"GW0704","parent":"GW07","name":"Tite","translations":{},"lat":11.759027,"lon":-15.402642},
+    {"level":"setor","code":"GW0800","parent":"GW08","name":"Sector Autonomo de Bissau","translations":{},"lat":11.86943,"lon":-15.612305},
+    {"level":"setor","code":"GW0901","parent":"GW09","name":"Bedanda","translations":{},"lat":11.25701,"lon":-15.023476},
+    {"level":"setor","code":"GW0902","parent":"GW09","name":"Cacine","translations":{},"lat":11.107076,"lon":-14.97799},
+    {"level":"setor","code":"GW0903","parent":"GW09","name":"Catio","translations":{},"lat":11.342085,"lon":-15.262777},
+    {"level":"setor","code":"GW0904","parent":"GW09","name":"Quebo","translations":{},"lat":11.514434,"lon":-14.705987},
+    {"level":"setor","code":"GW0905","parent":"GW09","name":"Komo","translations":{},"lat":11.19742,"lon":-15.318204}
+  ]
+}

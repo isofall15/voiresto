@@ -1,0 +1,83 @@
+{
+  "iso2": "GQ",
+  "iso3": "GNQ",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Equatorial Guinea - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : www.gadm.org",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-gnq",
+    "downloadUrl": "https://data.humdata.org/dataset/0c1a3093-c97d-48a2-a992-e652ebcbf05c/resource/ffe0af63-2e3c-48da-a640-e7d5a3faf30a/download/gnq_admin_boundaries.xlsx",
+    "file": "gnq-gnq_admin_boundaries.xlsx",
+    "sha256": "39ccca994a2fc4b904a17adadd55efc7e329f7b472afa3c1133bfe8bea6ea68b",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 7 ; niveau 2 : 32 ; période de validité 2021-07-15.",
+    "validOn": "2021-07-15"
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "provincia",
+      "labels": {
+        "es": "Provincia"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 7
+    },
+    {
+      "depth": 2,
+      "code": "subdivision",
+      "labels": {
+        "es": "Subdivisión"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 32
+    }
+  ],
+  "units": [
+    {"level":"provincia","code":"GQ198","parent":null,"name":"Annobón","translations":{},"lat":-1.434998,"lon":5.638993},
+    {"level":"provincia","code":"GQ199","parent":null,"name":"Bioko Norte","translations":{},"lat":3.661805,"lon":8.774723},
+    {"level":"provincia","code":"GQ200","parent":null,"name":"Bioko Sur","translations":{},"lat":3.426806,"lon":8.622084},
+    {"level":"provincia","code":"GQ201","parent":null,"name":"Centro Sur","translations":{},"lat":1.58463,"lon":10.25761},
+    {"level":"provincia","code":"GQ202","parent":null,"name":"Kié-Ntem","translations":{},"lat":1.947615,"lon":11.140345},
+    {"level":"provincia","code":"GQ203","parent":null,"name":"Litoral","translations":{},"lat":1.634361,"lon":9.79645},
+    {"level":"provincia","code":"GQ204","parent":null,"name":"Wele-Nzas","translations":{},"lat":1.496772,"lon":11.107992},
+    {"level":"subdivision","code":"GQ198001","parent":"GQ198","name":"Mabana","translations":{},"lat":-1.448851,"lon":5.63707},
+    {"level":"subdivision","code":"GQ198002","parent":"GQ198","name":"San Antonio de Palé","translations":{},"lat":-1.423366,"lon":5.635269},
+    {"level":"subdivision","code":"GQ199001","parent":"GQ199","name":"Baney","translations":{},"lat":3.625539,"lon":8.810469},
+    {"level":"subdivision","code":"GQ199002","parent":"GQ199","name":"Malabo","translations":{},"lat":3.727864,"lon":8.750416},
+    {"level":"subdivision","code":"GQ199003","parent":"GQ199","name":"Rebola","translations":{},"lat":3.702909,"lon":8.872886},
+    {"level":"subdivision","code":"GQ200001","parent":"GQ200","name":"Luba","translations":{},"lat":3.425694,"lon":8.568311},
+    {"level":"subdivision","code":"GQ200002","parent":"GQ200","name":"Riaba","translations":{},"lat":3.407388,"lon":8.743572},
+    {"level":"subdivision","code":"GQ201001","parent":"GQ201","name":"Acurenam","translations":{},"lat":1.195189,"lon":10.529135},
+    {"level":"subdivision","code":"GQ201002","parent":"GQ201","name":"Bicurga","translations":{},"lat":1.665565,"lon":10.401693},
+    {"level":"subdivision","code":"GQ201003","parent":"GQ201","name":"Evinayong","translations":{},"lat":1.445534,"lon":10.468261},
+    {"level":"subdivision","code":"GQ201004","parent":"GQ201","name":"Niefang","translations":{},"lat":1.750783,"lon":10.207805},
+    {"level":"subdivision","code":"GQ201005","parent":"GQ201","name":"Nkimi","translations":{},"lat":1.992758,"lon":10.28098},
+    {"level":"subdivision","code":"GQ202001","parent":"GQ202","name":"Bidjabidjan","translations":{},"lat":1.816139,"lon":11.264522},
+    {"level":"subdivision","code":"GQ202002","parent":"GQ202","name":"Ebebiyin","translations":{},"lat":2.041737,"lon":11.220631},
+    {"level":"subdivision","code":"GQ202003","parent":"GQ202","name":"Micomeseng","translations":{},"lat":2.046988,"lon":10.546365},
+    {"level":"subdivision","code":"GQ202004","parent":"GQ202","name":"Nasng","translations":{},"lat":1.982753,"lon":11.025237},
+    {"level":"subdivision","code":"GQ202005","parent":"GQ202","name":"Nkue","translations":{},"lat":2.054461,"lon":10.781693},
+    {"level":"subdivision","code":"GQ202006","parent":"GQ202","name":"Nsok-Nsomo","translations":{},"lat":1.809981,"lon":11.084538},
+    {"level":"subdivision","code":"GQ203001","parent":"GQ203","name":"Bata","translations":{},"lat":1.73772,"lon":9.86304},
+    {"level":"subdivision","code":"GQ203002","parent":"GQ203","name":"Bitica","translations":{},"lat":1.423777,"lon":9.975559},
+    {"level":"subdivision","code":"GQ203003","parent":"GQ203","name":"Cogo","translations":{},"lat":1.200108,"lon":9.875393},
+    {"level":"subdivision","code":"GQ203004","parent":"GQ203","name":"Corisco","translations":{},"lat":0.913611,"lon":9.319722},
+    {"level":"subdivision","code":"GQ203005","parent":"GQ203","name":"Machinda","translations":{},"lat":2.086718,"lon":9.974863},
+    {"level":"subdivision","code":"GQ203006","parent":"GQ203","name":"Mbini","translations":{},"lat":1.366172,"lon":9.616915},
+    {"level":"subdivision","code":"GQ203007","parent":"GQ203","name":"Rio Campo","translations":{},"lat":1.01978,"lon":9.897578},
+    {"level":"subdivision","code":"GQ204001","parent":"GQ204","name":"Aconibe","translations":{},"lat":1.211847,"lon":11.060687},
+    {"level":"subdivision","code":"GQ204002","parent":"GQ204","name":"Añisok","translations":{},"lat":1.775396,"lon":10.895237},
+    {"level":"subdivision","code":"GQ204003","parent":"GQ204","name":"Ayene","translations":{},"lat":1.490569,"lon":10.991},
+    {"level":"subdivision","code":"GQ204004","parent":"GQ204","name":"Ciudad Nueva Oyala","translations":{},"lat":1.681122,"lon":10.691045},
+    {"level":"subdivision","code":"GQ204005","parent":"GQ204","name":"Mongomeyen","translations":{},"lat":1.294464,"lon":10.860083},
+    {"level":"subdivision","code":"GQ204006","parent":"GQ204","name":"Mongomo","translations":{},"lat":1.616383,"lon":11.183761},
+    {"level":"subdivision","code":"GQ204007","parent":"GQ204","name":"Nsork","translations":{},"lat":1.190567,"lon":11.272483}
+  ]
+}

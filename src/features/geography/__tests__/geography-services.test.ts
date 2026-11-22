@@ -13,7 +13,7 @@ import { localizedLevelLabel, localizedName, sortByName } from '../services/loca
 import { BOUNDS_MARGIN_DEGREES, checkPointPlausibility } from '../services/plausibility';
 
 // Emprise du Sénégal (Natural Earth 1:50m, arrondie vers l'extérieur) : voir scripts/geo/data/country-bounds.json.
-const SENEGAL = { west: -17.536, south: 12.328, east: -11.382, north: 16.679 };
+const SENEGAL = { west: -17.537, south: 12.305, east: -11.377, north: 16.692 };
 
 describe('checkPointPlausibility : avertissements, jamais un refus', () => {
   it('un point dans le pays : rien à signaler (Dakar, Saint-Louis, Kédougou)', () => {

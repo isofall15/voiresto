@@ -1,0 +1,43 @@
+{
+  "iso2": "GH",
+  "iso3": "GHA",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Ghana - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Ghana Statistical Services (GSS)",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-gha",
+    "downloadUrl": "https://data.humdata.org/dataset/dc4c17cf-59d9-478c-b2b7-acd889241194/resource/a22272f6-1212-497e-b9cc-61f0cbedc551/download/gha_admin_boundaries.xlsx",
+    "file": "gha-gha_admin_boundaries.xlsx",
+    "sha256": "f782c38bbe66f355a1d7b5c1b07e6e13ce7bdae3ba10284bce142790578e7ea9",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 16 ; niveau 2 : 260 ; période de validité 2021-03-08."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": {
+        "en": "Region"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 16
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "en": "District"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 260
+    }
+  ]
+}

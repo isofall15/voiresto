@@ -29,15 +29,30 @@ export function buildDataset(config, workbook) {
     .filter((level) => level.sourceLevel !== null && level.sourceLevel !== undefined)
     .sort((a, b) => a.depth - b.depth)
     .map((level) => ({ sourceLevel: level.sourceLevel, code: level.code }));
-  const parsed = parseCodAb(sheets, { iso3: config.iso3, levels: sourceLevels });
+  const parsed = parseCodAb(sheets, {
+    iso3: config.iso3,
+    template: config.source.template ?? 'standard',
+    levels: sourceLevels,
+  });
 
-  if (parsed.versions.length !== 1 || parsed.versions[0] !== config.source.version) {
+  // Version et date de validité : lues dans le classeur (modèle récent) ; les anciens modèles n'en portent pas : la configuration
+  // les fournit alors (lues sur la fiche de la source), et un classeur qui en porte une autre que celle consignée arrête l'import.
+  if (
+    parsed.versions.length > 1 ||
+    (parsed.versions.length === 1 && parsed.versions[0] !== config.source.version)
+  ) {
     throw new Error(
       `Version de la source inattendue : ${parsed.versions.join(', ')} (consignée : ${config.source.version}).`,
     );
   }
-  if (parsed.validOn.length !== 1) {
+  if (parsed.validOn.length > 1) {
     throw new Error(`Dates de validité multiples dans la source : ${parsed.validOn.join(', ')}.`);
+  }
+  const validOn = parsed.validOn[0] ?? config.source.validOn;
+  if (!config.source.version || !validOn) {
+    throw new Error(
+      'Version et date de validité absentes du classeur : les consigner dans la configuration du pays.',
+    );
   }
 
   // Unités MASQUÉES (jamais proposées dans les listes) : seules celles que la configuration du pays nomme, avec la raison. Un code
@@ -51,7 +66,7 @@ export function buildDataset(config, workbook) {
   return {
     iso2: config.iso2,
     iso3: config.iso3,
-    source: { ...config.source, validOn: parsed.validOn[0] },
+    source: { ...config.source, validOn },
     levels: config.levels.map((level) => ({
       depth: level.depth,
       code: level.code,

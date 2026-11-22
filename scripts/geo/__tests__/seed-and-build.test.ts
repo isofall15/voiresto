@@ -122,6 +122,70 @@ describe('buildDataset et formatDataset', () => {
   });
 });
 
+describe('source sans centre, sans version ni date (anciens modèles)', () => {
+  const bareWorkbook = () =>
+    makeXlsx({
+      sen_admin1: [
+        ['adm1_name', 'adm1_pcode'],
+        ["N'Dakar", 'SN01'],
+      ],
+      sen_admin2: [
+        ['adm2_name', 'adm2_pcode', 'adm1_pcode'],
+        ['Dakar', 'SN0101', 'SN01'],
+      ],
+    });
+  const withDate = {
+    ...config,
+    source: { ...config.source, version: 'v1', validOn: '2022-01-01' },
+  };
+
+  it('la configuration fournit version et date ; le centre devient null dans les données ET dans la graine', () => {
+    const dataset = buildDataset(withDate, bareWorkbook());
+    expect(dataset.source).toMatchObject({ version: 'v1', validOn: '2022-01-01' });
+    expect(dataset.units.map((unit) => [unit.lat, unit.lon])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(JSON.parse(formatDataset(dataset))).toEqual(dataset);
+    const sql = generateCountrySeed(dataset);
+    expect(sql).toContain("('SN01', null, 'N''Dakar', '{}', null, null, true)");
+    expect(sql).toContain("('SN0101', 'SN01', 'Dakar', '{}', null, null, true)");
+  });
+
+  it('ARRÊTE l’import si ni le classeur ni la configuration ne donnent la date de validité', () => {
+    expect(() => buildDataset(config, bareWorkbook())).toThrow(
+      /Version et date de validité absentes/,
+    );
+  });
+
+  it('arrête l’import si le classeur porte plusieurs versions ou plusieurs dates', () => {
+    const twoVersions = makeXlsx({
+      sen_admin1: [
+        ['adm1_name', 'adm1_pcode', 'version', 'valid_on'],
+        ['A', 'SN01', 'v02', '45432'],
+        ['B', 'SN02', 'v03', '45432'],
+      ],
+      sen_admin2: [
+        ['adm2_name', 'adm2_pcode', 'adm1_pcode'],
+        ['C', 'SN0101', 'SN01'],
+      ],
+    });
+    expect(() => buildDataset(config, twoVersions)).toThrow(/Version de la source inattendue/);
+    const twoDates = makeXlsx({
+      sen_admin1: [
+        ['adm1_name', 'adm1_pcode', 'version', 'valid_on'],
+        ['A', 'SN01', 'v02', '45432'],
+        ['B', 'SN02', 'v02', '45433'],
+      ],
+      sen_admin2: [
+        ['adm2_name', 'adm2_pcode', 'adm1_pcode'],
+        ['C', 'SN0101', 'SN01'],
+      ],
+    });
+    expect(() => buildDataset(config, twoDates)).toThrow(/Dates de validité multiples/);
+  });
+});
+
 describe('generateCountrySeed : script de données de départ', () => {
   const dataset = buildDataset(config, workbook());
   const sql = generateCountrySeed(dataset);

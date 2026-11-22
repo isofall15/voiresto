@@ -194,6 +194,8 @@ export function checkDataset(dataset, options = {}) {
   // --- Coordonnées -----------------------------------------------------------------------------------------------------
   const bounds = options.bounds;
   for (const unit of dataset.units) {
+    // Centre absent de la source (quelques pays) : permis, mais jamais à moitié (latitude sans longitude).
+    if (unit.lat === null && unit.lon === null) continue;
     if (
       !Number.isFinite(unit.lat) ||
       !Number.isFinite(unit.lon) ||

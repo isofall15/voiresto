@@ -1,157 +1,157 @@
 {
   "source": {
-    "name": "Natural Earth, Admin 0 – Countries, 1:50m",
+    "name": "Natural Earth, Admin 0 – Countries, 1:10m",
     "version": "v5.1.2",
-    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson",
-    "sha256": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb",
+    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson",
+    "sha256": "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255",
     "licence": "Domaine public",
     "licenceUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
-    "retrievedOn": "2026-11-21"
+    "retrievedOn": "2026-11-22"
   },
   "countries": {
     "SN": {
-      "west": -17.536,
-      "south": 12.328,
-      "east": -11.382,
-      "north": 16.679
+      "west": -17.537,
+      "south": 12.305,
+      "east": -11.377,
+      "north": 16.692
     },
     "CI": {
-      "west": -8.604,
-      "south": 4.351,
-      "east": -2.505,
-      "north": 10.725
+      "west": -8.619,
+      "south": 4.344,
+      "east": -2.506,
+      "north": 10.727
     },
     "BJ": {
-      "west": 0.763,
-      "south": 6.216,
-      "east": 3.835,
-      "north": 12.384
+      "west": 0.759,
+      "south": 6.213,
+      "east": 3.838,
+      "north": 12.4
     },
     "TG": {
-      "west": -0.091,
-      "south": 6.089,
-      "east": 1.778,
-      "north": 11.116
+      "west": -0.167,
+      "south": 6.1,
+      "east": 1.783,
+      "north": 11.135
     },
     "BF": {
-      "west": -5.524,
-      "south": 9.424,
-      "east": 2.39,
-      "north": 15.078
+      "west": -5.523,
+      "south": 9.391,
+      "east": 2.391,
+      "north": 15.08
     },
     "ML": {
-      "west": -12.281,
-      "south": 10.143,
-      "east": 4.235,
+      "west": -12.265,
+      "south": 10.14,
+      "east": 4.236,
       "north": 24.996
     },
     "NE": {
-      "west": 0.163,
-      "south": 11.696,
-      "east": 15.964,
+      "west": 0.152,
+      "south": 11.695,
+      "east": 15.971,
       "north": 23.518
     },
     "GW": {
-      "west": -16.712,
-      "south": 10.94,
-      "east": -13.673,
+      "west": -16.729,
+      "south": 10.927,
+      "east": -13.66,
       "north": 12.68
     },
     "CM": {
-      "west": 8.532,
-      "south": 1.676,
-      "east": 16.184,
-      "north": 13.079
+      "west": 8.505,
+      "south": 1.654,
+      "east": 16.208,
+      "north": 13.082
     },
     "CF": {
-      "west": 14.431,
-      "south": 2.27,
-      "east": 27.404,
-      "north": 10.997
+      "west": 14.387,
+      "south": 2.236,
+      "east": 27.442,
+      "north": 11.001
     },
     "CG": {
-      "west": 11.13,
-      "south": -5.005,
-      "east": 18.623,
-      "north": 3.688
+      "west": 11.114,
+      "south": -5.02,
+      "east": 18.643,
+      "north": 3.709
     },
     "GA": {
-      "west": 8.703,
-      "south": -3.917,
-      "east": 14.481,
-      "north": 2.303
+      "west": 8.695,
+      "south": -3.937,
+      "east": 14.499,
+      "north": 2.323
     },
     "TD": {
-      "west": 13.448,
-      "south": 7.475,
-      "east": 23.984,
-      "north": 23.446
+      "west": 13.449,
+      "south": 7.455,
+      "east": 23.985,
+      "north": 23.445
     },
     "GQ": {
-      "west": 8.434,
-      "south": 0.96,
-      "east": 11.336,
-      "north": 3.759
+      "west": 5.611,
+      "south": -1.476,
+      "east": 11.337,
+      "north": 3.773
     },
     "NG": {
-      "west": 2.686,
-      "south": 4.277,
-      "east": 14.628,
-      "north": 13.873
+      "west": 2.671,
+      "south": 4.272,
+      "east": 14.67,
+      "north": 13.881
     },
     "GH": {
-      "west": -3.244,
-      "south": 4.762,
+      "west": -3.263,
+      "south": 4.737,
       "east": 1.188,
-      "north": 11.167
+      "north": 11.163
     },
     "GN": {
-      "west": -15.052,
-      "south": 7.215,
-      "east": -7.681,
+      "west": -15.082,
+      "south": 7.19,
+      "east": -7.662,
       "north": 12.674
     },
     "RW": {
       "west": 28.857,
-      "south": -2.809,
-      "east": 30.877,
-      "north": -1.063
+      "south": -2.827,
+      "east": 30.888,
+      "north": -1.058
     },
     "TZ": {
-      "west": 29.323,
-      "south": -11.717,
-      "east": 40.464,
-      "north": -0.994
+      "west": 29.321,
+      "south": -11.732,
+      "east": 40.45,
+      "north": -0.985
     },
     "KE": {
-      "west": 33.9,
-      "south": -4.693,
-      "east": 41.884,
-      "north": 5.493
+      "west": 33.89,
+      "south": -4.678,
+      "east": 41.886,
+      "north": 5.031
     },
     "UG": {
-      "west": 29.561,
-      "south": -1.47,
-      "east": 34.979,
-      "north": 4.221
+      "west": 29.548,
+      "south": -1.476,
+      "east": 35.007,
+      "north": 4.22
     },
     "ZM": {
-      "west": 21.978,
-      "south": -18.042,
-      "east": 33.662,
-      "north": -8.193
+      "west": 21.979,
+      "south": -18.07,
+      "east": 33.675,
+      "north": -8.194
     },
     "MW": {
-      "west": 32.67,
-      "south": -17.132,
-      "east": 35.893,
-      "north": -9.395
+      "west": 32.663,
+      "south": -17.136,
+      "east": 35.905,
+      "north": -9.381
     },
     "CD": {
-      "west": 12.213,
-      "south": -13.454,
-      "east": 31.275,
-      "north": 5.313
+      "west": 12.21,
+      "south": -13.459,
+      "east": 31.281,
+      "north": 5.376
     }
   }
 }

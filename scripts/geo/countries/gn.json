@@ -1,0 +1,54 @@
+{
+  "iso2": "GN",
+  "iso3": "GIN",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Guinea - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : World Food Programme",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-gin",
+    "downloadUrl": "https://data.humdata.org/dataset/f814a950-4d4e-4f46-a880-4da5522f14c4/resource/9602b6a7-8b49-4250-beeb-35780987a9af/download/gin_admin_boundaries.xlsx",
+    "file": "gin-gin_admin_boundaries.xlsx",
+    "sha256": "6dea99da2ff7f0a87479828e6479aa0602a461ad9df8e7889da0b69b32b0aa4f",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 8 ; niveau 2 : 34 ; niveau 3 : 340 ; période de validité 2016-03-04."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": {
+        "fr": "Région"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 8
+    },
+    {
+      "depth": 2,
+      "code": "prefecture",
+      "sourceLevel": 2,
+      "labels": {
+        "fr": "Préfecture"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 34
+    },
+    {
+      "depth": 3,
+      "code": "sous_prefecture",
+      "sourceLevel": 3,
+      "labels": {
+        "fr": "Sous-préfecture"
+      },
+      "hierarchyLevel": "arrondissement",
+      "isRequired": false,
+      "expectedCount": 340
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "iso2": "MW",
+  "iso3": "MWI",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Malawi - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : National Statistics Office of Malawi",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-mwi",
+    "downloadUrl": "https://data.humdata.org/dataset/20eb8e5b-134d-41d8-a56f-4f358f7faf16/resource/a3d1986a-3384-427c-b3e1-3f3831af240b/download/mwi_admin_boundaries.xlsx",
+    "file": "mwi-mwi_admin_boundaries.xlsx",
+    "sha256": "0ee87a93673f4c422aaf365179547bef37eb024e663e56def5662c48468e7803",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v02",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 3 ; niveau 2 : 32 ; niveau 3 : 433 ; période de validité 2023-04-05."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": {
+        "en": "Region"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 3
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "en": "District"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 32
+    },
+    {
+      "depth": 3,
+      "code": "traditional_authority",
+      "sourceLevel": 3,
+      "labels": {
+        "en": "Traditional Authority"
+      },
+      "hierarchyLevel": "arrondissement",
+      "isRequired": false,
+      "expectedCount": 433
+    }
+  ]
+}

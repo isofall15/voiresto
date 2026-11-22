@@ -14,8 +14,9 @@ export type GeoDatasetUnit = {
   parent: string | null;
   name: string;
   translations: Record<string, string>;
-  lat: number;
-  lon: number;
+  /** Centre de l'unité ; `null` (avec `lon`) quand la source n'en publie pas (Gabon, RDC, Rwanda, Tanzanie). */
+  lat: number | null;
+  lon: number | null;
   /** Faux : unité masquée (jamais proposée dans les listes) ; `hiddenReason` dit pourquoi. */
   active?: boolean;
   hiddenReason?: string;

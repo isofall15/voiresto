@@ -1,0 +1,43 @@
+{
+  "iso2": "TD",
+  "iso3": "TCD",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Chad - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Institut National de la Statistique, des Etudes Economiques et Démographiques du Tchad",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-tcd",
+    "downloadUrl": "https://data.humdata.org/dataset/f01c8222-b67d-41ff-954a-731aafd4466b/resource/124de5ed-a073-4ac9-9d96-e1317206ccf2/download/tcd_admin_boundaries.xlsx",
+    "file": "tcd-tcd_admin_boundaries.xlsx",
+    "sha256": "82eea5315cc8c637337b8c89321b2599986df1a06ecbb02ee778c522345171ae",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 23 ; niveau 2 : 70 ; période de validité 2025-02-12."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "province",
+      "sourceLevel": 1,
+      "labels": {
+        "fr": "Province"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 23
+    },
+    {
+      "depth": 2,
+      "code": "departement",
+      "sourceLevel": 2,
+      "labels": {
+        "fr": "Département"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 70
+    }
+  ]
+}

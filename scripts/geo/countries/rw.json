@@ -1,0 +1,56 @@
+{
+  "iso2": "RW",
+  "iso3": "RWA",
+  "source": {
+    "kind": "cod-ab",
+    "template": "legacy",
+    "name": "Rwanda - Subnational Administrative Boundaries",
+    "publisher": "OCHA Regional Office for Southern and Eastern Africa (ROSEA) ; origine des données : National Institute of Statistics of Rwanda (NISR).",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-rwa",
+    "downloadUrl": "https://data.humdata.org/dataset/2768bdfd-6486-4963-8e3d-e63149478eb4/resource/95b0f509-7bbb-44cb-a783-92c8208fdfea/download/rwa_gazetteer_rphc2012_v2.xlsx",
+    "file": "rwa-rwa_gazetteer_rphc2012_v2.xlsx",
+    "sha256": "9296cbe1a805b11bc25a2ce2d881f9b08f766614462e3084c9a27d5b58be5629",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "gazetteer RPHC2012 v2",
+    "validOn": "2018-09-27",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : effectifs non annoncés ; période de validité 2018-09-27."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "province",
+      "sourceLevel": 1,
+      "labels": {
+        "en": "Province"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": null
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "en": "District"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": null
+    },
+    {
+      "depth": 3,
+      "code": "sector",
+      "sourceLevel": 3,
+      "labels": {
+        "en": "Sector"
+      },
+      "hierarchyLevel": "commune",
+      "isRequired": false,
+      "expectedCount": null
+    }
+  ]
+}

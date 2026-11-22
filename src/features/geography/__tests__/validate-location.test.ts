@@ -40,7 +40,7 @@ const DEPARTMENT = '4a1f0000-0000-4000-8000-0000000000a2';
 const OTHER_DEPARTMENT = '4a1f0000-0000-4000-8000-0000000000a3';
 const L1 = '4a1f0000-0000-4000-8000-0000000000b1';
 const L2 = '4a1f0000-0000-4000-8000-0000000000b2';
-const SENEGAL = { west: -17.536, south: 12.328, east: -11.382, north: 16.679 };
+const SENEGAL = { west: -17.537, south: 12.305, east: -11.377, north: 16.692 };
 
 const context: GeoChainContext = {
   country: { id: COUNTRY },

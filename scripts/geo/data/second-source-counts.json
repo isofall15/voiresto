@@ -1,0 +1,817 @@
+{
+  "checkedOn": "2026-11-22",
+  "method": "Métadonnées publiques de l'API geoBoundaries (gbOpen, niveau ADM<profondeur>) : nombre d'unités et année représentée. Aucun jeu de données téléchargé.",
+  "countries": [
+    {
+      "iso2": "BF",
+      "iso3": "BFA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 17,
+          "geoBoundaries": {
+            "count": 13,
+            "year": "2017",
+            "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+            "source": "World Bank"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "province",
+          "ours": 47,
+          "geoBoundaries": {
+            "count": 45,
+            "year": "2017",
+            "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+            "source": "World Bank"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "commune",
+          "ours": 351,
+          "geoBoundaries": {
+            "count": 351,
+            "year": "2007",
+            "licence": "Public Domain",
+            "source": "New York University Spatial Data Repository, Stanford University, Map Maker Limited"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "BJ",
+      "iso3": "BEN",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "departement",
+          "ours": 12,
+          "geoBoundaries": {
+            "count": 12,
+            "year": "2012",
+            "licence": "Public Domain",
+            "source": "geoBoundaries, Wikimedia Commons"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "commune",
+          "ours": 77,
+          "geoBoundaries": {
+            "count": 77,
+            "year": "2007",
+            "licence": "Public Domain",
+            "source": "Map Maker Ltd., Stanford earthworks"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "CD",
+      "iso3": "COD",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "province",
+          "ours": 26,
+          "geoBoundaries": {
+            "count": 26,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "territoire",
+          "ours": 164,
+          "geoBoundaries": {
+            "count": 189,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Referenciel Géographique Commun, OCHA DR Congo"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "CF",
+      "iso3": "CAF",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "prefecture",
+          "ours": 20,
+          "geoBoundaries": {
+            "count": 17,
+            "year": "2006",
+            "licence": "Creative Commons Attribution 2.5 Generic",
+            "source": "geoBoundaries, Wikimedia"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "sous_prefecture",
+          "ours": 85,
+          "geoBoundaries": {
+            "count": 72,
+            "year": "2015",
+            "licence": "Creative Commons Attribution 3.0 License",
+            "source": "geoBoundaries, UNHCR"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "CG",
+      "iso3": "COG",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "departement",
+          "ours": 12,
+          "geoBoundaries": {
+            "count": 12,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 89,
+          "geoBoundaries": {
+            "count": 46,
+            "year": "2007",
+            "licence": "Public Domain",
+            "source": "New York University Spatial Data Repository, Stanford University, Map Maker Limited"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "CI",
+      "iso3": "CIV",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 33,
+          "geoBoundaries": {
+            "count": 14,
+            "year": "2016",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "World Bank Group, OCHA Côte d’Ivoire"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 108,
+          "geoBoundaries": {
+            "count": 33,
+            "year": "2016",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "World Bank"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "sous_prefecture",
+          "ours": 510,
+          "geoBoundaries": {
+            "count": 510,
+            "year": "2021",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Comité National de Télédétection et d'Information Géographique (CNTIG), OCHA ROWCA"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "CM",
+      "iso3": "CMR",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 10,
+          "geoBoundaries": {
+            "count": 10,
+            "year": "2016",
+            "licence": "Creative Commons Attribution 3.0 License",
+            "source": "geoBoundaries, Wikimedia"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 58,
+          "geoBoundaries": {
+            "count": 60,
+            "year": "2016",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "Open Africa"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "arrondissement",
+          "ours": 360,
+          "geoBoundaries": {
+            "count": 360,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "GA",
+      "iso3": "GAB",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "province",
+          "ours": 9,
+          "geoBoundaries": {
+            "count": 9,
+            "year": "2005",
+            "licence": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+            "source": "geoBoundaries, Wikipedia"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 48,
+          "geoBoundaries": {
+            "count": 49,
+            "year": "2018",
+            "licence": "Creative Commons Attribution 3.0 License",
+            "source": "geoBoundaries, Wikimedia"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "GH",
+      "iso3": "GHA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 16,
+          "geoBoundaries": {
+            "count": 16,
+            "year": "2021",
+            "licence": "Creative Commons Attribution-ShareAlike 2.0",
+            "source": "Open Street Map"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 260,
+          "geoBoundaries": {
+            "count": 260,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "USAID Ghana HPNO, Ghana Statistical Service"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "GN",
+      "iso3": "GIN",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 8,
+          "geoBoundaries": {
+            "count": 8,
+            "year": "2017",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "World Food Programme, OCHA ROWCA"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "prefecture",
+          "ours": 34,
+          "geoBoundaries": {
+            "count": 34,
+            "year": "2017",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "World Food Programme, OCHA ROWCA"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "sous_prefecture",
+          "ours": 340,
+          "geoBoundaries": {
+            "count": 340,
+            "year": "2021",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "World Food Programme, OCHA ROWCA"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "GQ",
+      "iso3": "GNQ",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "provincia",
+          "ours": 7,
+          "geoBoundaries": {
+            "count": 7,
+            "year": "2016",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "subdivision",
+          "ours": 32,
+          "geoBoundaries": {
+            "count": 31,
+            "year": "2013",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "World Resources Institute, Congo Forest Basin Atlas"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "GW",
+      "iso3": "GNB",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "regiao",
+          "ours": 9,
+          "geoBoundaries": {
+            "count": 9,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "setor",
+          "ours": 39,
+          "geoBoundaries": {
+            "count": 39,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "KE",
+      "iso3": "KEN",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "county",
+          "ours": 47,
+          "geoBoundaries": {
+            "count": 47,
+            "year": "2020",
+            "licence": "Public Domain",
+            "source": "RCMRD GeoPortal, Africa GeoPortal"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "constituency",
+          "ours": 290,
+          "geoBoundaries": {
+            "count": 290,
+            "year": "2020",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "IEBC, OCHA ROSEA"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "ML",
+      "iso3": "MLI",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 20,
+          "geoBoundaries": {
+            "count": 9,
+            "year": "2021",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "DNCT - Direction Nationale des Collectivités Territoriales, United Nations Office for the Coordination of Humanitarian Affairs, Mali"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "cercle",
+          "ours": 160,
+          "geoBoundaries": {
+            "count": 50,
+            "year": "2017",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "DNCT - Direction Nationale des Colelctivités Territorielles, DNP - Direction Nationale de la Population, United Nations Office for the Coordination of Humanitarian Affairs, Mali"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "MW",
+      "iso3": "MWI",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 3,
+          "geoBoundaries": {
+            "count": 3,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 32,
+          "geoBoundaries": {
+            "count": 28,
+            "year": "2020",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "National Statistics Office of Malawi, OCHA ROSEA"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "traditional_authority",
+          "ours": 433,
+          "geoBoundaries": {
+            "count": 245,
+            "year": "2019",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, MASDAP (Malawi Spatial Data Platform)"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "NE",
+      "iso3": "NER",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 8,
+          "geoBoundaries": {
+            "count": 6,
+            "year": "2012",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "IPUMS DHS"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 67,
+          "geoBoundaries": {
+            "count": 67,
+            "year": "2018",
+            "licence": "Creative Commons Attribution 3.0 License",
+            "source": "geoBoundaries, City Population"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "commune",
+          "ours": 266,
+          "geoBoundaries": {
+            "count": 266,
+            "year": "2012",
+            "licence": "Creative Commons Attribution 3.0 License",
+            "source": "OCHA ROWCA, Open Street Map"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "NG",
+      "iso3": "NGA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "state",
+          "ours": 37,
+          "geoBoundaries": {
+            "count": 37,
+            "year": "2022",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "GRID3"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "lga",
+          "ours": 774,
+          "geoBoundaries": {
+            "count": 774,
+            "year": "2022",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "GRID3"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "RW",
+      "iso3": "RWA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "province",
+          "ours": 5,
+          "geoBoundaries": {
+            "count": 5,
+            "year": "2020",
+            "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+            "source": "The Rwanda Geo Portal"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 30,
+          "geoBoundaries": {
+            "count": 30,
+            "year": "2012",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "Open Data Rwanda"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "sector",
+          "ours": 416,
+          "geoBoundaries": {
+            "count": 416,
+            "year": "2012",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "Open Data Rwanda"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "SN",
+      "iso3": "SEN",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 14,
+          "geoBoundaries": {
+            "count": 14,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Government of Senegal, OCHA ROWCA"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 46,
+          "geoBoundaries": {
+            "count": 45,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Government of Senegal, OCHA ROWCA"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "arrondissement",
+          "ours": 125,
+          "geoBoundaries": {
+            "count": 121,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Government of Senegal, OCHA ROWCA"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "TD",
+      "iso3": "TCD",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "province",
+          "ours": 23,
+          "geoBoundaries": {
+            "count": 23,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "departement",
+          "ours": 70,
+          "geoBoundaries": {
+            "count": 70,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "OCHA Chad, OCHA Chad"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "TG",
+      "iso3": "TGO",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 5,
+          "geoBoundaries": {
+            "count": 5,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "prefecture",
+          "ours": 40,
+          "geoBoundaries": {
+            "count": 37,
+            "year": "2017",
+            "licence": "Creative Commons Attribution-ShareAlike 2.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "subdivision",
+          "ours": 373,
+          "geoBoundaries": null
+        }
+      ]
+    },
+    {
+      "iso2": "TZ",
+      "iso3": "TZA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 31,
+          "geoBoundaries": {
+            "count": 30,
+            "year": "2015",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 170,
+          "geoBoundaries": {
+            "count": 170,
+            "year": "2021",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Tanzania National Bureau of Statistics / UN OCHA ROSA, OCHA ROSA"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "ward",
+          "ours": 3643,
+          "geoBoundaries": {
+            "count": 3644,
+            "year": "2015",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "UG",
+      "iso3": "UGA",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "region",
+          "ours": 4,
+          "geoBoundaries": {
+            "count": 4,
+            "year": "2017",
+            "licence": "Open Data Commons Open Database License 1.0",
+            "source": "OpenStreetMap, Wambacher"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 135,
+          "geoBoundaries": {
+            "count": 151,
+            "year": "2006",
+            "licence": "Public Domain",
+            "source": "geoBoundaries, Wikimedia Commons"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "county",
+          "ours": 203,
+          "geoBoundaries": {
+            "count": 137,
+            "year": "2020",
+            "licence": "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+            "source": "Wikimedia Commons, Wikimedia Commons"
+          }
+        },
+        {
+          "depth": 4,
+          "code": "subcounty",
+          "ours": 1520,
+          "geoBoundaries": {
+            "count": 1521,
+            "year": "2019",
+            "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+            "source": "Operational Data Portal Refugee Situations, UNHCR"
+          }
+        }
+      ]
+    },
+    {
+      "iso2": "ZM",
+      "iso3": "ZMB",
+      "levels": [
+        {
+          "depth": 1,
+          "code": "province",
+          "ours": 10,
+          "geoBoundaries": {
+            "count": 10,
+            "year": "2020",
+            "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "source": "Zambia Data Hub"
+          }
+        },
+        {
+          "depth": 2,
+          "code": "district",
+          "ours": 116,
+          "geoBoundaries": {
+            "count": 116,
+            "year": "2020",
+            "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+            "source": "GRID3, Office of the Surveyor General"
+          }
+        },
+        {
+          "depth": 3,
+          "code": "constituency",
+          "ours": 156,
+          "geoBoundaries": null
+        },
+        {
+          "depth": 4,
+          "code": "ward",
+          "ours": 1853,
+          "geoBoundaries": null
+        }
+      ]
+    }
+  ]
+}

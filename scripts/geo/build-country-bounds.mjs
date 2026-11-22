@@ -8,7 +8,7 @@ import { sqlNumber, sqlText } from './lib/normalize.mjs';
 // longitude inversées, ou un point manifestement hors du pays, déclenchent un avertissement (docs/geography-strategy.md,
 // section 9). Ce n'est PAS une limite administrative : un point proche d'une frontière n'est jamais refusé.
 //
-// Source : Natural Earth, « Admin 0 – Countries », échelle 1:50 000 000, version 5.1.2 (dépôt nvkelso/natural-earth-vector).
+// Source : Natural Earth, « Admin 0 – Countries », échelle 1:10 000 000, version 5.1.2 (dépôt nvkelso/natural-earth-vector).
 // Licence : domaine public, sans autorisation ni mention obligatoire (https://www.naturalearthdata.com/about/terms-of-use/,
 // page lue le 21/11/2026). Les 24 pays sont ceux de supabase/seed/002_countries.sql, dans l'ordre du cahier.
 //
@@ -16,14 +16,14 @@ import { sqlNumber, sqlText } from './lib/normalize.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SOURCE = {
-  name: 'Natural Earth, Admin 0 – Countries, 1:50m',
+  name: 'Natural Earth, Admin 0 – Countries, 1:10m',
   version: 'v5.1.2',
-  url: 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
-  file: 'ne_50m_admin_0_countries-v5.1.2.geojson',
-  sha256: '3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb',
+  url: 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson',
+  file: 'ne_10m_admin_0_countries-v5.1.2.geojson',
+  sha256: '239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255',
   licence: 'Domaine public',
   licenceUrl: 'https://www.naturalearthdata.com/about/terms-of-use/',
-  retrievedOn: '2026-11-21',
+  retrievedOn: '2026-11-22',
 };
 
 /** Pays du cahier (code ISO alpha-2 et alpha-3), lus dans le script de données des pays. */

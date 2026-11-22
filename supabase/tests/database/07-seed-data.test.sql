@@ -91,12 +91,12 @@ select is(
   'téléphone facultatif partout tant que la politique n''est pas arrêtée (question ouverte 1)'
 );
 select is(
-  (select count(*)::int from public.administrative_regions), 185,
-  '185 subdivisions chargées : seul le pays pilote (Sénégal) est importé au prompt 13 ; le détail est contrôlé dans 26-geography-read-and-import.test.sql'
+  (select count(distinct country_id)::int from public.administrative_regions), 24,
+  'les 24 pays ont des subdivisions chargées (importées au prompt 13) ; les effectifs exacts sont contrôlés dans 26 (Sénégal) et 27 (tous les pays)'
 );
 select is(
-  (select count(*)::int from public.country_admin_levels), 5,
-  'cinq niveaux administratifs chargés : ceux du pays pilote (Sénégal), renseignés pays par pays au prompt 13'
+  (select count(distinct country_id)::int from public.country_admin_levels), 24,
+  'les 24 pays ont leurs niveaux administratifs déclarés ; le détail est contrôlé dans 27-geography-imported-countries.test.sql'
 );
 select is(
   (select count(*)::int from public.profiles), 0, 'aucun profil dans les données de départ'

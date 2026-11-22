@@ -1,0 +1,43 @@
+{
+  "iso2": "GQ",
+  "iso3": "GNQ",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Equatorial Guinea - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : www.gadm.org",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-gnq",
+    "downloadUrl": "https://data.humdata.org/dataset/0c1a3093-c97d-48a2-a992-e652ebcbf05c/resource/ffe0af63-2e3c-48da-a640-e7d5a3faf30a/download/gnq_admin_boundaries.xlsx",
+    "file": "gnq-gnq_admin_boundaries.xlsx",
+    "sha256": "39ccca994a2fc4b904a17adadd55efc7e329f7b472afa3c1133bfe8bea6ea68b",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v01",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 7 ; niveau 2 : 32 ; période de validité 2021-07-15."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "provincia",
+      "sourceLevel": 1,
+      "labels": {
+        "es": "Provincia"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 7
+    },
+    {
+      "depth": 2,
+      "code": "subdivision",
+      "sourceLevel": 2,
+      "labels": {
+        "es": "Subdivisión"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 32
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "iso2": "TZ",
+  "iso3": "TZA",
+  "source": {
+    "kind": "cod-ab",
+    "template": "legacy",
+    "name": "United Republic of Tanzania - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : Tanzania National Bureau of Statistics / UN OCHA ROSA",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-tza",
+    "downloadUrl": "https://data.humdata.org/dataset/451bdd28-d06d-46ea-91c0-2e081f884395/resource/076ad43a-0651-4077-87ed-40eb0f52112f/download/tza_admgz_20181019.xlsx",
+    "file": "tza-tza_admgz_20181019.xlsx",
+    "sha256": "fa267c6c4fd62d192606e6ded552ad8fd5841422362ed4476c4d02abb1ff6b4d",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "admgz 2018-10-19",
+    "validOn": "2018-10-19",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : effectifs non annoncés ; période de validité 2018-10-19."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": {
+        "en": "Region"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": null
+    },
+    {
+      "depth": 2,
+      "code": "district",
+      "sourceLevel": 2,
+      "labels": {
+        "en": "District"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": null
+    },
+    {
+      "depth": 3,
+      "code": "ward",
+      "sourceLevel": 3,
+      "labels": {
+        "en": "Ward"
+      },
+      "hierarchyLevel": "commune",
+      "isRequired": false,
+      "expectedCount": null
+    }
+  ]
+}

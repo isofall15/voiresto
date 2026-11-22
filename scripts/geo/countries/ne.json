@@ -1,0 +1,54 @@
+{
+  "iso2": "NE",
+  "iso3": "NER",
+  "source": {
+    "kind": "cod-ab",
+    "name": "Niger - Subnational Administrative Boundaries",
+    "publisher": "OCHA Field Information Services Section (FISS) ; origine des données : IGNN",
+    "datasetPage": "https://data.humdata.org/dataset/cod-ab-ner",
+    "downloadUrl": "https://data.humdata.org/dataset/c0e0998c-b45a-4aea-ac06-c1de1d94e596/resource/b5143bc8-4a17-4cc1-8b3d-d122a17b841b/download/ner_admin_boundaries.xlsx",
+    "file": "ner-ner_admin_boundaries.xlsx",
+    "sha256": "32e2d7ac44e0d968026214bd621b2f279050b1d2e3c87754089720f7111cba60",
+    "licence": "CC BY-IGO",
+    "licenceName": "Creative Commons Attribution pour les organisations intergouvernementales (CC BY-IGO)",
+    "licenceUrl": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "version": "v02",
+    "retrievedOn": "2026-11-22",
+    "notes": "Fiche HDX consultée le 22/11/2026 : niveau 1 : 8 ; niveau 2 : 67 ; niveau 3 : 266 ; période de validité 2023-07-20."
+  },
+  "levels": [
+    {
+      "depth": 1,
+      "code": "region",
+      "sourceLevel": 1,
+      "labels": {
+        "fr": "Région"
+      },
+      "hierarchyLevel": "region",
+      "isRequired": true,
+      "expectedCount": 8
+    },
+    {
+      "depth": 2,
+      "code": "departement",
+      "sourceLevel": 2,
+      "labels": {
+        "fr": "Département"
+      },
+      "hierarchyLevel": "department",
+      "isRequired": true,
+      "expectedCount": 67
+    },
+    {
+      "depth": 3,
+      "code": "commune",
+      "sourceLevel": 3,
+      "labels": {
+        "fr": "Commune"
+      },
+      "hierarchyLevel": "commune",
+      "isRequired": false,
+      "expectedCount": 266
+    }
+  ]
+}

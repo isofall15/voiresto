@@ -1,6 +1,6 @@
 # Guide d'exploitation : import d'un pays
 
-- **Statut :** phase 13 (21 novembre 2026).
+- **Statut :** phase 13 (22 novembre 2026).
 - **Documents liés :** [geography-strategy.md](../geography-strategy.md), [geography-coverage.md](../geography-coverage.md), [environments.md](environments.md).
 
 ## 1. Principe
@@ -44,3 +44,14 @@ Un nom d’attente de la source (« N/A », « null »...) ne doit jamais être 
 ## 8. Activation du Sénégal (22/11/2026)
 
 Le Sénégal est **actif** dans les données de départ locales (premier chargement de `002_countries.sql`), sur décision du propriétaire, après le recoupement de ses données ([geography-review-sn.md](../geography-review-sn.md)). Les environnements **déjà créés** (préproduction, production) ne se mettent pas à jour tout seuls : rejouer le script ne réécrit jamais `is_active` (décision d’exploitation). Pour chacun : (1) charger les données de départ du Sénégal (`004_country_bounds.sql` puis `005_geography_sn.sql`, voir [environments.md](environments.md), étape « Charger les données de départ ») ; (2) vérifier les effectifs (14 régions, 46 départements, 125 arrondissements dont 1 masqué) ; (3) activer le pays avec `update public.countries set is_active = true where iso2 = 'SN';`. Retour arrière : la même instruction avec `false` ; aucune donnée n’est perdue.
+
+## 9. Les 23 autres pays (22/11/2026)
+
+Les 23 autres pays sont importés et contrôlés, mais **inactifs** : [geography-review-countries.md](../geography-review-countries.md) est la fiche que le propriétaire valide pays par pays (correspondance des niveaux, licence d'origine, points signalés).
+
+- **Deux modèles de classeur** : « standard » (`<iso3>_admin<N>`) et « legacy » (Rwanda, Tanzanie : `template: "legacy"` dans la configuration, avec `version` et `validOn` lues sur la fiche, car le classeur n'en porte pas). Un classeur qui porte une autre version ou plusieurs dates arrête l'import.
+- **Centre absent** : permis (colonnes `center_lat` et `center_lon` vides des deux côtés : `centroid` reste vide) ; un centre renseigné d'un seul côté arrête l'import.
+- **Nom absent** : la première autre langue renseignée sert de repli ; rien n'est inventé. Un nom d'attente reste refusé tant que l'unité est visible (section 7).
+- **Test de base généré** : après tout import, `npm run geo:dbtest` régénère `supabase/tests/database/27-geography-imported-countries.test.sql` (niveaux, effectifs, unités masquées de chaque pays) ; un test Vitest vérifie qu'il est à jour.
+- **Second recoupement des effectifs** : `npm run geo:crosscheck` interroge les métadonnées publiques de geoBoundaries (aucun jeu téléchargé) et consigne le résultat dans `scripts/geo/data/second-source-counts.json`. Un écart est un signal à expliquer, pas une erreur.
+- **Activer un pays** : section 2, étape 7 (après validation du propriétaire) ; pour un environnement déjà créé, charger d'abord `005_geography_<pays>.sql` (section 8, étapes 1 et 2, avec les effectifs du pays).

@@ -5,7 +5,7 @@
 -- 20-rls-admin.test.sql. Ce fichier prouve ce qui a été ajouté : les données chargées par supabase/seed/ et leurs droits.
 begin;
 
-select plan(48);
+select plan(46);
 
 -- Nombre de lignes touchées par une instruction exécutée EN TANT QUE le compte demandé (rôle de l'API et identité de la
 -- session). Les CTE qui modifient des données ne sont pas permises dans une sous-requête, d'où cette fonction.
@@ -37,7 +37,7 @@ select is(
 select is(
   (select bbox_west::text || ',' || bbox_south::text || ',' || bbox_east::text || ',' || bbox_north::text
    from public.countries where iso2 = 'SN'),
-  '-17.536000,12.328000,-11.382000,16.679000', 'emprise du Sénégal : valeurs de la source, arrondies vers l''extérieur'
+  '-17.537000,12.305000,-11.377000,16.692000', 'emprise du Sénégal : valeurs de la source (Natural Earth 1:10m), arrondies vers l''extérieur'
 );
 select is(
   (select count(*)::int from public.countries
@@ -77,23 +77,16 @@ select is(
    where c.iso2 = 'SN' and l.code = 'localite'),
   'Ville ou village', 'le nom local de chaque niveau est renseigné (langue officielle du pays)'
 );
-select is(
-  (select count(*)::int from public.country_admin_levels as l join public.countries as c on c.id = l.country_id where c.iso2 <> 'SN'),
-  0, 'aucun niveau n''est déclaré pour les pays dont les données ne sont pas importées'
-);
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Pays pilote : données importées (contrôle de qualité)
 -- ---------------------------------------------------------------------------------------------------------
 select is(
   (select string_agg(l.code || '=' || n::text, ',' order by l.depth)
-   from (select r.level_id, count(*) as n from public.administrative_regions as r group by r.level_id) as g
+   from (select r.level_id, count(*) as n from public.administrative_regions as r
+         join public.countries as c on c.id = r.country_id where c.iso2 = 'SN' group by r.level_id) as g
    join public.country_admin_levels as l on l.id = g.level_id),
   'region=14,departement=46,arrondissement=125', 'Sénégal : 14 régions, 46 départements, 125 arrondissements (effectifs de la source)'
-);
-select is(
-  (select count(*)::int from public.administrative_regions as r join public.countries as c on c.id = r.country_id where c.iso2 <> 'SN'),
-  0, 'seul le pays pilote est chargé'
 );
 select is(
   (select count(*)::int from public.administrative_regions as r join public.country_admin_levels as l on l.id = r.level_id
@@ -127,15 +120,17 @@ select is(
 select is(
   (with recursive walk as (
      select r.id as start_id, r.parent_id, 1 as steps from public.administrative_regions as r
+     join public.countries as c on c.id = r.country_id where c.iso2 = 'SN'
      union all
      select w.start_id, p.parent_id, w.steps + 1 from walk as w join public.administrative_regions as p on p.id = w.parent_id
    )
    select max(steps) from walk),
-  3, 'la chaîne la plus longue compte trois unités (région, département, arrondissement)'
+  3, 'Sénégal : la chaîne la plus longue compte trois unités (région, département, arrondissement)'
 );
 select is(
   (select count(*)::int from public.administrative_regions as p join public.country_admin_levels as pl on pl.id = p.level_id
-   where pl.code in ('region', 'departement')
+   join public.countries as pc on pc.id = p.country_id
+   where pc.iso2 = 'SN' and pl.code in ('region', 'departement')
      and not exists (select 1 from public.administrative_regions as c where c.parent_id = p.id)),
   0, 'chaque région a au moins un département, chaque département au moins un arrondissement'
 );
@@ -146,8 +141,9 @@ select is(
   0, 'noms valables, codes de la source et provenance renseignés pour toutes les unités'
 );
 select is(
-  (select count(*)::int from public.administrative_regions where centroid is null),
-  0, 'chaque unité a son centre'
+  (select count(*)::int from public.administrative_regions as r join public.countries as c on c.id = r.country_id
+   where c.iso2 = 'SN' and r.centroid is null),
+  0, 'Sénégal : chaque unité a son centre (sept pays n''en ont pas dans leur source : Burkina Faso, Centrafrique, Gabon, Mali, RDC, Rwanda, Tanzanie)'
 );
 select is(
   (select string_agg(code || ':' || name, ',' order by code) from public.administrative_regions where not is_active),
