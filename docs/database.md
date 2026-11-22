@@ -458,7 +458,7 @@ Les rôles ne sont jamais lus depuis les métadonnées modifiables par l'utilisa
 | `country_admin_levels` | `id`, `country_id`, `depth` (1 = niveau le plus haut), `code`, `labels` (`jsonb`, au moins une langue), `hierarchy_level` (niveau du cahier correspondant, facultatif et unique par pays), `is_required` |
 | `country_payment_methods` | `(country_id, method)` clé primaire, `is_active` (faux par défaut) |
 
-Les valeurs de `countries` et `currencies` (indicatifs, fuseaux, devises, noms) sont importées depuis des sources officielles et vérifiées, jamais saisies de mémoire ([geography-strategy.md](geography-strategy.md), section 4.3). Les 24 pays sont chargés inactifs : un pays n'est activé qu'après l'import et la relecture de ses subdivisions.
+Les valeurs de `countries` et `currencies` (indicatifs, fuseaux, devises, noms) sont importées depuis des sources officielles et vérifiées, jamais saisies de mémoire ([geography-strategy.md](geography-strategy.md), section 4.3). Les 24 pays sont chargés actifs au premier chargement des données de départ (décision du propriétaire du 22/11/2026, après l'import de leurs subdivisions) ; rejouer le script ne réécrit jamais `is_active`.
 
 ### 4.4. `administrative_regions`
 
@@ -753,7 +753,7 @@ Devises (ISO 4217) et leur unité minimale.
 
 #### `countries`
 
-Pays pris en charge, créés inactifs ; activés après import et relecture de leurs subdivisions (subdivisions des 24 pays importées le 22/11/2026 ; seul le Sénégal est actif).  Le Sénégal (pays pilote) est actif depuis le 22/11/2026 (décision du propriétaire, après recoupement de ses données).
+Pays pris en charge, créés inactifs ; activés après import et relecture de leurs subdivisions (subdivisions des 24 pays importées le 22/11/2026 ; les 24 pays sont actifs dans les données de départ locales).  Le Sénégal (pays pilote) est actif depuis le 22/11/2026 (décision du propriétaire, après recoupement de ses données).
 
 | Colonne | Type | Obligatoire | Défaut | Description |
 | --- | --- | --- | --- | --- |

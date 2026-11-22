@@ -47,7 +47,7 @@ Le Sénégal est **actif** dans les données de départ locales (premier chargem
 
 ## 9. Les 23 autres pays (22/11/2026)
 
-Les 23 autres pays sont importés et contrôlés, mais **inactifs** : [geography-review-countries.md](../geography-review-countries.md) est la fiche que le propriétaire valide pays par pays (correspondance des niveaux, licence d'origine, points signalés).
+Les 23 autres pays sont importés, contrôlés et **activés dans les données de départ locales** (décision du propriétaire du 22/11/2026) : [geography-review-countries.md](../geography-review-countries.md) consigne la correspondance des niveaux validée, les points encore ouverts (licence d'origine de certains jeux, province de Djibloho, noms de niveaux de la Côte d'Ivoire) et la procédure d'activation des environnements déjà créés.
 
 - **Deux modèles de classeur** : « standard » (`<iso3>_admin<N>`) et « legacy » (Rwanda, Tanzanie : `template: "legacy"` dans la configuration, avec `version` et `validOn` lues sur la fiche, car le classeur n'en porte pas). Un classeur qui porte une autre version ou plusieurs dates arrête l'import.
 - **Centre absent** : permis (colonnes `center_lat` et `center_lon` vides des deux côtés : `centroid` reste vide) ; un centre renseigné d'un seul côté arrête l'import.

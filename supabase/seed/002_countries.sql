@@ -19,10 +19,12 @@
 --     concernés : Cameroun (fr), Tchad (ar), Guinée équatoriale (es), Rwanda (en) ;
 --   - phone_policy : « optional » pour tous les pays tant que la politique du téléphone n'est pas arrêtée
 --     (question ouverte 1) ;
---   - is_active : faux pour tous les pays sauf le SÉNÉGAL (pays pilote) : un pays n'est activé qu'après l'import et la
---     relecture de ses subdivisions (docs/geography-strategy.md, section 5, étape 8). Le Sénégal est actif depuis le
---     22/11/2026, sur décision du propriétaire après le recoupement de ses données (docs/geography-review-sn.md). Cette valeur
---     ne vaut qu'au PREMIER chargement : rejouer le script ne réécrit jamais is_active (voir la fin du fichier).
+--   - is_active : vrai pour les 24 pays au premier chargement. Un pays n'est activé qu'après l'import de ses subdivisions
+--     (docs/geography-strategy.md, section 5, étape 8) : le Sénégal l'est depuis le 22/11/2026 (décision du propriétaire,
+--     après le recoupement de ses données, docs/geography-review-sn.md) et les 23 autres le sont depuis le 22/11/2026 (décision
+--     du propriétaire, docs/geography-review-countries.md ; leurs données n'ont pas été relues par une personne qui connaît le
+--     pays, et la licence d'origine de certains jeux reste à confirmer). Cette valeur ne vaut qu'au PREMIER chargement :
+--     rejouer le script ne réécrit jamais is_active (voir la fin du fichier).
 --
 -- Script idempotent : rejouable sans doublon (clé : code ISO alpha-2). Doit passer après 001_currencies.sql.
 
@@ -30,29 +32,29 @@ insert into public.countries
   (iso2, iso3, names, dial_code, currency_code, default_timezone, default_locale, phone_policy, is_active, economic_zone)
 values
   ('SN', 'SEN', '{"fr": "Sénégal", "en": "Senegal", "es": "Senegal", "pt": "Senegal", "ar": "السنغال"}'::jsonb, '221', 'XOF', 'Africa/Dakar', 'fr', 'optional', true, 'uemoa'),
-  ('CI', 'CIV', '{"fr": "Côte d’Ivoire", "en": "Côte d’Ivoire", "es": "Côte d’Ivoire", "pt": "Costa do Marfim", "ar": "ساحل العاج"}'::jsonb, '225', 'XOF', 'Africa/Abidjan', 'fr', 'optional', false, 'uemoa'),
-  ('BJ', 'BEN', '{"fr": "Bénin", "en": "Benin", "es": "Benín", "pt": "Benin", "ar": "بنين"}'::jsonb, '229', 'XOF', 'Africa/Porto-Novo', 'fr', 'optional', false, 'uemoa'),
-  ('TG', 'TGO', '{"fr": "Togo", "en": "Togo", "es": "Togo", "pt": "Togo", "ar": "توغو"}'::jsonb, '228', 'XOF', 'Africa/Lome', 'fr', 'optional', false, 'uemoa'),
-  ('BF', 'BFA', '{"fr": "Burkina Faso", "en": "Burkina Faso", "es": "Burkina Faso", "pt": "Burquina Faso", "ar": "بوركينا فاسو"}'::jsonb, '226', 'XOF', 'Africa/Ouagadougou', 'fr', 'optional', false, 'uemoa'),
-  ('ML', 'MLI', '{"fr": "Mali", "en": "Mali", "es": "Mali", "pt": "Mali", "ar": "مالي"}'::jsonb, '223', 'XOF', 'Africa/Bamako', 'fr', 'optional', false, 'uemoa'),
-  ('NE', 'NER', '{"fr": "Niger", "en": "Niger", "es": "Níger", "pt": "Níger", "ar": "النيجر"}'::jsonb, '227', 'XOF', 'Africa/Niamey', 'fr', 'optional', false, 'uemoa'),
-  ('GW', 'GNB', '{"fr": "Guinée-Bissau", "en": "Guinea-Bissau", "es": "Guinea-Bisáu", "pt": "Guiné-Bissau", "ar": "غينيا بيساو"}'::jsonb, '245', 'XOF', 'Africa/Bissau', 'pt', 'optional', false, 'uemoa'),
-  ('CM', 'CMR', '{"fr": "Cameroun", "en": "Cameroon", "es": "Camerún", "pt": "Camarões", "ar": "الكاميرون"}'::jsonb, '237', 'XAF', 'Africa/Douala', 'fr', 'optional', false, 'cemac'),
-  ('CF', 'CAF', '{"fr": "République centrafricaine", "en": "Central African Republic", "es": "República Centroafricana", "pt": "República Centro-Africana", "ar": "جمهورية أفريقيا الوسطى"}'::jsonb, '236', 'XAF', 'Africa/Bangui', 'fr', 'optional', false, 'cemac'),
-  ('CG', 'COG', '{"fr": "Congo-Brazzaville", "en": "Congo - Brazzaville", "es": "Congo", "pt": "República do Congo", "ar": "الكونغو - برازافيل"}'::jsonb, '242', 'XAF', 'Africa/Brazzaville', 'fr', 'optional', false, 'cemac'),
-  ('GA', 'GAB', '{"fr": "Gabon", "en": "Gabon", "es": "Gabón", "pt": "Gabão", "ar": "الغابون"}'::jsonb, '241', 'XAF', 'Africa/Libreville', 'fr', 'optional', false, 'cemac'),
-  ('TD', 'TCD', '{"fr": "Tchad", "en": "Chad", "es": "Chad", "pt": "Chade", "ar": "تشاد"}'::jsonb, '235', 'XAF', 'Africa/Ndjamena', 'ar', 'optional', false, 'cemac'),
-  ('GQ', 'GNQ', '{"fr": "Guinée équatoriale", "en": "Equatorial Guinea", "es": "Guinea Ecuatorial", "pt": "Guiné Equatorial", "ar": "غينيا الاستوائية"}'::jsonb, '240', 'XAF', 'Africa/Malabo', 'es', 'optional', false, 'cemac'),
-  ('NG', 'NGA', '{"fr": "Nigeria", "en": "Nigeria", "es": "Nigeria", "pt": "Nigéria", "ar": "نيجيريا"}'::jsonb, '234', 'NGN', 'Africa/Lagos', 'en', 'optional', false, 'other'),
-  ('GH', 'GHA', '{"fr": "Ghana", "en": "Ghana", "es": "Ghana", "pt": "Gana", "ar": "غانا"}'::jsonb, '233', 'GHS', 'Africa/Accra', 'en', 'optional', false, 'other'),
-  ('GN', 'GIN', '{"fr": "Guinée", "en": "Guinea", "es": "Guinea", "pt": "Guiné", "ar": "غينيا"}'::jsonb, '224', 'GNF', 'Africa/Conakry', 'fr', 'optional', false, 'other'),
-  ('RW', 'RWA', '{"fr": "Rwanda", "en": "Rwanda", "es": "Ruanda", "pt": "Ruanda", "ar": "رواندا"}'::jsonb, '250', 'RWF', 'Africa/Kigali', 'en', 'optional', false, 'other'),
-  ('TZ', 'TZA', '{"fr": "Tanzanie", "en": "Tanzania", "es": "Tanzania", "pt": "Tanzânia", "ar": "تنزانيا"}'::jsonb, '255', 'TZS', 'Africa/Dar_es_Salaam', 'en', 'optional', false, 'other'),
-  ('KE', 'KEN', '{"fr": "Kenya", "en": "Kenya", "es": "Kenia", "pt": "Quênia", "ar": "كينيا"}'::jsonb, '254', 'KES', 'Africa/Nairobi', 'en', 'optional', false, 'other'),
-  ('UG', 'UGA', '{"fr": "Ouganda", "en": "Uganda", "es": "Uganda", "pt": "Uganda", "ar": "أوغندا"}'::jsonb, '256', 'UGX', 'Africa/Kampala', 'en', 'optional', false, 'other'),
-  ('ZM', 'ZMB', '{"fr": "Zambie", "en": "Zambia", "es": "Zambia", "pt": "Zâmbia", "ar": "زامبيا"}'::jsonb, '260', 'ZMW', 'Africa/Lusaka', 'en', 'optional', false, 'other'),
-  ('MW', 'MWI', '{"fr": "Malawi", "en": "Malawi", "es": "Malaui", "pt": "Malaui", "ar": "ملاوي"}'::jsonb, '265', 'MWK', 'Africa/Blantyre', 'en', 'optional', false, 'other'),
-  ('CD', 'COD', '{"fr": "Congo-Kinshasa", "en": "Congo - Kinshasa", "es": "República Democrática del Congo", "pt": "Congo - Kinshasa", "ar": "الكونغو - كينشاسا"}'::jsonb, '243', 'CDF', 'Africa/Kinshasa', 'fr', 'optional', false, 'other')
+  ('CI', 'CIV', '{"fr": "Côte d’Ivoire", "en": "Côte d’Ivoire", "es": "Côte d’Ivoire", "pt": "Costa do Marfim", "ar": "ساحل العاج"}'::jsonb, '225', 'XOF', 'Africa/Abidjan', 'fr', 'optional', true, 'uemoa'),
+  ('BJ', 'BEN', '{"fr": "Bénin", "en": "Benin", "es": "Benín", "pt": "Benin", "ar": "بنين"}'::jsonb, '229', 'XOF', 'Africa/Porto-Novo', 'fr', 'optional', true, 'uemoa'),
+  ('TG', 'TGO', '{"fr": "Togo", "en": "Togo", "es": "Togo", "pt": "Togo", "ar": "توغو"}'::jsonb, '228', 'XOF', 'Africa/Lome', 'fr', 'optional', true, 'uemoa'),
+  ('BF', 'BFA', '{"fr": "Burkina Faso", "en": "Burkina Faso", "es": "Burkina Faso", "pt": "Burquina Faso", "ar": "بوركينا فاسو"}'::jsonb, '226', 'XOF', 'Africa/Ouagadougou', 'fr', 'optional', true, 'uemoa'),
+  ('ML', 'MLI', '{"fr": "Mali", "en": "Mali", "es": "Mali", "pt": "Mali", "ar": "مالي"}'::jsonb, '223', 'XOF', 'Africa/Bamako', 'fr', 'optional', true, 'uemoa'),
+  ('NE', 'NER', '{"fr": "Niger", "en": "Niger", "es": "Níger", "pt": "Níger", "ar": "النيجر"}'::jsonb, '227', 'XOF', 'Africa/Niamey', 'fr', 'optional', true, 'uemoa'),
+  ('GW', 'GNB', '{"fr": "Guinée-Bissau", "en": "Guinea-Bissau", "es": "Guinea-Bisáu", "pt": "Guiné-Bissau", "ar": "غينيا بيساو"}'::jsonb, '245', 'XOF', 'Africa/Bissau', 'pt', 'optional', true, 'uemoa'),
+  ('CM', 'CMR', '{"fr": "Cameroun", "en": "Cameroon", "es": "Camerún", "pt": "Camarões", "ar": "الكاميرون"}'::jsonb, '237', 'XAF', 'Africa/Douala', 'fr', 'optional', true, 'cemac'),
+  ('CF', 'CAF', '{"fr": "République centrafricaine", "en": "Central African Republic", "es": "República Centroafricana", "pt": "República Centro-Africana", "ar": "جمهورية أفريقيا الوسطى"}'::jsonb, '236', 'XAF', 'Africa/Bangui', 'fr', 'optional', true, 'cemac'),
+  ('CG', 'COG', '{"fr": "Congo-Brazzaville", "en": "Congo - Brazzaville", "es": "Congo", "pt": "República do Congo", "ar": "الكونغو - برازافيل"}'::jsonb, '242', 'XAF', 'Africa/Brazzaville', 'fr', 'optional', true, 'cemac'),
+  ('GA', 'GAB', '{"fr": "Gabon", "en": "Gabon", "es": "Gabón", "pt": "Gabão", "ar": "الغابون"}'::jsonb, '241', 'XAF', 'Africa/Libreville', 'fr', 'optional', true, 'cemac'),
+  ('TD', 'TCD', '{"fr": "Tchad", "en": "Chad", "es": "Chad", "pt": "Chade", "ar": "تشاد"}'::jsonb, '235', 'XAF', 'Africa/Ndjamena', 'ar', 'optional', true, 'cemac'),
+  ('GQ', 'GNQ', '{"fr": "Guinée équatoriale", "en": "Equatorial Guinea", "es": "Guinea Ecuatorial", "pt": "Guiné Equatorial", "ar": "غينيا الاستوائية"}'::jsonb, '240', 'XAF', 'Africa/Malabo', 'es', 'optional', true, 'cemac'),
+  ('NG', 'NGA', '{"fr": "Nigeria", "en": "Nigeria", "es": "Nigeria", "pt": "Nigéria", "ar": "نيجيريا"}'::jsonb, '234', 'NGN', 'Africa/Lagos', 'en', 'optional', true, 'other'),
+  ('GH', 'GHA', '{"fr": "Ghana", "en": "Ghana", "es": "Ghana", "pt": "Gana", "ar": "غانا"}'::jsonb, '233', 'GHS', 'Africa/Accra', 'en', 'optional', true, 'other'),
+  ('GN', 'GIN', '{"fr": "Guinée", "en": "Guinea", "es": "Guinea", "pt": "Guiné", "ar": "غينيا"}'::jsonb, '224', 'GNF', 'Africa/Conakry', 'fr', 'optional', true, 'other'),
+  ('RW', 'RWA', '{"fr": "Rwanda", "en": "Rwanda", "es": "Ruanda", "pt": "Ruanda", "ar": "رواندا"}'::jsonb, '250', 'RWF', 'Africa/Kigali', 'en', 'optional', true, 'other'),
+  ('TZ', 'TZA', '{"fr": "Tanzanie", "en": "Tanzania", "es": "Tanzania", "pt": "Tanzânia", "ar": "تنزانيا"}'::jsonb, '255', 'TZS', 'Africa/Dar_es_Salaam', 'en', 'optional', true, 'other'),
+  ('KE', 'KEN', '{"fr": "Kenya", "en": "Kenya", "es": "Kenia", "pt": "Quênia", "ar": "كينيا"}'::jsonb, '254', 'KES', 'Africa/Nairobi', 'en', 'optional', true, 'other'),
+  ('UG', 'UGA', '{"fr": "Ouganda", "en": "Uganda", "es": "Uganda", "pt": "Uganda", "ar": "أوغندا"}'::jsonb, '256', 'UGX', 'Africa/Kampala', 'en', 'optional', true, 'other'),
+  ('ZM', 'ZMB', '{"fr": "Zambie", "en": "Zambia", "es": "Zambia", "pt": "Zâmbia", "ar": "زامبيا"}'::jsonb, '260', 'ZMW', 'Africa/Lusaka', 'en', 'optional', true, 'other'),
+  ('MW', 'MWI', '{"fr": "Malawi", "en": "Malawi", "es": "Malaui", "pt": "Malaui", "ar": "ملاوي"}'::jsonb, '265', 'MWK', 'Africa/Blantyre', 'en', 'optional', true, 'other'),
+  ('CD', 'COD', '{"fr": "Congo-Kinshasa", "en": "Congo - Kinshasa", "es": "República Democrática del Congo", "pt": "Congo - Kinshasa", "ar": "الكونغو - كينشاسا"}'::jsonb, '243', 'CDF', 'Africa/Kinshasa', 'fr', 'optional', true, 'other')
 on conflict (iso2) do update
   set iso3 = excluded.iso3,
       names = excluded.names,

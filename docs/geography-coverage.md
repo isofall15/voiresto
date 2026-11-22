@@ -1,6 +1,6 @@
 # Rapport de couverture géographique
 
-- **Statut :** état au 22 novembre 2026 (phase 13) : les 24 pays sont importés ; seul le Sénégal est actif. À tenir à jour à chaque import.
+- **Statut :** état au 22 novembre 2026 (phase 13) : les 24 pays sont importés et activés dans les données de départ locales (décision du propriétaire, 22/11/2026) ; les bases hébergées ne sont pas encore chargées. À tenir à jour à chaque import.
 - **Sources :** [geography-strategy.md](geography-strategy.md), sections 4.4 et 11 ; `scripts/geo/` ; fiches publiques de la plateforme HDX consultées les 21 et 22/11/2026 ; [geography-review-countries.md](geography-review-countries.md) (détail des 23 autres pays).
 - **Règle :** une donnée introuvable est **signalée ici, jamais comblée** (CLAUDE.md, section 8 : aucune donnée officielle inventée).
 
@@ -9,8 +9,8 @@
 | Question | Réponse |
 | --- | --- |
 | Pays chargés en base | **Les 24 pays** : le Sénégal (pays pilote, 185 unités, niveaux 1 à 3) et les 23 autres (13 721 unités, de 2 à 4 niveaux selon le pays), tous issus de la source officielle OCHA COD-AB. |
-| Pays activé (`countries.is_active`) | **Le Sénégal seul**, depuis le 22/11/2026 (décision du propriétaire), après le recoupement de ses données avec une source indépendante ([geography-review-sn.md](geography-review-sn.md)). Les 23 autres pays restent **inactifs**. Les données du Sénégal n'ont **pas** été relues par une personne qui connaît le pays : points à confirmer dans la fiche. |
-| Autres pays du cahier | **23 pays importés et contrôlés automatiquement** (qualité, effectifs, second recoupement des effectifs). **Aucun n'est activé** : ils attendent votre validation, pays par pays ([geography-review-countries.md](geography-review-countries.md)), notamment la licence d'origine de certains jeux (GADM, GAUL) et la correspondance des niveaux. |
+| Pays activés (`countries.is_active`) | **Les 24 pays**, dans les données de départ locales. Le **Sénégal** l'est depuis le 22/11/2026 (décision du propriétaire), après le recoupement de ses données avec une source indépendante ([geography-review-sn.md](geography-review-sn.md)) ; les **23 autres** le sont depuis le 22/11/2026 (décision du propriétaire, qui a validé la correspondance des niveaux). **Aucun pays n'a été relu par une personne qui connaît le pays**, et les **bases hébergées** (préproduction, production) ne sont **pas encore** chargées ni activées. |
+| Autres pays du cahier | **23 pays importés et contrôlés automatiquement** (qualité, effectifs, second recoupement des effectifs), **validés et activés par le propriétaire le 22/11/2026**. **Risque accepté, non levé** : la licence d'origine de certains jeux (GADM pour la Guinée équatoriale, GAUL pour le Congo-Brazzaville et le Togo) n'est pas confirmée ([geography-review-countries.md](geography-review-countries.md), 4.1). Autres points ouverts : province de Djibloho, noms de niveaux de la Côte d'Ivoire, libellés génériques. |
 | Niveaux « commune » et « ville ou village » du Sénégal | **Non couverts** : la source officielle ouverte retenue s'arrête au troisième niveau. Saisie contrôlée complémentaire en attendant (section 2.4). |
 | Emprises des pays (contrôle des coordonnées GPS) | 24 pays sur 24 (Natural Earth 1:10m, domaine public). |
 | Centres des unités | Absents de la source pour 7 pays (Burkina Faso, Centrafrique, Gabon, Mali, RDC, Rwanda, Tanzanie) et pour un niveau de l'Ouganda : chargés sans centre, rien n'est inventé. |
@@ -61,36 +61,36 @@ Chaque unité porte son code de lieu (P-code) de la source, son nom officiel, le
 | Revue humaine du pays | Recoupées le 22/11/2026 avec une source indépendante (régions et départements conformes ; écarts d'arrondissements à confirmer), mais **pas relues par une personne qui connaît le Sénégal** ; le pays est actif. | À faire dès que possible : [geography-review-sn.md](geography-review-sn.md), section 3. |
 | Rattachement des restaurants existants | Sans objet : aucun restaurant n'est encore enregistré. | — |
 
-## 3. Les 23 autres pays du cahier : importés, inactifs
+## 3. Les 23 autres pays du cahier : importés et activés
 
 Sondage des fiches publiques « COD-AB » de la plateforme HDX (OCHA) du 21/11/2026 : licence, période, effectifs annoncés. Les 23 pays ont ensuite été **importés le 22/11/2026** (`npm run geo:build -- <PAYS>`). Le tableau ci-dessous garde les effectifs **annoncés par la fiche** ; ce qui est réellement chargé, la correspondance proposée avec les niveaux du cahier, les écarts et les points à confirmer sont dans [geography-review-countries.md](geography-review-countries.md). Un nom de niveau absent signifie que la fiche ne le précise pas sur la ligne lue.
 
 | Pays | Fiche HDX | Licence | Niveaux annoncés par la fiche | Période de validité | Fiche mise à jour le | État |
 | --- | --- | --- | --- | --- | --- | --- |
 | Sénégal (SN) | `cod-ab-sen` | cc-by-igo | niveau 1 : 14 region ; niveau 2 : 46 departement ; niveau 3 : 125 arrondissement | 2024-05-20 → 2025-10-30 | 26/01/2026 | Chargé (niveaux 1 à 3) |
-| Côte d’Ivoire (CI) | `cod-ab-civ` | cc-by-igo | niveau 1 : 33 District, Autonomous City ; niveau 2 : 108 Region ; niveau 3 : 510 Department | 2018-07-06 → 2025-10-30 | 14/08/2026 | Chargé, inactif |
-| Bénin (BJ) | `cod-ab-ben` | cc-by-igo | niveau 1 : 12 ; niveau 2 : 77 | 2019-08-16 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Togo (TG) | `cod-ab-tgo` | cc-by-igo | niveau 1 : 5 Region ; niveau 2 : 40 Prefecture ; niveau 3 : 373 | 2021-01-07 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Burkina Faso (BF) | `cod-ab-bfa` | cc-by-igo | niveau 1 : 17 Région ; niveau 2 : 47 Province ; niveau 3 : 351 Commune | 2025-08-01 → 2025-12-16 | 02/04/2026 | Chargé, inactif |
-| Mali (ML) | `cod-ab-mli` | cc-by-igo | niveau 1 : 20 Région ; niveau 2 : 160 Cercle | 2025-09-04 → 2025-09-04 | 02/04/2026 | Chargé, inactif |
-| Niger (NE) | `cod-ab-ner` | cc-by-igo | niveau 1 : 8 Region (Région) ; niveau 2 : 67 SD0 ; niveau 3 : 266 Commune | 2023-07-20 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Guinée-Bissau (GW) | `cod-ab-gnb` | cc-by-igo | niveau 1 : 9 ; niveau 2 : 39 | 2021-06-09 → 2024-10-24 | 14/08/2026 | Chargé, inactif |
-| Cameroun (CM) | `cod-ab-cmr` | cc-by-igo | niveau 1 : 10 Region (Région) ; niveau 2 : 58 Department (Département) ; niveau 3 : 360 Arrondissement | 2019-01-04 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| République centrafricaine (CF) | `cod-ab-caf` | cc-by-igo | niveau 1 : 20 Préfecture ; niveau 2 : 85 Sous-préfecture | 2024-05-30 → 2026-03-06 | 01/04/2026 | Chargé, inactif |
-| Congo-Brazzaville (CG) | `cod-ab-cog` | cc-by-igo | niveau 1 : 12 Department ; niveau 2 : 89 District | 2019-06-17 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Gabon (GA) | `cod-ab-gab` | cc-by-igo | niveau 1 : 9 Province ; niveau 2 : 48 Departement | 2026-06-01 → 2026-06-01 | 08/09/2026 | Chargé, inactif |
-| Tchad (TD) | `cod-ab-tcd` | cc-by-igo | niveau 1 : 23 Province ; niveau 2 : 70 Departement | 2025-02-12 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Guinée équatoriale (GQ) | `cod-ab-gnq` | cc-by-igo | niveau 1 : 7 ; niveau 2 : 32 | 2021-07-15 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Nigeria (NG) | `cod-ab-nga` | cc-by-igo | niveau 1 : 37 State ; niveau 2 : 774 Local Governement Area ; niveau 3 : 714 Ward, partial coverage | 2019-04-17 → 2025-10-30 | 16/04/2026 | Chargé, inactif |
-| Ghana (GH) | `cod-ab-gha` | cc-by-igo | niveau 1 : 16 ; niveau 2 : 260 | 2021-03-08 → 2025-10-30 | 14/08/2026 | Chargé, inactif |
-| Guinée (GN) | `cod-ab-gin` | cc-by-igo | niveau 1 : 8 Region ; niveau 2 : 34 Prefecture ; niveau 3 : 340 Sub-prefecture | 2016-03-04 → 2024-10-24 | 26/01/2026 | Chargé, inactif |
-| Rwanda (RW) | `cod-ab-rwa` | cc-by-igo | non lisible sur la fiche | 2018-09-27 → 2025-01-09 | 09/06/2022 | Chargé, inactif |
-| Tanzanie (TZ) | `cod-ab-tza` | cc-by-igo | non lisible sur la fiche | 2018-10-19 → (sans fin) | 12/07/2023 | Chargé, inactif |
-| Kenya (KE) | `cod-ab-ken` | cc-by-igo | niveau 1 : 47 ; niveau 2 : 290 | 2019-10-31 → 2025-01-28 | 14/08/2026 | Chargé, inactif |
-| Ouganda (UG) | `cod-ab-uga` | cc-by-igo | niveau 1 : 4 Region ; niveau 2 : 135 District ; niveau 3 : 203 Sub-county, parish, village ; niveau 4 : 1520 | 2020-08-24 → 2026-09-21 | 24/09/2026 | Chargé, inactif |
-| Zambie (ZM) | `cod-ab-zmb` | cc-by-igo | niveau 1 : 10 ; niveau 2 : 116 ; niveau 3 : 156 ; niveau 4 : 1853 | 2023-06-29 → 2025-10-30 | 26/01/2026 | Chargé, inactif |
-| Malawi (MW) | `cod-ab-mwi` | cc-by-igo | niveau 1 : 3 ; niveau 2 : 32 ; niveau 3 : 433 | 2023-04-05 → 2024-10-04 | 26/01/2026 | Chargé, inactif |
-| Congo-Kinshasa (CD) | `cod-ab-cod` | cc-by-igo | niveau 1 : 26 Province ; niveau 2 : 164 Territory / Territorie ; niveau 3 : 519 Health zone / Zone de santé | 2019-09-11 → 2024-12-20 | 16/04/2026 | Chargé, inactif |
+| Côte d’Ivoire (CI) | `cod-ab-civ` | cc-by-igo | niveau 1 : 33 District, Autonomous City ; niveau 2 : 108 Region ; niveau 3 : 510 Department | 2018-07-06 → 2025-10-30 | 14/08/2026 | Chargé, actif |
+| Bénin (BJ) | `cod-ab-ben` | cc-by-igo | niveau 1 : 12 ; niveau 2 : 77 | 2019-08-16 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Togo (TG) | `cod-ab-tgo` | cc-by-igo | niveau 1 : 5 Region ; niveau 2 : 40 Prefecture ; niveau 3 : 373 | 2021-01-07 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Burkina Faso (BF) | `cod-ab-bfa` | cc-by-igo | niveau 1 : 17 Région ; niveau 2 : 47 Province ; niveau 3 : 351 Commune | 2025-08-01 → 2025-12-16 | 02/04/2026 | Chargé, actif |
+| Mali (ML) | `cod-ab-mli` | cc-by-igo | niveau 1 : 20 Région ; niveau 2 : 160 Cercle | 2025-09-04 → 2025-09-04 | 02/04/2026 | Chargé, actif |
+| Niger (NE) | `cod-ab-ner` | cc-by-igo | niveau 1 : 8 Region (Région) ; niveau 2 : 67 SD0 ; niveau 3 : 266 Commune | 2023-07-20 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Guinée-Bissau (GW) | `cod-ab-gnb` | cc-by-igo | niveau 1 : 9 ; niveau 2 : 39 | 2021-06-09 → 2024-10-24 | 14/08/2026 | Chargé, actif |
+| Cameroun (CM) | `cod-ab-cmr` | cc-by-igo | niveau 1 : 10 Region (Région) ; niveau 2 : 58 Department (Département) ; niveau 3 : 360 Arrondissement | 2019-01-04 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| République centrafricaine (CF) | `cod-ab-caf` | cc-by-igo | niveau 1 : 20 Préfecture ; niveau 2 : 85 Sous-préfecture | 2024-05-30 → 2026-03-06 | 01/04/2026 | Chargé, actif |
+| Congo-Brazzaville (CG) | `cod-ab-cog` | cc-by-igo | niveau 1 : 12 Department ; niveau 2 : 89 District | 2019-06-17 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Gabon (GA) | `cod-ab-gab` | cc-by-igo | niveau 1 : 9 Province ; niveau 2 : 48 Departement | 2026-06-01 → 2026-06-01 | 08/09/2026 | Chargé, actif |
+| Tchad (TD) | `cod-ab-tcd` | cc-by-igo | niveau 1 : 23 Province ; niveau 2 : 70 Departement | 2025-02-12 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Guinée équatoriale (GQ) | `cod-ab-gnq` | cc-by-igo | niveau 1 : 7 ; niveau 2 : 32 | 2021-07-15 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Nigeria (NG) | `cod-ab-nga` | cc-by-igo | niveau 1 : 37 State ; niveau 2 : 774 Local Governement Area ; niveau 3 : 714 Ward, partial coverage | 2019-04-17 → 2025-10-30 | 16/04/2026 | Chargé, actif |
+| Ghana (GH) | `cod-ab-gha` | cc-by-igo | niveau 1 : 16 ; niveau 2 : 260 | 2021-03-08 → 2025-10-30 | 14/08/2026 | Chargé, actif |
+| Guinée (GN) | `cod-ab-gin` | cc-by-igo | niveau 1 : 8 Region ; niveau 2 : 34 Prefecture ; niveau 3 : 340 Sub-prefecture | 2016-03-04 → 2024-10-24 | 26/01/2026 | Chargé, actif |
+| Rwanda (RW) | `cod-ab-rwa` | cc-by-igo | non lisible sur la fiche | 2018-09-27 → 2025-01-09 | 09/06/2022 | Chargé, actif |
+| Tanzanie (TZ) | `cod-ab-tza` | cc-by-igo | non lisible sur la fiche | 2018-10-19 → (sans fin) | 12/07/2023 | Chargé, actif |
+| Kenya (KE) | `cod-ab-ken` | cc-by-igo | niveau 1 : 47 ; niveau 2 : 290 | 2019-10-31 → 2025-01-28 | 14/08/2026 | Chargé, actif |
+| Ouganda (UG) | `cod-ab-uga` | cc-by-igo | niveau 1 : 4 Region ; niveau 2 : 135 District ; niveau 3 : 203 Sub-county, parish, village ; niveau 4 : 1520 | 2020-08-24 → 2026-09-21 | 24/09/2026 | Chargé, actif |
+| Zambie (ZM) | `cod-ab-zmb` | cc-by-igo | niveau 1 : 10 ; niveau 2 : 116 ; niveau 3 : 156 ; niveau 4 : 1853 | 2023-06-29 → 2025-10-30 | 26/01/2026 | Chargé, actif |
+| Malawi (MW) | `cod-ab-mwi` | cc-by-igo | niveau 1 : 3 ; niveau 2 : 32 ; niveau 3 : 433 | 2023-04-05 → 2024-10-04 | 26/01/2026 | Chargé, actif |
+| Congo-Kinshasa (CD) | `cod-ab-cod` | cc-by-igo | niveau 1 : 26 Province ; niveau 2 : 164 Territory / Territorie ; niveau 3 : 519 Health zone / Zone de santé | 2019-09-11 → 2024-12-20 | 16/04/2026 | Chargé, actif |
 
 ### 3.1. Ce que le sondage et les contrôles automatiques ne disent pas
 
@@ -102,9 +102,9 @@ Sondage des fiches publiques « COD-AB » de la plateforme HDX (OCHA) du 21/11
 ### 3.2. Ordre prévu (plan de déploiement du cahier)
 
 1. **Lot 1 : Sénégal** (pilote) : chargé et actif, à relire.
-2. **Lot 2 : zone UEMOA** (Côte d'Ivoire, Bénin, Togo, Burkina Faso, Mali, Niger, Guinée-Bissau) : importé, inactif.
-3. **Lot 3 : zone CEMAC** (Cameroun, République centrafricaine, Congo, Gabon, Tchad, Guinée équatoriale) : importé, inactif.
-4. **Lot 4 : autres marchés** (Nigeria, Ghana, Guinée, Rwanda, Tanzanie, Kenya, Ouganda, Zambie, Malawi, RDC) : importé, inactif.
+2. **Lot 2 : zone UEMOA** (Côte d'Ivoire, Bénin, Togo, Burkina Faso, Mali, Niger, Guinée-Bissau) : importé et actif.
+3. **Lot 3 : zone CEMAC** (Cameroun, République centrafricaine, Congo, Gabon, Tchad, Guinée équatoriale) : importé et actif.
+4. **Lot 4 : autres marchés** (Nigeria, Ghana, Guinée, Rwanda, Tanzanie, Kenya, Ouganda, Zambie, Malawi, RDC) : importé et actif.
 
 Pour chaque pays, la chaîne est la même : un fichier `scripts/geo/countries/<pays>.json` (source, empreinte, niveaux locaux), puis `npm run geo:build -- <pays>`. Le lecteur des classeurs COD-AB est commun à tous les pays (même format) ; le fichier de configuration décrit seulement les niveaux du pays et leurs noms locaux ([runbooks/geography-import.md](runbooks/geography-import.md)).
 

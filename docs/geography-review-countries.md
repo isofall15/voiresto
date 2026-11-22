@@ -1,14 +1,14 @@
 # Fiche de relecture : données géographiques des 23 autres pays
 
-- **Statut :** données **importées et contrôlées automatiquement** le 22/11/2026 (phase 13) ; **aucun de ces pays n’est actif**. En attente de votre validation, pays par pays.
+- **Statut :** données **importées et contrôlées automatiquement** le 22/11/2026 (phase 13) ; **validées et activées par le propriétaire le 22/11/2026** (les 23 pays, y compris ceux dont la licence d’origine reste à confirmer). Les points de la section 4 restent **ouverts**.
 - **Documents liés :** [geography-coverage.md](geography-coverage.md), [geography-strategy.md](geography-strategy.md) (sections 4.4 et 5), [runbooks/geography-import.md](runbooks/geography-import.md), [geography-review-sn.md](geography-review-sn.md) (modèle : le Sénégal).
 - **Règle :** une donnée introuvable est signalée, jamais comblée. Tout ce qui est une **hypothèse** (et non un fait lu dans une source) est écrit « à confirmer ».
 
-## 1. Ce que je vous demande
+## 1. Décision du propriétaire (22/11/2026) et ce qui reste ouvert
 
-1. **Valider la correspondance des niveaux** de chaque pays (section 3) : le niveau local de la source est rangé dans un emplacement du cahier (région, département, arrondissement, commune). Ce rangement est **ma proposition** ; la règle appliquée partout est : les deux premiers niveaux sont obligatoires, les suivants facultatifs.
-2. **Trancher les points signalés** (section 4), en priorité : la **licence d’origine** des données (4.1), la province de Djibloho (Guinée équatoriale) et les noms de niveaux de la Côte d’Ivoire.
-3. **Dire pour chaque pays** s’il peut être activé, ou s’il doit être relu d’abord par une personne qui connaît le pays. Rien n’est activé sans votre accord (section 6).
+1. **Décision :** le propriétaire a **validé la correspondance des niveaux** proposée pour chaque pays (section 3) et **activé les 23 pays**, **y compris la Guinée équatoriale, le Congo-Brazzaville et le Togo**, dont la licence d’origine n’est pas confirmée (4.1) : **risque accepté par le propriétaire**. Les règles appliquées partout : les deux premiers niveaux sont obligatoires, les suivants facultatifs.
+2. **Reste ouvert** (aucun n’a été tranché ; l’activation ne les lève pas) : la **licence d’origine** (4.1), la province de Djibloho (Guinée équatoriale), les noms de niveaux de la Côte d’Ivoire, les libellés génériques (4.3), la relecture par une personne qui connaît chaque pays.
+3. **Activation :** faite dans les données de départ locales (premier chargement de `002_countries.sql`). Les environnements **déjà créés** (préproduction, production) ne sont **pas encore** chargés ni activés : section 6.
 
 ## 2. Résumé par pays
 
@@ -365,7 +365,7 @@ Toutes les fiches HDX annoncent la licence **CC BY-IGO**, qui autorise l’usage
 | Guinée équatoriale (GQ) | www.gadm.org |
 | Guinée (GN) | World Food Programme |
 
-À ma connaissance (**non vérifié dans les conditions d’utilisation de ces producteurs**), GADM réserve ses données à un usage non commercial, et GAUL (FAO) impose des conditions propres. Nearesto est un service payant : **je n’ai pas tranché**. Tant que ce point n’est pas confirmé (OCHA, producteur ou conseil juridique), ces pays ne doivent pas être activés : **Guinée équatoriale, Congo-Brazzaville, Togo** en priorité. Pour les autres, l’origine est un organisme national ou statistique : même vérification recommandée avant l’activation.
+À ma connaissance (**non vérifié dans les conditions d’utilisation de ces producteurs**), GADM réserve ses données à un usage non commercial, et GAUL (FAO) impose des conditions propres. Nearesto est un service payant : **ce point n’est pas tranché**. **Décision du propriétaire du 22/11/2026 : activer néanmoins ces pays** (Guinée équatoriale, Congo-Brazzaville et Togo en particulier) ; le risque est accepté et **reste à lever** (confirmation d’OCHA, du producteur ou d’un conseil juridique). Retour arrière possible à tout moment : désactiver le pays (section 6), sans perte de données. Pour les autres pays, l’origine est un organisme national ou statistique : même vérification recommandée.
 
 ### 4.2. Niveaux de la source non importés
 
@@ -430,38 +430,38 @@ Voir la fin de chaque pays à la section 3.
 - **Emprises** : 24 pays sur 24 (Natural Earth 1:10m, domaine public).
 - **Non fait** : relecture par une personne qui connaît chaque pays ; comparaison des noms avec une source indépendante (hors Sénégal) ; vérification de la licence d’origine (4.1) ; chargement des bases hébergées.
 
-## 6. Après votre validation : activer un pays
+## 6. Activation et retour arrière
 
-Les graines **n’activent jamais** un pays (`countries.is_active` n’est jamais réécrit au rejeu). Pour chaque pays validé, et seulement sur votre accord :
+Les données de départ **locales** activent les 24 pays au premier chargement de `002_countries.sql` (`countries.is_active` n’est jamais réécrit au rejeu). Pour chaque environnement **déjà créé** (préproduction, production), et seulement sur l’accord du propriétaire :
 
 1. Charger ses données dans chaque environnement déjà créé : `004_country_bounds.sql` puis `005_geography_<pays>.sql` ([runbooks/environments.md](runbooks/environments.md), étape « Charger les données de départ »).
 2. Vérifier les effectifs de la section 3.
-3. Activer : `update public.countries set is_active = true where iso2 = '<PAYS>';` (retour arrière : même instruction avec `false`, aucune donnée perdue).
+3. Activer : `update public.countries set is_active = true where iso2 = '<PAYS>';` (ou `where iso2 <> 'SN'` pour les 23 autres). **Retour arrière** : la même instruction avec `false`, aucune donnée perdue.
 
-## 7. Décisions à consigner
+## 7. Décisions consignées (22/11/2026)
 
 | Pays | Correspondance des niveaux validée | Points de la section 4 tranchés | Activer |
 | --- | --- | --- | --- |
-| Côte d’Ivoire (CI) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Bénin (BJ) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Togo (TG) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Burkina Faso (BF) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Mali (ML) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Niger (NE) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Guinée-Bissau (GW) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Cameroun (CM) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| République centrafricaine (CF) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Congo-Brazzaville (CG) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Gabon (GA) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Tchad (TD) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Guinée équatoriale (GQ) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Nigeria (NG) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Ghana (GH) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Guinée (GN) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Rwanda (RW) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Tanzanie (TZ) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Kenya (KE) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Ouganda (UG) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Zambie (ZM) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Malawi (MW) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
-| Congo-Kinshasa (CD) | ☐ oui ☐ à corriger | ☐ | ☐ oui ☐ non |
+| Côte d’Ivoire (CI) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Bénin (BJ) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Togo (TG) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Burkina Faso (BF) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Mali (ML) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Niger (NE) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Guinée-Bissau (GW) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Cameroun (CM) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| République centrafricaine (CF) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Congo-Brazzaville (CG) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Gabon (GA) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Tchad (TD) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Guinée équatoriale (GQ) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Nigeria (NG) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Ghana (GH) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Guinée (GN) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Rwanda (RW) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Tanzanie (TZ) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Kenya (KE) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Ouganda (UG) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Zambie (ZM) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Malawi (MW) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |
+| Congo-Kinshasa (CD) | ☒ oui | ☐ non tranchés | ☒ oui (données locales) |

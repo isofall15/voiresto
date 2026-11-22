@@ -82,8 +82,8 @@ select is(
 );
 select is(
   (select coalesce(string_agg(iso2, ',' order by iso2), '') from public.countries where is_active),
-  'SN',
-  'seul le Sénégal (pays pilote) est actif : les autres pays attendent l''import et la relecture de leurs subdivisions'
+  'BF,BJ,CD,CF,CG,CI,CM,GA,GH,GN,GQ,GW,KE,ML,MW,NE,NG,RW,SN,TD,TG,TZ,UG,ZM',
+  'les 24 pays sont actifs : leurs subdivisions sont importées (le Sénégal et les 23 autres sont activés sur décision du propriétaire, 22/11/2026)'
 );
 select is(
   (select count(*)::int from public.countries where phone_policy <> 'optional'),
