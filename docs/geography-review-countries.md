@@ -8,7 +8,7 @@
 
 1. **Décision :** le propriétaire a **validé la correspondance des niveaux** proposée pour chaque pays (section 3) et **activé les 23 pays**, **y compris la Guinée équatoriale, le Congo-Brazzaville et le Togo**, dont la licence d’origine n’est pas confirmée (4.1) : **risque accepté par le propriétaire**. Les règles appliquées partout : les deux premiers niveaux sont obligatoires, les suivants facultatifs.
 2. **Reste ouvert** (aucun n’a été tranché ; l’activation ne les lève pas) : la **licence d’origine** (4.1), la province de Djibloho (Guinée équatoriale), les noms de niveaux de la Côte d’Ivoire, les libellés génériques (4.3), la relecture par une personne qui connaît chaque pays.
-3. **Activation :** faite dans les données de départ locales (premier chargement de `002_countries.sql`). Les environnements **déjà créés** (préproduction, production) ne sont **pas encore** chargés ni activés : section 6.
+3. **Activation :** faite dans les données de départ locales (premier chargement de `002_countries.sql`). Les environnements **déjà créés** (préproduction, production) ne sont **pas encore** chargés ni activés : section 6 et [runbooks/geography-rollout.md](runbooks/geography-rollout.md) (procédure préparée, non exécutée).
 
 ## 2. Résumé par pays
 

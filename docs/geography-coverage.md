@@ -117,5 +117,5 @@ Pour chaque pays, la chaîne est la même : un fichier `scripts/geo/countries/<
 
 ## 5. Tenir ce rapport à jour
 
-- `npm run geo:survey` relit les fiches des 24 pays et réécrit `scripts/geo/data/coverage-survey.json` ; `npm run geo:check` contrôle la qualité de tous les fichiers de données versionnés ; `npm run geo:crosscheck` compare les effectifs à ceux de geoBoundaries (résultat dans `scripts/geo/data/second-source-counts.json`) ; `npm run geo:dbtest` régénère le test de base `27-geography-imported-countries.test.sql`.
+- `npm run geo:survey` relit les fiches des 24 pays et réécrit `scripts/geo/data/coverage-survey.json` ; `npm run geo:check` contrôle la qualité de tous les fichiers de données versionnés ; `npm run geo:crosscheck` compare les effectifs à ceux de geoBoundaries (résultat dans `scripts/geo/data/second-source-counts.json`) ; `npm run geo:dbtest` régénère le test de base `27-geography-imported-countries.test.sql` ; `npm run geo:hostedcheck` régénère la requête de contrôle des bases hébergées (`scripts/geo/hosted-check.sql`, guide [runbooks/geography-rollout.md](runbooks/geography-rollout.md)).
 - À chaque import d'un pays : mettre à jour la section 1, ajouter la section du pays sur le modèle de la section 2, et mettre à jour [geography-strategy.md](geography-strategy.md), section 4.4.

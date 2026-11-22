@@ -12,7 +12,9 @@ import {
   generateDbTest,
   readDatasets,
 } from '../generate-db-test.mjs';
+import { HOSTED_CHECK_FILE } from '../generate-hosted-check.mjs';
 import { assertAllowedUrl } from '../lib/download.mjs';
+import { hostedCheckFile, hostedCheckQuery } from '../lib/hosted-check.mjs';
 import { generateCountrySeed } from '../lib/seed-sql.mjs';
 
 // Les 24 pays du cahier : chaque fichier de données, sa configuration et sa graine SQL sont cohérents entre eux et avec la source
@@ -124,12 +126,45 @@ describe('generate-db-test : le test de base généré est celui du dépôt', ()
 
   it('un test par pays (niveaux, effectifs, unités masquées) et le plan compte tous les contrôles', () => {
     const text = generateDbTest(datasets);
-    expect(text).toContain(`select plan(${datasets.length * 3 + 4});`);
-    expect((text.match(/^select is\(/gm) ?? []).length).toBe(datasets.length * 3 + 4);
+    expect(text).toContain(`select plan(${datasets.length * 3 + 6});`);
+    expect((text.match(/^select is\(/gm) ?? []).length).toBe(datasets.length * 3 + 6);
     expect(expectedLevels(readDataset('SN'))).toBe(
       'region:region:true,departement:department:true,arrondissement:arrondissement:false,commune:commune:false,localite:locality:false',
     );
     expect(expectedCounts(readDataset('SN'))).toBe('region=14,departement=46,arrondissement=125');
+  });
+});
+
+describe('hosted-check : requête de contrôle des bases hébergées', () => {
+  const query = hostedCheckQuery(datasets);
+
+  it('le fichier scripts/geo/hosted-check.sql est exactement ce que produit le générateur', () => {
+    expect(fs.readFileSync(HOSTED_CHECK_FILE, 'utf8')).toBe(hostedCheckFile(datasets));
+  });
+
+  it('couvre les 24 pays avec leurs niveaux, effectifs et unités masquées attendus', () => {
+    for (const dataset of datasets) {
+      const hidden = dataset.units.filter((unit) => unit.active === false).length;
+      expect(query).toContain(
+        `('${dataset.iso2}', ${dataset.levels.length}, ${dataset.units.length}, ${hidden})`,
+      );
+    }
+    // Sénégal : 5 niveaux déclarés, 185 unités dont une masquée.
+    expect(query).toContain("('SN', 5, 185, 1)");
+  });
+
+  it('est en LECTURE SEULE : une seule instruction « select », aucune écriture ni définition', () => {
+    const file = hostedCheckFile(datasets);
+    const statements = file
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('--'))
+      .join('\n')
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part !== '');
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatch(/^with expected/);
+    expect(file).not.toMatch(/\b(insert|update|delete|drop|alter|create|truncate|grant|revoke)\b/i);
   });
 });
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostedCheckQuery } from './lib/hosted-check.mjs';
 import { sqlText } from './lib/normalize.mjs';
 
 // Test de base de données GÉNÉRÉ (pgTAP) : pour chaque pays importé, les niveaux déclarés et les effectifs par niveau attendus,
@@ -56,7 +57,7 @@ export function generateDbTest(datasets) {
     '-- FICHIER GÉNÉRÉ par scripts/geo/generate-db-test.mjs : ne pas modifier à la main (« npm run geo:dbtest »).',
     'begin;',
     '',
-    `select plan(${datasets.length * 3 + 4});`,
+    `select plan(${datasets.length * 3 + 6});`,
     '',
     '-- Ensemble : chaque pays importé a ses niveaux et ses subdivisions, et seulement eux.',
     'select is(',
@@ -75,6 +76,16 @@ export function generateDbTest(datasets) {
     '  (select count(*)::int from public.countries as c',
     '   where c.id in (select country_id from public.administrative_regions) and c.bbox_west is null),',
     "  0, 'chaque pays importé a son emprise (contrôle de plausibilité des coordonnées)'",
+    ');',
+    '',
+    "-- Requête de contrôle des bases hébergées (scripts/geo/hosted-check.sql) : jouée ici pour qu'elle ne puisse pas se périmer.",
+    'select is(',
+    `  (select count(*)::int from (${hostedCheckQuery(datasets)}) as q),`,
+    `  ${datasets.length}, 'la requête de contrôle hébergée couvre les ${datasets.length} pays'`,
+    ');',
+    'select is(',
+    `  (select count(*)::int from (${hostedCheckQuery(datasets)}) as q where q.resultat <> 'ok'),`,
+    "  0, 'la requête de contrôle hébergée ne signale aucun écart sur une base chargée par les données de départ'",
     ');',
     '',
   ];

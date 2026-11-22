@@ -8,6 +8,7 @@ Import des données géographiques (phase 13) : scripts reproductibles, sans dé
 | `npm run geo:survey` | `survey-sources.mjs` | Sondage des fiches publiques des 24 pays : `data/coverage-survey.json` (aucun téléchargement de données) |
 | `npm run geo:crosscheck` | `crosscheck-counts.mjs` | Second recoupement des effectifs avec geoBoundaries (métadonnées publiques, aucun jeu téléchargé) : `data/second-source-counts.json` |
 | `npm run geo:dbtest` | `generate-db-test.mjs` | Génère le test de base `supabase/tests/database/27-geography-imported-countries.test.sql` à partir des fichiers de données |
+| `npm run geo:hostedcheck` | `generate-hosted-check.mjs` | Génère `hosted-check.sql` : requête de contrôle, **en lecture seule**, des données géographiques d'une base hébergée (24 pays attendus « ok ») ; guide [docs/runbooks/geography-rollout.md](../../docs/runbooks/geography-rollout.md) |
 
 | Dossier | Contenu |
 | --- | --- |

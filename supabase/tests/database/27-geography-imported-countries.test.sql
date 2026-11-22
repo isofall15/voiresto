@@ -4,7 +4,7 @@
 -- FICHIER GÉNÉRÉ par scripts/geo/generate-db-test.mjs : ne pas modifier à la main (« npm run geo:dbtest »).
 begin;
 
-select plan(76);
+select plan(78);
 
 -- Ensemble : chaque pays importé a ses niveaux et ses subdivisions, et seulement eux.
 select is(
@@ -23,6 +23,100 @@ select is(
   (select count(*)::int from public.countries as c
    where c.id in (select country_id from public.administrative_regions) and c.bbox_west is null),
   0, 'chaque pays importé a son emprise (contrôle de plausibilité des coordonnées)'
+);
+
+-- Requête de contrôle des bases hébergées (scripts/geo/hosted-check.sql) : jouée ici pour qu'elle ne puisse pas se périmer.
+select is(
+  (select count(*)::int from (with expected (iso2, levels, units, hidden) as (
+  values
+    ('BF', 3, 415, 0),
+    ('BJ', 2, 89, 0),
+    ('CD', 2, 190, 0),
+    ('CF', 2, 105, 0),
+    ('CG', 2, 101, 0),
+    ('CI', 3, 651, 0),
+    ('CM', 3, 428, 0),
+    ('GA', 2, 57, 0),
+    ('GH', 2, 276, 0),
+    ('GN', 3, 382, 0),
+    ('GQ', 2, 39, 0),
+    ('GW', 2, 48, 0),
+    ('KE', 2, 337, 0),
+    ('ML', 2, 180, 0),
+    ('MW', 3, 468, 0),
+    ('NE', 3, 341, 0),
+    ('NG', 2, 811, 0),
+    ('RW', 3, 451, 0),
+    ('SN', 5, 185, 1),
+    ('TD', 2, 93, 0),
+    ('TG', 3, 418, 0),
+    ('TZ', 3, 3844, 0),
+    ('UG', 4, 1862, 0),
+    ('ZM', 4, 2135, 0)
+),
+actual as (
+  select c.iso2, c.is_active, c.bbox_west is not null as has_bounds,
+    (select count(*) from public.country_admin_levels as l where l.country_id = c.id) as levels,
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id) as units,
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden
+  from public.countries as c
+)
+select e.iso2,
+  a.is_active as pays_actif,
+  a.levels as niveaux, e.levels as niveaux_attendus,
+  a.units as unites, e.units as unites_attendues,
+  a.hidden as masquees, e.hidden as masquees_attendues,
+  case when a.iso2 is not null and a.has_bounds and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
+    then 'ok' else 'ECART' end as resultat
+from expected as e left join actual as a on a.iso2 = e.iso2
+order by e.iso2) as q),
+  24, 'la requête de contrôle hébergée couvre les 24 pays'
+);
+select is(
+  (select count(*)::int from (with expected (iso2, levels, units, hidden) as (
+  values
+    ('BF', 3, 415, 0),
+    ('BJ', 2, 89, 0),
+    ('CD', 2, 190, 0),
+    ('CF', 2, 105, 0),
+    ('CG', 2, 101, 0),
+    ('CI', 3, 651, 0),
+    ('CM', 3, 428, 0),
+    ('GA', 2, 57, 0),
+    ('GH', 2, 276, 0),
+    ('GN', 3, 382, 0),
+    ('GQ', 2, 39, 0),
+    ('GW', 2, 48, 0),
+    ('KE', 2, 337, 0),
+    ('ML', 2, 180, 0),
+    ('MW', 3, 468, 0),
+    ('NE', 3, 341, 0),
+    ('NG', 2, 811, 0),
+    ('RW', 3, 451, 0),
+    ('SN', 5, 185, 1),
+    ('TD', 2, 93, 0),
+    ('TG', 3, 418, 0),
+    ('TZ', 3, 3844, 0),
+    ('UG', 4, 1862, 0),
+    ('ZM', 4, 2135, 0)
+),
+actual as (
+  select c.iso2, c.is_active, c.bbox_west is not null as has_bounds,
+    (select count(*) from public.country_admin_levels as l where l.country_id = c.id) as levels,
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id) as units,
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden
+  from public.countries as c
+)
+select e.iso2,
+  a.is_active as pays_actif,
+  a.levels as niveaux, e.levels as niveaux_attendus,
+  a.units as unites, e.units as unites_attendues,
+  a.hidden as masquees, e.hidden as masquees_attendues,
+  case when a.iso2 is not null and a.has_bounds and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
+    then 'ok' else 'ECART' end as resultat
+from expected as e left join actual as a on a.iso2 = e.iso2
+order by e.iso2) as q where q.resultat <> 'ok'),
+  0, 'la requête de contrôle hébergée ne signale aucun écart sur une base chargée par les données de départ'
 );
 
 -- BF
