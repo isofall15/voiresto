@@ -151,6 +151,9 @@ describe('hosted-check : requête de contrôle des bases hébergées', () => {
     }
     // Sénégal : 5 niveaux déclarés, 185 unités dont une masquée.
     expect(query).toContain("('SN', 5, 185, 1)");
+    // Le tarif actif dans la devise du pays fait partie du contrôle : sans lui, un restaurateur ne peut pas payer.
+    expect(query).toContain('has_price');
+    expect(query).toContain('tarif_actif');
   });
 
   it('est en LECTURE SEULE : une seule instruction « select », aucune écriture ni définition', () => {

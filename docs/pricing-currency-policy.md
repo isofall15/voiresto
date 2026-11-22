@@ -1,17 +1,18 @@
 # Politique de tarification et de devises
 
-- **Statut :** proposition de la phase 1, à valider avant la phase 9.
+- **Statut :** proposition de la phase 1 ; **tarifs hors franc CFA fixés par le propriétaire le 22/11/2026** (section 3.1).
+- **Décision du propriétaire (22/11/2026) :** le tarif est le **même dans tous les pays** : 3 000 FCFA, ou son équivalent en monnaie locale, **arrondi au-dessus**.
 - **Date :** 19 novembre 2026.
 - **Sources :** cahier des charges, parties 2.3, 6.1 et 6.4 ; CLAUDE.md, section 5 (les prix et montants sont calculés côté serveur).
 - **Documents liés :** [database.md](database.md) (tables `currencies`, `plans`, `plan_prices`, `payments`), [security.md](security.md) (menace M3), [architecture.md](architecture.md) (ADR-004).
 
-Ce document fixe la façon de définir, stocker, calculer et afficher les prix. **Aucun taux de change n'est utilisé et aucun prix hors zone CFA n'est proposé** : ils relèvent de votre décision.
+Ce document fixe la façon de définir, stocker, calculer et afficher les prix. **L'application n'utilise aucun taux de change** : les prix sont des données enregistrées. Les prix hors zone CFA ont été **fixés par le propriétaire le 22/11/2026** (section 3.1) ; ils sont à réviser (section 3.1).
 
 ## 1. Principes
 
 1. **Le tarif de base est de 3 000 FCFA par restaurant et par mois** (cahier, parties 2.3 et 6.1). Il s'applique à chaque restaurant, même lorsque plusieurs restaurants appartiennent au même compte.
 2. **Un prix est une donnée versionnée et validée**, pas une constante du code.
-3. **Aucune conversion automatique.** Chaque devise a sa propre grille de prix, décidée par un humain.
+3. **Aucune conversion automatique.** Chaque devise a sa propre grille de prix, décidée par un humain. La conversion de 3 000 FCFA en monnaie locale a été faite **une seule fois**, sur décision du propriétaire, et enregistrée comme donnée versionnée (section 3.1). La conversion de 3 000 FCFA en monnaie locale a été faite **une seule fois**, sur décision du propriétaire, et enregistrée comme donnée versionnée (section 3.1). La conversion de 3 000 FCFA en monnaie locale a été faite **une seule fois**, sur décision du propriétaire, et enregistrée comme donnée versionnée (section 3.1).
 4. **Aucun prix, aucun paiement.** Si aucun prix validé n'existe pour la devise d'un restaurant, le paiement est impossible. Ce refus par défaut évite qu'un montant inventé soit facturé.
 5. **Le serveur calcule le montant**, jamais le navigateur (CLAUDE.md, section 5).
 6. **Les montants sont des entiers** exprimés dans l'unité minimale de la devise, avec leur code de devise.
@@ -36,16 +37,41 @@ Les devises ci-dessous découlent des pays listés à la partie 2.1 du cahier. L
 | --- | --- | --- | --- | --- | --- |
 | `XOF` | Franc CFA (UEMOA) | 0 | Sénégal, Côte d'Ivoire, Bénin, Togo, Burkina Faso, Mali, Niger, Guinée-Bissau | 3 000 | Défini par le cahier ; à confirmer |
 | `XAF` | Franc CFA (CEMAC) | 0 | Cameroun, République centrafricaine, République du Congo, Gabon, Tchad, Guinée équatoriale | 3 000 | Défini par le cahier ; à confirmer |
-| `NGN` | Naira | 2 | Nigeria | À définir par vous | **À valider** |
-| `GHS` | Cedi | 2 | Ghana | À définir par vous | **À valider** |
-| `GNF` | Franc guinéen | 0 | Guinée | À définir par vous | **À valider** |
-| `RWF` | Franc rwandais | 0 | Rwanda | À définir par vous | **À valider** |
-| `TZS` | Shilling tanzanien | 2 | Tanzanie | À définir par vous | **À valider** |
-| `KES` | Shilling kényan | 2 | Kenya | À définir par vous | **À valider** |
-| `UGX` | Shilling ougandais | 0 | Ouganda | À définir par vous | **À valider** |
-| `ZMW` | Kwacha zambien | 2 | Zambie | À définir par vous | **À valider** |
-| `MWK` | Kwacha malawien | 2 | Malawi | À définir par vous | **À valider** |
-| `CDF` | Franc congolais | 2 | République démocratique du Congo | À définir par vous | **À valider** |
+| `NGN` | Naira | 2 | Nigeria | 6 700 NGN (`670000`) | Décidé le 22/11/2026 |
+| `GHS` | Cedi | 2 | Ghana | 60 GHS (`6000`) | Décidé le 22/11/2026 |
+| `GNF` | Franc guinéen | 0 | Guinée | 45 000 GNF (`45000`) | Décidé le 22/11/2026 |
+| `RWF` | Franc rwandais | 0 | Rwanda | 7 500 RWF (`7500`) | Décidé le 22/11/2026 |
+| `TZS` | Shilling tanzanien | 2 | Tanzanie | 14 000 TZS (`1400000`) | Décidé le 22/11/2026 |
+| `KES` | Shilling kényan | 2 | Kenya | 660 KES (`66000`) | Décidé le 22/11/2026 |
+| `UGX` | Shilling ougandais | 0 | Ouganda | 21 000 UGX (`21000`) | Décidé le 22/11/2026 |
+| `ZMW` | Kwacha zambien | 2 | Zambie | 110 ZMW (`11000`) | Décidé le 22/11/2026 |
+| `MWK` | Kwacha malawien | 2 | Malawi | 8 800 MWK (`880000`) | Décidé le 22/11/2026 |
+| `CDF` | Franc congolais | 2 | République démocratique du Congo | 12 000 CDF (`1200000`) | Décidé le 22/11/2026 |
+
+### 3.1. Règle du 22/11/2026 et calcul des prix hors franc CFA
+
+**Règle (propriétaire) :** même tarif partout, **3 000 FCFA ou son équivalent en monnaie locale, arrondi au-dessus**, à une **valeur ronde de deux chiffres significatifs**.
+
+**Taux :** ExchangeRate-API (point d'accès public gratuit, https://www.exchangerate-api.com), base XOF, source mise à jour le 22/11/2026 à 00:02 UTC. Ce sont des taux de **marché non officiels** ; le propriétaire a retenu cette source et validé le tableau. Les conditions de la source demandent une attribution lorsque ses taux sont affichés : l'application n'en affiche pas. Les taux ne sont **pas** lus par l'application.
+
+| Devise | Pays | Taux (par XOF) | 3 000 FCFA, exact | Prix retenu | Écart |
+| --- | --- | --- | --- | --- | --- |
+| `NGN` | Nigeria | 2,233024 | 6 699,07 | 6 700 NGN | +0,0 % |
+| `GHS` | Ghana | 0,019798 | 59,39 | 60 GHS | +1,0 % |
+| `GNF` | Guinée | 14,83286 | 44 498,58 | 45 000 GNF | +1,1 % |
+| `RWF` | Rwanda | 2,486136 | 7 458,41 | 7 500 RWF | +0,6 % |
+| `TZS` | Tanzanie | 4,413001 | 13 239,00 | 14 000 TZS | +5,7 % |
+| `KES` | Kenya | 0,217843 | 653,53 | 660 KES | +1,0 % |
+| `UGX` | Ouganda | 6,783464 | 20 350,39 | 21 000 UGX | +3,2 % |
+| `ZMW` | Zambie | 0,034585 | 103,75 | 110 ZMW | +6,0 % |
+| `MWK` | Malawi | 2,925293 | 8 775,88 | 8 800 MWK | +0,3 % |
+| `CDF` | RDC | 3,882945 | 11 648,83 | 12 000 CDF | +3,0 % |
+
+Les prix sont enregistrés dans `supabase/seed/003_pricing_plans.sql` (unité minimale, version en vigueur depuis le 22/11/2026). Ce fichier consigne aussi la source, la date et le calcul ; un test (`src/lib/payments/__tests__/pricing-seed.test.ts`) vérifie que chaque prix est bien 3 000 FCFA × le taux consigné, arrondi au-dessus à deux chiffres.
+
+**À réviser.** Plusieurs de ces monnaies sont volatiles (naira, kwacha zambien et malawien, franc congolais, shilling tanzanien) : un prix figé s'écarte avec le temps de « 3 000 FCFA » (dans un sens ou dans l'autre). La table est versionnée : réviser un prix, c'est clore la version en cours (`effective_to`) et en créer une nouvelle, sans modifier le code. **Aucune échéance de révision n'est fixée** : à décider par le propriétaire.
+
+**Les bases hébergées** (préproduction, production) ont été chargées **avant** cette décision : elles n'ont que les tarifs XOF et XAF jusqu'à l'application de `003_pricing_plans.sql` ([runbooks/geography-rollout.md](runbooks/geography-rollout.md), section 6).
 
 Au total, vingt-quatre pays et douze devises. Tant qu'un prix n'est pas validé, les restaurants des pays concernés peuvent être enregistrés mais ne peuvent pas payer d'abonnement ; l'interface l'indique par un message clair accompagné d'une icône, et non par une erreur technique.
 

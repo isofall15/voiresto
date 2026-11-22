@@ -106,21 +106,26 @@ select is(
   'aucun rôle attribué dans les données de départ (le premier superadministrateur est créé par procédure d''amorçage)'
 );
 
--- Tarifs de départ (003_pricing_plans.sql) : seul le franc CFA est chargé ; aucun prix n'est inventé pour les autres
--- devises (docs/pricing-currency-policy.md).
+-- Tarifs de départ (003_pricing_plans.sql) : 3 000 FCFA, ou son équivalent en monnaie locale arrondi au-dessus (décision du
+-- propriétaire, 22/11/2026), soit une version de prix par devise (docs/pricing-currency-policy.md). Montants en unité minimale.
 select results_eq(
   $$ select currency_code::text, amount_minor, period_months::int, is_active
      from public.pricing_plans where plan_code = 'restaurant_base' order by currency_code $$,
-  $$ values ('XAF'::text, 3000::bigint, 1, true), ('XOF'::text, 3000::bigint, 1, true) $$,
-  'le tarif de base est de 3 000 en XOF et en XAF, pour un mois, actif'
+  $$ values ('CDF'::text, 1200000::bigint, 1, true), ('GHS', 6000, 1, true), ('GNF', 45000, 1, true), ('KES', 66000, 1, true),
+            ('MWK', 880000, 1, true), ('NGN', 670000, 1, true), ('RWF', 7500, 1, true), ('TZS', 1400000, 1, true),
+            ('UGX', 21000, 1, true), ('XAF', 3000, 1, true), ('XOF', 3000, 1, true), ('ZMW', 11000, 1, true) $$,
+  'le tarif de base : 3 000 en XOF et XAF et l''équivalent arrondi dans les dix autres devises, pour un mois, actif'
 );
 select is(
-  (select count(*)::int from public.pricing_plans), 2,
-  'seuls deux tarifs sont chargés (XOF et XAF)'
+  (select count(*)::int from public.pricing_plans), 12,
+  'douze tarifs sont chargés : un par devise'
 );
 select is(
-  (select count(*)::int from public.pricing_plans where currency_code not in ('XOF', 'XAF')), 0,
-  'aucun prix pour une autre devise : ils seront ajoutés après validation par le propriétaire'
+  (select count(*)::int from public.countries as c
+   where not exists (select 1 from public.pricing_plans as p
+                     where p.currency_code = c.currency_code and p.plan_code = 'restaurant_base' and p.is_active)),
+  0,
+  'chaque pays a un tarif actif dans sa devise : un restaurateur peut payer partout'
 );
 select lives_ok(
   $$ insert into public.pricing_plans (plan_code, currency_code, amount_minor, period_months, effective_from, is_active)
@@ -129,8 +134,8 @@ select lives_ok(
   'rejouer le chargement des tarifs ne produit ni erreur ni doublon (idempotent)'
 );
 select is(
-  (select count(*)::int from public.pricing_plans), 2,
-  'après un nouveau chargement, toujours deux tarifs'
+  (select count(*)::int from public.pricing_plans), 12,
+  'après un nouveau chargement, toujours douze tarifs (un par devise)'
 );
 
 select * from finish();

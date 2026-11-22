@@ -138,7 +138,7 @@ Les listes (pays, niveaux, unités) sont mises en cache par l'application pendan
 ## 6. Ce que ce guide ne couvre pas
 
 - La création des projets Supabase, des variables Vercel et de la messagerie : [environments.md](environments.md), section 5.
-- Les tarifs des devises autres que XOF et XAF : aucun tarif n'existe pour les pays hors zones UEMOA et CEMAC ([../pricing-currency-policy.md](../pricing-currency-policy.md)) ; **un restaurateur de ces pays ne pourra pas payer son abonnement tant que le propriétaire n'a pas fixé un tarif**. À décider avant d'ouvrir ces pays au public.
+- **Les tarifs des dix devises hors franc CFA** sont décidés (22/11/2026 : 3 000 FCFA ou équivalent arrondi au-dessus, [../pricing-currency-policy.md](../pricing-currency-policy.md), section 3.1) et inscrits dans `supabase/seed/003_pricing_plans.sql`. **Les deux projets hébergés ont été chargés avant cette décision : ils n'ont que XOF et XAF.** Pour ajouter les dix autres (idempotent : une version existante n'est jamais réécrite), après accord du propriétaire pour l'environnement nommé : `npx supabase db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes`, puis la requête de contrôle (étape 2) : la colonne `tarif_actif` doit être vraie pour les 24 pays. **Non exécuté à ce jour.**
 - La relecture des données par une personne qui connaît chaque pays, et les points de la section 4 de [../geography-review-countries.md](../geography-review-countries.md).
 
 ## 7. Journal des exécutions

@@ -4,7 +4,7 @@ Données de départ chargées par `supabase db reset`, dans l'ordre alphabétiqu
 | --- | --- | --- |
 | `001_currencies.sql` | 12 devises | Écrit à la main, sources citées en tête |
 | `002_countries.sql` | 24 pays du cahier (tous actifs au premier chargement ; `is_active` n'est jamais réécrit au rejeu) | Écrit à la main, sources citées en tête |
-| `003_pricing_plans.sql` | Prix de base de l'abonnement (XOF et XAF) | Écrit à la main |
+| `003_pricing_plans.sql` | Prix de base de l'abonnement dans les 12 devises : 3 000 FCFA (XOF, XAF) ou son équivalent arrondi au-dessus (taux ExchangeRate-API du 22/11/2026, décision du propriétaire) | Écrit à la main, calcul consigné en tête du fichier |
 | `004_country_bounds.sql` | Emprises des 24 pays (contrôle des coordonnées GPS) | **Généré** par `npm run geo:bounds` (Natural Earth) |
 | `005_geography_<pays>.sql` | Niveaux et subdivisions de chacun des 24 pays (24 fichiers : 185 unités pour le Sénégal, de 39 à 3 844 pour les autres) | **Généré** par `npm run geo:build -- <PAYS>` (OCHA COD-AB) |
 

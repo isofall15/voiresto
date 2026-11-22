@@ -28,13 +28,14 @@ select columns_are(
 select col_type_is('public', 'pricing_plans', 'amount_minor', 'bigint', 'le montant est un entier (bigint), jamais un flottant');
 select is(
   (select string_agg(currency_code || ':' || amount_minor || ':' || period_months || ':' || is_active, ',' order by currency_code) from public.pricing_plans),
-  'XAF:3000:1:true,XOF:3000:1:true',
-  'tarif de base : 3 000 XOF et 3 000 XAF par mois, actifs, et aucune autre devise'
+  'CDF:1200000:1:true,GHS:6000:1:true,GNF:45000:1:true,KES:66000:1:true,MWK:880000:1:true,NGN:670000:1:true,RWF:7500:1:true,TZS:1400000:1:true,UGX:21000:1:true,XAF:3000:1:true,XOF:3000:1:true,ZMW:11000:1:true',
+  'tarif de base : 3 000 XOF et XAF, et l''équivalent arrondi au-dessus dans les dix autres devises (unité minimale), par mois, actifs'
 );
 select is(
-  (select count(*)::int from public.pricing_plans where currency_code not in ('XOF', 'XAF')),
+  (select count(*)::int from public.currencies as c
+   where (select count(*) from public.pricing_plans as p where p.currency_code = c.code and p.is_active) <> 1),
   0,
-  'aucun prix pour les autres devises : ils sont ajoutés après validation'
+  'chaque devise a exactement un prix actif : aucun paiement refusé faute de tarif, aucun prix en double'
 );
 select throws_ok(
   $$ insert into public.pricing_plans (currency_code, amount_minor, effective_from, is_active)

@@ -58,7 +58,9 @@ actual as (
   select c.iso2, c.is_active, c.bbox_west is not null as has_bounds,
     (select count(*) from public.country_admin_levels as l where l.country_id = c.id) as levels,
     (select count(*) from public.administrative_regions as r where r.country_id = c.id) as units,
-    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden,
+    exists (select 1 from public.pricing_plans as p
+      where p.currency_code = c.currency_code and p.plan_code = 'restaurant_base' and p.is_active) as has_price
   from public.countries as c
 )
 select e.iso2,
@@ -66,7 +68,9 @@ select e.iso2,
   a.levels as niveaux, e.levels as niveaux_attendus,
   a.units as unites, e.units as unites_attendues,
   a.hidden as masquees, e.hidden as masquees_attendues,
-  case when a.iso2 is not null and a.has_bounds and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
+  a.has_price as tarif_actif,
+  case when a.iso2 is not null and a.has_bounds and a.has_price
+    and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
     then 'ok' else 'ECART' end as resultat
 from expected as e left join actual as a on a.iso2 = e.iso2
 order by e.iso2) as q),
@@ -104,7 +108,9 @@ actual as (
   select c.iso2, c.is_active, c.bbox_west is not null as has_bounds,
     (select count(*) from public.country_admin_levels as l where l.country_id = c.id) as levels,
     (select count(*) from public.administrative_regions as r where r.country_id = c.id) as units,
-    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden
+    (select count(*) from public.administrative_regions as r where r.country_id = c.id and not r.is_active) as hidden,
+    exists (select 1 from public.pricing_plans as p
+      where p.currency_code = c.currency_code and p.plan_code = 'restaurant_base' and p.is_active) as has_price
   from public.countries as c
 )
 select e.iso2,
@@ -112,7 +118,9 @@ select e.iso2,
   a.levels as niveaux, e.levels as niveaux_attendus,
   a.units as unites, e.units as unites_attendues,
   a.hidden as masquees, e.hidden as masquees_attendues,
-  case when a.iso2 is not null and a.has_bounds and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
+  a.has_price as tarif_actif,
+  case when a.iso2 is not null and a.has_bounds and a.has_price
+    and a.levels = e.levels and a.units = e.units and a.hidden = e.hidden
     then 'ok' else 'ECART' end as resultat
 from expected as e left join actual as a on a.iso2 = e.iso2
 order by e.iso2) as q where q.resultat <> 'ok'),
