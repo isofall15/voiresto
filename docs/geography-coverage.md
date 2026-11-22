@@ -109,7 +109,7 @@ Pour chaque pays, la chaîne est la même : un fichier `scripts/geo/countries/<
 
 ## 4. Décisions et actions attendues du propriétaire
 
-1. **Faire confirmer** par une personne qui connaît le Sénégal les points à vérifier de la fiche [geography-review-sn.md](geography-review-sn.md) (arrondissements différents de la source de recoupement, niveau « arrondissement » obligatoire), le pays étant déjà **actif**.
+1. **Faire confirmer** par une personne qui connaît le Sénégal les points à vérifier de la fiche [geography-review-sn.md](geography-review-sn.md) (arrondissements différents de la source de recoupement), le pays étant déjà **actif**. Le niveau « arrondissement » reste **obligatoire** (décision du propriétaire du 22/11/2026) ; à rouvrir si des villes s'avèrent sans arrondissement.
 2. **Décider** des sources des communes et des villes ou villages (section 2.4), en particulier la licence ODbL d'OpenStreetMap (question ouverte 16).
 3. **Confirmer** l'ordre des lots suivants.
 

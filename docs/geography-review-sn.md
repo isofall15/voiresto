@@ -92,7 +92,7 @@ Points qui méritent une attention particulière :
 - **Pikine, Rufisque, Keur Massar** : la source de recoupement date d'avant la création du département de Keur Massar (2021) et de l'arrondissement de Diamniadio ; les écarts s'expliquent probablement par ces créations.
 - **Kaffrine** (quatre départements) et plusieurs départements récents : la page de recoupement ne liste pas leurs arrondissements, ils ne peuvent donc pas être comparés.
 
-**Question à trancher** (elle modifie un comportement du cahier, d'où la proposition) : le niveau « arrondissement » est **obligatoire** pour le Sénégal (`is_required`). Si des villes n'ont pas d'arrondissement dans la source, il vaut mieux le rendre **facultatif**, pour ne pas imposer une subdivision qui n'existe pas (cahier, partie 4.2). Tant que cette décision n'est pas prise, aucune création de restaurant n'existe encore : rien n'est bloqué.
+**Décision du propriétaire (22/11/2026) : le niveau « arrondissement » reste OBLIGATOIRE** pour le Sénégal (`is_required`), comme l'exige le cahier (partie 4.2). Risque connu et accepté : si des villes n'ont pas d'arrondissement dans la source (Thiès, par exemple), leurs restaurateurs devront choisir l'arrondissement le plus proche ; à rouvrir si cela se confirme à la relecture par une personne qui connaît le pays. Aucune création de restaurant n'existe encore : rien n'est bloqué aujourd'hui.
 
 ## 4. Point d'attention : unité sans nom dans la source
 
