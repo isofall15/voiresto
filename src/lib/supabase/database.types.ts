@@ -685,7 +685,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "search_nearby_restaurants":
+{ Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
+              "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
+            }[]
+                           },
+"search_restaurants":
+{ Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_after_name"?: string,"p_area_id"?: string,"p_country_id"?: string,"p_latitude"?: number,"p_limit"?: number,"p_longitude"?: number,"p_neighborhood"?: string,"p_query"?: string }; Returns: {
+              "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
+            }[]
+                           }
           }
           Enums: {
             "advertisement_status": "draft"|"active"|"paused"|"ended","app_role": "visitor"|"restaurateur"|"admin"|"superadmin","audit_outcome": "success"|"denied"|"error","economic_zone": "uemoa"|"cemac"|"other","hierarchy_level": "region"|"department"|"arrondissement"|"commune"|"locality","meal_service": "breakfast"|"lunch"|"snack"|"dinner","notification_channel": "in_app"|"email","notification_type": "subscription_expiring"|"subscription_expired"|"payment_succeeded"|"payment_failed"|"restaurant_suspended"|"restaurant_reactivated","payment_method": "wave"|"orange_money"|"mtn_momo"|"other_mobile_money"|"card","payment_purpose": "subscription"|"sponsorship","payment_status": "pending"|"succeeded"|"failed"|"canceled"|"refunded"|"partially_refunded","phone_policy": "required"|"optional","restaurant_status": "draft"|"pending_payment"|"active"|"inactive"|"suspended"|"archived","sponsorship_status": "pending"|"active"|"ended"|"canceled","subscription_status": "pending"|"active"|"expired"|"suspended"|"canceled"|"payment_failed","transaction_status": "pending"|"succeeded"|"failed","transaction_type": "charge"|"refund","webhook_processing_status": "received"|"processing"|"processed"|"failed"|"ignored"

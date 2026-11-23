@@ -4,7 +4,7 @@ import { locales } from '@/i18n/config';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeRoute } from '@/lib/security/safe-route';
 import { uuidSchema } from '@/lib/validation/identifiers';
-import { listGeoChildren, listGeoLevels } from '../queries/geography-reads';
+import { listGeoChildren, listGeoCountries, listGeoLevels } from '../queries/geography-reads';
 
 /**
  * Routes API PUBLIQUES en lecture de la géographie (listes déroulantes dépendantes). Enveloppe `safeRoute` : limitation de
@@ -22,6 +22,20 @@ function cached(body: unknown): Response {
 }
 
 const localeSchema = z.enum(locales);
+
+/**
+ * GET /api/geography/countries?locale=<langue> : pays ouverts, triés par nom dans la langue demandée. Réponse minimale :
+ * `{ countries: [{ id, iso2, name }] }`. Sert aux pages PUBLIQUES qui restent statiques (la recherche, prompt 16) : elles ne lisent pas
+ * la base à la construction, le navigateur charge la liste par cette route (mise en cache par le réseau de diffusion).
+ */
+export const countriesRoute = safeRoute({
+  name: 'geography.countries',
+  method: 'GET',
+  access: { kind: 'public' },
+  rateLimit: RATE_LIMIT_RULES.geographyRead,
+  schema: z.strictObject({ locale: localeSchema }),
+  handler: async ({ input }) => cached({ countries: await listGeoCountries(input.locale) }),
+});
 
 /** GET /api/geography/levels?country=<uuid>&locale=<langue> : niveaux administratifs d'un pays, dans l'ordre. */
 export const levelsRoute = safeRoute({

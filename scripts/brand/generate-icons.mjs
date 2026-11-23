@@ -57,6 +57,9 @@ const ICONS = {
   pencil: { source: 'lucide', file: 'pencil' },
   arrowUp: { source: 'lucide', file: 'arrow-up' },
   arrowDown: { source: 'lucide', file: 'arrow-down' },
+  // Recherche (prompt 16) : la loupe, et la position de l'appareil (« autour de moi »).
+  search: { source: 'lucide', file: 'search' },
+  locate: { source: 'lucide', file: 'locate-fixed' },
 };
 
 function parseShapes(svg) {
@@ -65,7 +68,7 @@ function parseShapes(svg) {
     /<(path|circle|line|polyline|polygon|rect|ellipse)\b([^>]*?)\/?>/g,
   )) {
     const attrs = {};
-    for (const attr of match[2].matchAll(/([a-zA-Z-]+)="([^"]*)"/g)) {
+    for (const attr of match[2].matchAll(/([a-zA-Z0-9-]+)="([^"]*)"/g)) {
       if (attr[1] === 'class' || attr[1] === 'key') continue;
       attrs[attr[1]] = attr[2];
     }

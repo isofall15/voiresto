@@ -1,5 +1,10 @@
 import type { Locale } from '@/i18n/config';
-import { HIERARCHY_LEVELS, type GeoLevel, type GeoOption } from '../types/geography';
+import {
+  HIERARCHY_LEVELS,
+  type GeoCountry,
+  type GeoLevel,
+  type GeoOption,
+} from '../types/geography';
 
 /**
  * Accès du NAVIGATEUR aux lectures publiques de la géographie (`/api/geography/...`). L'interface est injectable (`GeoFetcher`) :
@@ -35,6 +40,21 @@ export function parseOptions(body: unknown): GeoOption[] {
       throw new Error('Réponse inattendue');
     }
     return { id: item.id, name: item.name, levelId: item.levelId };
+  });
+}
+
+export function parseCountries(body: unknown): GeoCountry[] {
+  if (!isRecord(body) || !Array.isArray(body.countries)) throw new Error('Réponse inattendue');
+  return body.countries.map((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== 'string' ||
+      typeof item.iso2 !== 'string' ||
+      typeof item.name !== 'string'
+    ) {
+      throw new Error('Réponse inattendue');
+    }
+    return { id: item.id, iso2: item.iso2, name: item.name };
   });
 }
 
@@ -87,3 +107,9 @@ export const httpGeoFetcher: GeoFetcher = {
     return parseOptions(await getJson(`/api/geography/children?${query}`, signal));
   },
 };
+
+/** Pays ouverts, dans la langue de la page (page publique statique : la liste est chargée par le navigateur). */
+export async function fetchGeoCountries(locale: Locale, signal?: AbortSignal): Promise<GeoCountry[]> {
+  const query = new URLSearchParams({ locale });
+  return parseCountries(await getJson(`/api/geography/countries?${query}`, signal));
+}

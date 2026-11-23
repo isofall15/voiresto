@@ -44,7 +44,7 @@ Les chemins sont donnés sans préfixe de langue ; tous sont précédés de `/[
 | Page | Mode | Régénération | Indexation | Justification |
 | --- | --- | --- | --- | --- |
 | Accueil (`/`) | SSG, un pré-rendu par langue | Au déploiement | Oui, avec balises hreflang | Contenu identique pour tous : présentation, barre de recherche, liens. La liste des restaurants proches est un petit îlot client qui appelle l'API publique de lecture après autorisation de la géolocalisation, sans empêcher la mise en cache de la page |
-| Recherche (`/search`) | SSR (dynamique à chaque requête) pour les recherches par nom et par zone ; la recherche par position passe par l'API publique en lecture | Aucune (la donnée sous-jacente est mise en cache) | Non (`noindex`, suivi des liens autorisé) | Les résultats dépendent des paramètres de l'URL. Les placer dans le HTML évite un aller-retour réseau supplémentaire sur connexion lente. Les pages de résultats de recherche n'ont pas de valeur de référencement propre |
+| Recherche (`/search`) | **SSG** (un pré-rendu par langue, réalisé en phase 16) : la page ne lit ni la base ni les cookies ; la position, la liste des pays et les résultats (position, nom, zone) sont demandés par le navigateur aux API publiques en lecture `/api/search` et `/api/geography/*` | Aucune (la donnée sous-jacente est mise en cache) | Non (`noindex`, suivi des liens autorisé) | Les résultats dépendent des paramètres de l'URL. Les placer dans le HTML évite un aller-retour réseau supplémentaire sur connexion lente. Les pages de résultats de recherche n'ont pas de valeur de référencement propre |
 | Restaurant (`/restaurants/[slug]`) | ISR | Intervalle de dix minutes (proposition) et invalidation à la demande à chaque modification ou changement de statut | Oui, données structurées pour les restaurants, hreflang | Des millions de pages potentielles : on ne les pré-génère pas toutes. Chaque page est produite à la première demande puis mise en cache. Un restaurant devenu inéligible renvoie une page « introuvable » après régénération |
 | Menus d'un restaurant (`/restaurants/[slug]/menus`) | ISR, même régime que la page du restaurant | Identique | Oui | Les menus changent avec le restaurant. L'état « ouvert maintenant » n'est jamais calculé dans le HTML mis en cache : il est calculé dans un îlot client à partir des horaires et du fuseau du restaurant |
 | Page hors connexion (`/offline`) | SSG | Au déploiement | Non | Pré-mise en cache par le service worker (ADR-010) |
@@ -89,7 +89,8 @@ Les mutations passent par des actions serveur ; `src/app/api` ne contient que 
 | Route | Mode | Cache | Détail |
 | --- | --- | --- | --- |
 | `GET /api/restaurants/nearby` | Dynamique, lecture publique | `public`, courte durée partagée avec revalidation en arrière-plan (valeurs à calibrer en phase 8) | Paramètres validés, coordonnées arrondies, dix résultats au plus, champs minimaux |
-| `GET /api/restaurants/search` | Dynamique, lecture publique | Idem | Recherche par nom et par zone, mêmes limites |
+| `GET /api/search` | Dynamique, lecture publique | `public, s-maxage=30, stale-while-revalidate=60` (jamais pour la localisation approximative : `private, no-store`) | Proximité, nom et zone : dix résultats au plus, curseur signé, cinquante au plus en profondeur (phase 16 ; remplace `/api/restaurants/nearby` et `/api/restaurants/search` de la conception) |
+| `GET /api/geography/countries` | Dynamique, lecture publique | Une heure, puis périmée un jour pendant la relecture | Pays ouverts (page de recherche statique, phase 16) |
 | `GET /api/geography/levels` et `GET /api/geography/children` (niveaux d'un pays, enfants d'une unité ; phase 13) | Dynamique, lecture publique | `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` ; cache de données d'un jour, invalidé par l'étiquette `geography` lors d'un import | Réponses minimales : identifiant, nom, niveau ; 120 lectures par minute et par adresse IP |
 | `POST /api/webhooks/[prestataire]` | Dynamique | Aucun | Corps brut lu pour la vérification de signature ; réponse rapide |
 | `GET /api/cron/[tâche]` | Dynamique | Aucun | Secret vérifié ; tâche idempotente |
@@ -108,7 +109,7 @@ La procédure repose sur l'invalidation par étiquette ou par chemin de Next.js�
 ## 4. Règles de mise en œuvre
 
 1. Le gabarit racine et le gabarit de langue sont statiques : les cinq langues sont déclarées à la génération. La bibliothèque d'internationalisation retenue en phase 2 doit permettre le rendu statique (certaines lisent les en-têtes de la requête, ce qui rend la page dynamique) : c'est un critère de choix.
-2. Aucune page publique ne lit cookies, en-têtes ou paramètres de requête, sauf la page de recherche, dynamique par nature.
+2. Aucune page publique ne lit cookies, en-têtes ou paramètres de requête. La page de recherche, d'abord prévue dynamique, est **statique** depuis la phase 16 : tout ce qui dépend du visiteur passe par les API publiques en lecture, appelées par le navigateur (CLAUDE.md, section 4 : SSG ou ISR quand c'est possible).
 3. Les parties lentes d'une page dynamique sont diffusées progressivement (écrans de chargement et découpage), pour afficher rapidement le contenu essentiel.
 4. Les requêtes de données identiques au sein d'une même requête sont dédoublonnées.
 5. La politique de sécurité des contenus ne doit pas imposer de rendu dynamique aux pages publiques sans arbitrage explicite ([security.md](security.md), section 12).

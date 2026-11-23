@@ -233,7 +233,52 @@
   },
   "search": {
     "title": "Search",
-    "provisionalNotice": "Temporary page: search is coming soon."
+    "intro": "Find the restaurants closest to you.",
+    "nearMe": {
+      "title": "Around me"
+    },
+    "manual": {
+      "title": "Search by area",
+      "hint": "Choose a country, a region or a city. You can also type a name.",
+      "name": "Restaurant name",
+      "nameHint": "At least 3 letters.",
+      "nameShort": "Type at least 3 letters.",
+      "neighborhood": "Neighborhood",
+      "neighborhoodNeedsArea": "Choose a region or a city first.",
+      "needCriterion": "Choose a country or type a name.",
+      "needScope": "Also choose a country, or use “Around me”.",
+      "submit": "Search"
+    },
+    "approximate": {
+      "button": "Use my connection",
+      "hint": "Approximate position, guessed from your connection. Distances are not shown.",
+      "notice": "Results around your connection (approximate). Distances are not shown.",
+      "noticeCity": "Results around {city} (approximate). Distances are not shown.",
+      "unavailable": "Approximate position unavailable. Search by area."
+    },
+    "results": {
+      "title": "Results",
+      "loading": "Searching…",
+      "empty": "No restaurant found.",
+      "emptyHint": "Try another area or another name.",
+      "more": "See more",
+      "moreLoading": "Loading…",
+      "moreError": "The next restaurants could not be loaded. Try again.",
+      "limit": "You have seen the 50 closest. Narrow your search to see others.",
+      "end": "You have seen everything.",
+      "error": "The search failed. Check your connection.",
+      "retry": "Try again",
+      "tooMany": "Too many searches. Wait a moment, then try again."
+    },
+    "card": {
+      "whatsapp": "WhatsApp",
+      "whatsappLabel": "Message {name} on WhatsApp",
+      "menu": "See the menu",
+      "menuLabel": "See the menu of {name}",
+      "distanceLabel": "Distance: {distance}",
+      "photoAlt": "Photo of {name}",
+      "noPhoto": "No photo"
+    }
   },
   "subscription": {
     "title": "Subscription"
@@ -602,5 +647,19 @@
     },
     "actionFor": "{name}: {action}",
     "locked": "This restaurant can no longer be edited."
+  },
+  "geolocation": {
+    "button": "Around me",
+    "hint": "Your position is only used to find nearby restaurants.",
+    "locating": "Finding your position…",
+    "refresh": "Update my position",
+    "retry": "Try again",
+    "denied": "You refused the position.",
+    "deniedHelp": "To allow it, open your browser settings. You can also search by area.",
+    "unavailable": "The position is not available right now.",
+    "timeout": "The position is taking too long to answer.",
+    "unsupported": "This device cannot give its position.",
+    "saved": "Position saved {when}.",
+    "forget": "Forget my position"
   }
 }

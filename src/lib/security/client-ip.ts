@@ -33,6 +33,16 @@ function trustsTestIpHeader(env: Record<string, string | undefined>): boolean {
   return env.APP_ENV === 'local' && env.E2E_TRUST_IP_HEADER === '1';
 }
 
+/**
+ * Vrai si les en-têtes ÉCRITS PAR LA PLATEFORME (adresse IP, géolocalisation approximative) sont dignes de confiance : sur Vercel, ou
+ * sur le serveur de test local. Ailleurs, ils sont librement falsifiables par le client et ne sont jamais lus.
+ */
+export function trustsPlatformHeaders(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return runsOnVercel(env) || trustsTestIpHeader(env);
+}
+
 export function getClientIp(
   headers: Pick<Headers, 'get'>,
   env: Record<string, string | undefined> = process.env,

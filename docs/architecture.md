@@ -94,7 +94,7 @@ sequenceDiagram
   participant N as Next.js
   participant DB as PostgreSQL et PostGIS
   V->>B: Autorise la géolocalisation
-  B->>C: GET /api/restaurants/nearby avec coordonnées arrondies
+  B->>C: GET /api/search avec coordonnées arrondies
   alt Réponse en cache
     C-->>B: Dix résultats
   else Absence de cache
@@ -233,6 +233,16 @@ limit 10;
 - Pour améliorer le taux de réussite du cache et protéger la vie privée, les coordonnées envoyées par le navigateur sont arrondies à une grille d'environ cent mètres (question ouverte 17). La distance affichée est alors une valeur approchée, ce qui est acceptable pour un classement de proximité.
 - Le type `geography` est préféré à `geometry` : les distances sont en mètres sur la sphère terrestre, sans projection à choisir par pays.
 
+**Réalisation (phase 16, 23/11/2026).** Le prompt 16 fait foi ; écarts avec le texte ci-dessus :
+
+- **Route** : `GET /api/search` (et non `/api/restaurants/nearby`), mince, dans `src/features/search/api`. Un seul point d'entrée pour la proximité, le nom et la zone ; paramètres validés par un schéma strict (un paramètre inconnu est refusé : aucune adresse « unique » pour contourner le cache).
+- **Fonctions** : `search_nearby_restaurants` (proximité) et `search_restaurants` (nom, zone), exposées en **SECURITY INVOKER** au-dessus de deux vues du schéma `private` (mise à jour de l'ADR-009) ; sept colonnes ; éligibilité contrôlée à chaque requête sur le statut, la visibilité, l'abonnement actif **et la date d'expiration** (le champ `visible_until` n'existe pas : c'est `subscriptions.expires_at`).
+- **Pagination par curseur** (distance, identifiant), non par décalage : la lecture reprend strictement après la dernière ligne vue, **égalités de distance comprises** (tri incrémental sur l'index de distance). Le curseur est signé (HMAC) et lié à la recherche et à la profondeur ; **profondeur maximale de cinquante résultats** (proposition de la question ouverte 18, appliquée).
+- **Arrondi** des coordonnées à **trois décimales** (environ 110 m, question ouverte 17, acceptée par le prompt), par le navigateur puis par le serveur ; avant la requête et dans la clé de cache. **Cache** : `public, s-maxage=30, stale-while-revalidate=60` : une réponse peut garder un restaurant devenu inéligible 90 secondes au plus.
+- **Nom et zone** : le nom est cherché sans accent ni majuscule (trigrammes sur le nom normalisé) ; **une zone ou une position sont exigées** (un nom seul est refusé : mesuré à plusieurs secondes sur un million de restaurants). Classement par distance si une position est connue, sinon par nom.
+- **Mesures** : [scalability.md](scalability.md), section 14 (un million de restaurants synthétiques, plans, latences à froid et à chaud).
+- **Localisation approximative** : en-têtes géographiques de Vercel, lus par le serveur seulement sur Vercel ; jamais de distance affichée ([security.md](security.md), section 25).
+
 ### ADR-004 — Paiements modulaires, confirmés uniquement par webhook
 
 **Contexte.** Le cahier demande l'intégration de SaaSPay « sous réserve de vérifier la disponibilité effective de ses API, de sa documentation et de sa couverture géographique », une architecture modulaire, des webhooks authentifiés, la protection contre les doublons et l'historique complet des transactions (partie 6.4). Une recherche sur le web, effectuée le 19 novembre 2026, n'a trouvé aucune documentation développeur pour un service nommé SaaSPay. Aucune API n'est donc supposée dans ce document.
@@ -305,6 +315,7 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 | Renvoi du code | 1 par minute par adresse e-mail, avec un délai de 60 secondes imposé par le serveur ; 10 par heure par IP (phase 10) | e-mail condensé ; IP condensée | Refus |
 | Inscription | 10 par heure par IP, et 5 par heure par adresse e-mail (phase 10) | IP condensée ; e-mail condensé | Refus |
 | Recherche publique | 60 par minute | IP | Acceptation, protégée par le cache et le pare-feu |
+| Recherche publique, pages suivantes (curseur) | 30 par 10 minutes | IP | Acceptation (phase 16) ; protège contre l'énumération page après page |
 | Téléversement de fichiers | 20 par heure | utilisateur | Refus |
 
 **Conséquences.**
@@ -410,8 +421,8 @@ Les questions ci-dessous bloquent ou orientent les phases suivantes. L'indicatio
 
 **Recherche, contenu et vie privée**
 
-17. L'arrondi des coordonnées du visiteur à une grille d'environ cent mètres (cache et vie privée, écart de distance limité) est-il acceptable ? Impact : phase 8.
-18. Quelle profondeur maximale de résultats (proposition : cinquante) et quel rayon maximal pour la recherche ? Impact : phase 8.
+17. L'arrondi des coordonnées du visiteur à une grille d'environ cent mètres (cache et vie privée, écart de distance limité) est-il acceptable ? Impact : phase 8. **Réponse (prompt 16, 23/11/2026) :** trois décimales de degré (environ 110 m), par le navigateur puis par le serveur ; la distance affichée est arrondie à la dizaine de mètres ([security.md](security.md), section 25).
+18. Quelle profondeur maximale de résultats (proposition : cinquante) et quel rayon maximal pour la recherche ? Impact : phase 8. **Réponse provisoire (prompt 16, 23/11/2026) :** proposition appliquée, **cinquante résultats** (cinq pages de dix) ; **aucun rayon maximal** (la recherche renvoie toujours les plus proches, où qu'ils soient, et l'interface affiche leur distance) : décision du propriétaire attendue.
 19. Comment les restaurants sponsorisés s'insèrent-ils dans un classement strictement géographique (proposition : un emplacement réservé, étiqueté « Sponsorisé ») ? Impact : phases 8 et 10.
 20. Combien de photos au maximum par restaurant, et quelle taille maximale avant compression ? Aucune valeur n'est fixée par le cahier. Impact : phase 6. **Réponse (prompt 14, 23/11/2026) :** huit photos au plus par restaurant ; objectif de poids de 200 Kio après préparation dans le navigateur (photo de 1 200 px, miniature de 400 px), limites dures du serveur de 1 Mio (photo) et 256 Kio (miniature) ; types WebP et JPEG ([security.md](security.md), section 23).
 

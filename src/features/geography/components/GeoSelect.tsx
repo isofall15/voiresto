@@ -33,6 +33,11 @@ export type GeoSelectProps = {
   /** Préfixe des identifiants des champs (plusieurs instances sur une page). */
   idPrefix?: string;
   disabled?: boolean;
+  /**
+   * Propose la saisie d'une localité absente des données (défaut : oui, pour l'assistant de création d'un restaurant). Faux pour une
+   * RECHERCHE : chercher une localité inexistante n'a pas de sens.
+   */
+  allowManualLocality?: boolean;
   /** Lecteur des listes (par défaut : routes publiques de l'application) ; les tests fournissent le leur. */
   fetcher?: GeoFetcher;
 };
@@ -59,6 +64,7 @@ export function GeoSelect({
   errors,
   idPrefix = 'geo',
   disabled = false,
+  allowManualLocality = true,
   fetcher = httpGeoFetcher,
 }: GeoSelectProps) {
   const t = useTranslations('geography.select');
@@ -246,7 +252,8 @@ export function GeoSelect({
       errors?.manualLocality,
   );
   // La saisie d'une localité est toujours possible une fois le pays chargé, y compris pour un pays SANS donnée géographique.
-  const showManual = countryId !== '' && loadingIndex === null && failure === null;
+  const showManual =
+    allowManualLocality && countryId !== '' && loadingIndex === null && failure === null;
 
   return (
     <div className="flex flex-col gap-5">

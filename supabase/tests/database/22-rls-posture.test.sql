@@ -125,19 +125,20 @@ select is(
   '', 'toute vue exposée est en security_invoker (aucune vue SECURITY DEFINER dans le schéma exposé)');
 
 select is(
-  (select coalesce(string_agg(p.proname, ','), '')
+  (select coalesce(string_agg(p.proname, ',' order by p.proname), '')
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
-  '', 'aucune fonction du schéma exposé n''est exécutable par les rôles de l''API (aucune RPC)');
+  'search_nearby_restaurants,search_restaurants',
+  'liste fermée des fonctions du schéma exposé exécutables par les rôles de l''API : les deux fonctions de recherche (phase 16), aucune autre RPC');
 
 select is(
   (select string_agg(p.proname, ',' order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private'
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
-  'can_edit_restaurant,has_any_permission,has_permission,has_role,is_active_account,is_admin,is_payment_owner,is_restaurant_eligible,is_restaurant_owner,storage_restaurant_id,user_has_role',
+  'can_edit_restaurant,has_any_permission,has_permission,has_role,is_active_account,is_admin,is_payment_owner,is_restaurant_eligible,is_restaurant_owner,search_normalize,storage_restaurant_id,user_has_role',
   'liste fermée des fonctions du schéma private exécutables par les rôles de l''API');
 
 select is(

@@ -72,18 +72,19 @@ select is(
   0,
   'anon et authenticated n''ont aucun privilège sur les séquences du schéma public'
 );
--- Remplace « aucune fonction exécutable » : aucune dans public ; seulement les fonctions d'aide dans private.
+-- Remplace « aucune fonction exécutable » : seules les deux fonctions de RECHERCHE (phase 16, SECURITY INVOKER) sont dans public ;
+-- les fonctions d'aide sont dans private. Liste FERMÉE : toute autre fonction exécutable par les rôles de l'API fait échouer le test.
 select is(
   (
-    select count(*)::int
+    select coalesce(string_agg(distinct p.proname, ',' order by p.proname), '')
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     cross join (values ('anon'), ('authenticated')) as r (rolname)
     where n.nspname = 'public' and has_function_privilege(r.rolname, p.oid, 'EXECUTE')
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
   ),
-  0,
-  'anon et authenticated ne peuvent exécuter aucune fonction du schéma public'
+  'search_nearby_restaurants,search_restaurants',
+  'anon et authenticated ne peuvent exécuter que les deux fonctions de recherche du schéma public (liste fermée)'
 );
 
 -- Les privilèges PAR DÉFAUT sont révoqués : un objet futur n'est pas exposé. On le prouve en créant un

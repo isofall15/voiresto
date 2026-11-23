@@ -412,6 +412,26 @@ export const iconData = {
       ['path', { d: 'm19 12-7 7-7-7' }],
     ],
   },
+  search: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'm21 21-4.34-4.34' }],
+      ['circle', { cx: '11', cy: '11', r: '8' }],
+    ],
+  },
+  locate: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['line', { x1: '2', x2: '5', y1: '12', y2: '12' }],
+      ['line', { x1: '19', x2: '22', y1: '12', y2: '12' }],
+      ['line', { x1: '12', x2: '12', y1: '2', y2: '5' }],
+      ['line', { x1: '12', x2: '12', y1: '19', y2: '22' }],
+      ['circle', { cx: '12', cy: '12', r: '7' }],
+      ['circle', { cx: '12', cy: '12', r: '3' }],
+    ],
+  },
 } as const satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof iconData;

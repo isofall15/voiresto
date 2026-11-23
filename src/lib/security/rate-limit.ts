@@ -142,6 +142,13 @@ export const RATE_LIMIT_RULES = {
   /** Action d'administration. */
   admin: { name: 'action.admin', limit: 120, windowSeconds: 60, failureMode: 'closed' },
   publicSearch: { name: 'public.search', limit: 60, windowSeconds: 60, failureMode: 'open' },
+  /**
+   * Recherche publique (prompt 16) : PAGES SUIVANTES (avec curseur) seulement, par adresse IP. Une personne qui fait défiler ses
+   * résultats en demande quatre au plus par recherche (cinquante résultats au maximum) : trente par dix minutes laissent plusieurs
+   * recherches complètes, et rendent l'énumération de la plateforme page après page inutilement lente. Complète `publicSearch`,
+   * qui compte toutes les recherches. Mode ouvert comme la lecture publique (une panne du limiteur ne bloque pas la recherche).
+   */
+  searchPages: { name: 'public.search-pages', limit: 30, windowSeconds: 10 * 60, failureMode: 'open' },
   publicRead: { name: 'public.read', limit: 120, windowSeconds: 60, failureMode: 'open' },
   /**
    * Lectures publiques de la géographie (listes déroulantes dépendantes, prompt 13) : 120 par minute et par adresse IP, en mode

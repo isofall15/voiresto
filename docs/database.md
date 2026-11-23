@@ -48,6 +48,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261121200000_geography_bounds_and_public_read.sql` | Emprise des pays (`countries.bbox_*`, quatre colonnes liées par une contrainte) ; lecture publique des subdivisions limitée aux colonnes utiles (privilèges de colonnes du rôle `anon`) |
 | `20261123120000_restaurant_management.sql` | Miniature des photos (`restaurant_photos.thumbnail_path`) ; limite de **huit photos** par restaurant (déclencheur, verrou sur la ligne du restaurant) ; `restaurant_drafts` (brouillon de l'assistant de création, une ligne par restaurateur) (phase 14) |
 | `20261123140000_menu_management.sql` | Miniature de la photo d'un menu (`restaurant_menus.thumbnail_path`, liée à `photo_path`, même format de chemin, droits de création et de modification comme `photo_path`) (phase 15) |
+| `20261123160000_proximity_search.sql` | Recherche géographique (phase 16) : extension `unaccent` ; `private.search_normalize` (minuscules et sans accents, immuable) ; index `restaurants_name_search_trgm_idx` (trigrammes du nom normalisé) et `restaurants_name_order_idx` (ordre alphabétique), partiels sur les restaurants visibles ; vues `private.searchable_restaurants` et `private.searchable_primary_photos` ; fonctions `search_nearby_restaurants` et `search_restaurants` (SECURITY INVOKER, `search_path` vide, exécutables par `anon` et `authenticated`) |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -86,6 +87,7 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Journal d'audit | `metadata`, clé étrangère sur l'auteur, partitionnement | `before_state` et `after_state` (JSON bornés), **aucune clé étrangère** sur `actor_id`, pas de partition | Un compte supprimé ou anonymisé ne doit jamais bloquer ni modifier le journal ; le partitionnement mensuel sera étudié à la montée en charge |
 | Sponsorisation | Pas de priorité | Colonne `priority` (0 à 100) | Prompt 07 ; son effet sur le classement reste la question ouverte 19 |
 | Lecture publique des restaurants | Vue `public_restaurants` à privilèges élevés (ADR-009) | Vue exposée en `security_invoker` au-dessus d'une vue du schéma `private` ; éligibilité contrôlée aussi sur la date d'expiration | Phase 8. L'analyseur de Supabase signale en erreur toute vue exposée non `security_invoker` ; la construction en deux couches l'évite sans perdre l'usage des index |
+| Recherche géographique | Fonctions « SECURITY DEFINER » du schéma `private`, appelées par une vue ou une fonction exposée (ADR-009, mise à jour de la phase 8) | Deux fonctions exposées en **SECURITY INVOKER** (`search_nearby_restaurants`, `search_restaurants`) qui lisent deux vues du schéma `private` ; la normalisation du texte (`private.search_normalize`) est exécutable par `anon`, `authenticated` et `service_role` | Prompt 16 (« RPC, SECURITY DEFINER avec `search_path` fixé **ou vue sécurisée** ») : aucune fonction SECURITY DEFINER n'est ajoutée, donc aucune alerte de l'analyseur (0028 et 0029). Le droit d'exécution de la normalisation est nécessaire : PostgreSQL contrôle le droit du rôle qui exécute l'expression, y compris pour la maintenance d'un index (sans lui, un propriétaire ne pourrait plus renommer un restaurant visible). Les listes fermées des tests 06 et 22 sont mises à jour (adaptations consignées dans la matrice) |
 | Statut d'un restaurant par le propriétaire | Retrait volontaire et réactivation par le restaurateur | Jamais par le restaurateur ; un administrateur autorisé par transition | Prompt 08 ; les opérations du propriétaire passeront par des fonctions serveur dédiées |
 | Écriture d'un administrateur | Selon la matrice de la phase 1 | Directe par l'API pour les restaurants (statut, contenu), photos, menus, suspension de compte, statut et échéance d'un abonnement, géographie, publicités, paramètres, rôles et permissions ; serveur pour le reste | Les permissions d'écriture ouvrent aussi la lecture des lignes concernées (une écriture ciblée exige de voir la ligne) |
 | Fichiers | Seaux publics ou signés, noms générés par le serveur | Seaux privés ; chemin `{restaurant_id}/{uuid}.{extension}` imposé par la politique d'envoi ; fichiers immuables | Phase 8 ; limites de 5 Mio et de types au niveau du seau |
@@ -157,6 +159,8 @@ Ce diagramme est le **cycle visé**. La base garantit les **invariants** suivant
 | Recherche de proximité | GiST partiel sur `restaurants.location`, limité aux restaurants publiquement visibles |
 | Filtre par zone | B-tree sur (`country_id`, `region_id`, `commune_id`) ; un index partiel sur chacun des cinq niveaux administratifs |
 | Recherche par nom | GIN trigramme sur `restaurants.name` |
+| Recherche par nom sans accent (phase 16) | GIN trigramme partiel sur `private.search_normalize(name)` (`restaurants_name_search_trgm_idx`, restaurants visibles) ; l'index sur le nom brut est conservé |
+| Ordre alphabétique et curseur (phase 16) | B-tree partiel sur (`name`, `id`) (`restaurants_name_order_idx`, restaurants visibles) : recherche par zone sans position, reprise par curseur (nom, identifiant) |
 | Espace restaurateur | B-tree sur `restaurants.owner_id` |
 | Page publique | Unicité de `restaurants.slug` |
 | Modération | Index partiel sur les localités saisies à la main non relues |
@@ -634,7 +638,7 @@ Chaque clé étrangère reçoit un index. Les plans d'exécution des requêtes c
 
 ## 7. Lecture publique : vues et fonctions
 
-> **Réalisé en phase 8.** La surface publique est constituée des quatre vues `public_restaurants`, `public_restaurant_photos`, `public_menu_categories` et `public_restaurant_menus`, en `security_invoker` au-dessus de vues du schéma `private` (voir [security.md](security.md), section 5.1). Les fonctions de recherche de proximité viendront avec la phase de recherche.
+> **Réalisé en phase 8.** La surface publique est constituée des quatre vues `public_restaurants`, `public_restaurant_photos`, `public_menu_categories` et `public_restaurant_menus`, en `security_invoker` au-dessus de vues du schéma `private` (voir [security.md](security.md), section 5.1). Les fonctions de recherche de proximité, de nom et de zone ont été réalisées en phase 16 (section 7.1).
 
 Aucune politique n'ouvre `restaurants`, `restaurant_photos`, `menu_categories` ni `restaurant_menus` au rôle anonyme. Les objets suivants, à colonnes explicites et filtre d'éligibilité intégré, constituent toute la surface publique (noms provisoires) :
 
@@ -643,6 +647,24 @@ Aucune politique n'ouvre `restaurants`, `restaurant_photos`, `menu_categories` n
 - vues de référentiels : pays, unités administratives, langues, prix validés.
 
 Fonctions d'aide, non exposées (schéma `private`) : appartenance d'un restaurant à l'utilisateur, détention d'une permission, éligibilité d'un restaurant. Fonctions système (appelées par les webhooks et les tâches planifiées uniquement) : création d'une intention de paiement, confirmation de paiement, expiration des abonnements, consommation d'un jeton de limitation.
+
+### 7.1. Recherche géographique (phase 16)
+
+Aucune table ni politique de plus : deux fonctions, deux vues privées, une fonction d'aide, deux index. Mesures et plans : [scalability.md](scalability.md), section 14 ; menaces et mesures : [security.md](security.md), section 25.
+
+| Objet | Rôle | Sécurité |
+| --- | --- | --- |
+| `private.searchable_restaurants` (vue) | Restaurants **éligibles** (actifs, visibles, abonnement actif et non échu dans le temps, même critère que `private.visible_restaurants` : un test compare les deux ensembles) avec leur position, leur zone, les noms normalisés et le numéro | Propriétaire des migrations (lit hors RLS) ; lecture accordée à `anon` et `authenticated` ; ni propriétaire, ni statut, ni donnée de modération |
+| `private.searchable_primary_photos` (vue) | Miniature de la photo principale des restaurants éligibles (à défaut, la photo elle-même) | Idem |
+| `private.search_normalize(text)` | Minuscules et suppression des accents (`unaccent`), **immuable** (indexable) | Exécutable par `anon`, `authenticated` et `service_role`, jamais par PUBLIC : PostgreSQL contrôle le droit du rôle qui exécute l'expression (vue ou maintenance de l'index du nom) ; fonction pure, aucune lecture de table |
+| `search_nearby_restaurants(latitude, longitude, taille, distance_après, id_après)` | Les restaurants éligibles les plus proches d'un point, par l'index GiST partiel ; curseur (distance, identifiant) | SECURITY INVOKER, `search_path` vide ; sept colonnes ; dix lignes au plus ; erreurs `22023` |
+| `search_restaurants(nom, pays, zone, quartier, latitude, longitude, taille, distance_après, nom_après, id_après)` | Recherche par nom (trigrammes, sans accent), pays, zone (une des cinq colonnes administratives), quartier ; **une zone ou une position sont exigées** ; classée par distance si un point est fourni, sinon par nom | Idem ; les jokers de `LIKE` sont neutralisés |
+
+Colonnes renvoyées par les deux fonctions, **exactement** (un test pgTAP compare la signature) : `id`, `slug`, `name`, `thumbnail_path`, `distance_m` (mètres, distance sphérique de PostGIS ; nulle sans point de départ), `phone_country_code`, `phone_number`.
+
+Règles communes : éligibilité contrôlée **à chaque requête** ; taille de page ramenée à dix (nulle : dix, zéro ou négative : un) ; latitude et longitude validées (hors bornes, NaN et infini refusés) ; curseur cohérent (les deux valeurs ou aucune) ; plans personnalisés (`plan_cache_mode = force_custom_plan`) pour que les filtres facultatifs soient simplifiés avant le choix des index. **La distance du curseur est relue par l'identifiant** : l'API sérialise les nombres décimaux avec quinze chiffres significatifs (`extra_float_digits` vaut 0), la distance reçue peut donc différer de la vraie valeur au seizième chiffre, et une comparaison stricte renverrait de nouveau la dernière ligne ou en sauterait une (défaut trouvé par le test d'intégration de l'API) ; la base recalcule la distance exacte de la dernière ligne vue avec la même expression et le même point, et ne se sert de la valeur du curseur que si ce restaurant n'est plus éligible.
+
+Le classement par distance avec filtres (nom, zone) suit une stratégie **en deux temps**, exacte dans les deux cas : on lit d'abord les mille restaurants les plus proches (en continu, la lecture s'arrête dès que la page est pleine) et on applique les filtres ; si la page n'est pas pleine, on filtre d'abord par l'index (trigrammes ou zone) puis on trie par distance. Raison et mesures : [scalability.md](scalability.md), section 14.
 
 ## 8. Politiques RLS : principes
 

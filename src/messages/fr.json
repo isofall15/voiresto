@@ -233,7 +233,52 @@
   },
   "search": {
     "title": "Recherche",
-    "provisionalNotice": "Page provisoire : la recherche arrive bientôt."
+    "intro": "Trouvez les restaurants les plus proches de vous.",
+    "nearMe": {
+      "title": "Autour de moi"
+    },
+    "manual": {
+      "title": "Chercher par zone",
+      "hint": "Choisissez un pays, une région ou une ville. Vous pouvez aussi écrire un nom.",
+      "name": "Nom du restaurant",
+      "nameHint": "3 lettres au moins.",
+      "nameShort": "Écrivez au moins 3 lettres.",
+      "neighborhood": "Quartier",
+      "neighborhoodNeedsArea": "Choisissez d’abord une région ou une ville.",
+      "needCriterion": "Choisissez un pays ou écrivez un nom.",
+      "needScope": "Choisissez aussi un pays, ou utilisez « Autour de moi ».",
+      "submit": "Rechercher"
+    },
+    "approximate": {
+      "button": "Utiliser ma connexion",
+      "hint": "Position approximative, déduite de votre connexion. Les distances ne sont pas affichées.",
+      "notice": "Résultats autour de votre connexion (approximatif). Les distances ne sont pas affichées.",
+      "noticeCity": "Résultats autour de {city} (approximatif). Les distances ne sont pas affichées.",
+      "unavailable": "Position approximative indisponible. Cherchez par zone."
+    },
+    "results": {
+      "title": "Résultats",
+      "loading": "Recherche en cours…",
+      "empty": "Aucun restaurant trouvé.",
+      "emptyHint": "Essayez une autre zone ou un autre nom.",
+      "more": "Voir plus",
+      "moreLoading": "Chargement…",
+      "moreError": "Les restaurants suivants n’ont pas pu être chargés. Réessayez.",
+      "limit": "Vous avez vu les 50 plus proches. Précisez votre recherche pour en voir d’autres.",
+      "end": "Vous avez tout vu.",
+      "error": "La recherche n’a pas abouti. Vérifiez votre connexion.",
+      "retry": "Réessayer",
+      "tooMany": "Trop de recherches. Patientez un instant, puis réessayez."
+    },
+    "card": {
+      "whatsapp": "WhatsApp",
+      "whatsappLabel": "Écrire à {name} sur WhatsApp",
+      "menu": "Voir le menu",
+      "menuLabel": "Voir le menu de {name}",
+      "distanceLabel": "Distance : {distance}",
+      "photoAlt": "Photo de {name}",
+      "noPhoto": "Pas de photo"
+    }
   },
   "subscription": {
     "title": "Abonnement"
@@ -602,5 +647,19 @@
     },
     "actionFor": "{name} : {action}",
     "locked": "Ce restaurant ne peut plus être modifié."
+  },
+  "geolocation": {
+    "button": "Autour de moi",
+    "hint": "Votre position sert seulement à trouver les restaurants proches.",
+    "locating": "Recherche de votre position…",
+    "refresh": "Actualiser ma position",
+    "retry": "Réessayer",
+    "denied": "Vous avez refusé la position.",
+    "deniedHelp": "Pour l’autoriser, ouvrez les réglages de votre navigateur. Vous pouvez aussi chercher par zone.",
+    "unavailable": "La position n’est pas disponible pour le moment.",
+    "timeout": "La position met trop de temps à répondre.",
+    "unsupported": "Cet appareil ne peut pas donner sa position.",
+    "saved": "Position mémorisée {when}.",
+    "forget": "Oublier ma position"
   }
 }

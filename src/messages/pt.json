@@ -19,8 +19,53 @@
     "provisionalNotice": "Página provisória: o site está em construção."
   },
   "search": {
-    "title": "Pesquisar",
-    "provisionalNotice": "Página provisória: a pesquisa chegará em breve."
+    "title": "Pesquisa",
+    "intro": "Encontre os restaurantes mais perto de você.",
+    "nearMe": {
+      "title": "Perto de mim"
+    },
+    "manual": {
+      "title": "Pesquisar por zona",
+      "hint": "Escolha um país, uma região ou uma cidade. Você também pode escrever um nome.",
+      "name": "Nome do restaurante",
+      "nameHint": "Pelo menos 3 letras.",
+      "nameShort": "Escreva pelo menos 3 letras.",
+      "neighborhood": "Bairro",
+      "neighborhoodNeedsArea": "Escolha primeiro uma região ou uma cidade.",
+      "needCriterion": "Escolha um país ou escreva um nome.",
+      "needScope": "Escolha também um país ou use “Perto de mim”.",
+      "submit": "Pesquisar"
+    },
+    "approximate": {
+      "button": "Usar minha conexão",
+      "hint": "Posição aproximada, deduzida da sua conexão. As distâncias não são mostradas.",
+      "notice": "Resultados perto da sua conexão (aproximado). As distâncias não são mostradas.",
+      "noticeCity": "Resultados perto de {city} (aproximado). As distâncias não são mostradas.",
+      "unavailable": "Posição aproximada indisponível. Pesquise por zona."
+    },
+    "results": {
+      "title": "Resultados",
+      "loading": "Pesquisando…",
+      "empty": "Nenhum restaurante encontrado.",
+      "emptyHint": "Tente outra zona ou outro nome.",
+      "more": "Ver mais",
+      "moreLoading": "Carregando…",
+      "moreError": "Não foi possível carregar os próximos restaurantes. Tente novamente.",
+      "limit": "Você viu os 50 mais próximos. Refine sua pesquisa para ver outros.",
+      "end": "Você viu tudo.",
+      "error": "A pesquisa não funcionou. Verifique sua conexão.",
+      "retry": "Tentar novamente",
+      "tooMany": "Pesquisas demais. Aguarde um instante e tente novamente."
+    },
+    "card": {
+      "whatsapp": "WhatsApp",
+      "whatsappLabel": "Escrever para {name} no WhatsApp",
+      "menu": "Ver o menu",
+      "menuLabel": "Ver o menu de {name}",
+      "distanceLabel": "Distância: {distance}",
+      "photoAlt": "Foto de {name}",
+      "noPhoto": "Sem foto"
+    }
   },
   "errors": {
     "notFound": {
@@ -588,5 +633,19 @@
     },
     "actionFor": "{name}: {action}",
     "locked": "Este restaurante já não pode ser modificado."
+  },
+  "geolocation": {
+    "button": "Perto de mim",
+    "hint": "Sua posição serve apenas para encontrar os restaurantes próximos.",
+    "locating": "Procurando sua posição…",
+    "refresh": "Atualizar minha posição",
+    "retry": "Tentar novamente",
+    "denied": "Você recusou a posição.",
+    "deniedHelp": "Para permitir, abra as configurações do navegador. Você também pode pesquisar por zona.",
+    "unavailable": "A posição não está disponível no momento.",
+    "timeout": "A posição está demorando demais para responder.",
+    "unsupported": "Este aparelho não consegue informar a posição.",
+    "saved": "Posição guardada {when}.",
+    "forget": "Esquecer minha posição"
   }
 }
