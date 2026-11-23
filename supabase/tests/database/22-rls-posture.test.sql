@@ -92,7 +92,7 @@ select is(
    where n.nspname = 'public' and c.relkind = 'r'
      and (has_any_column_privilege('authenticated', c.oid, 'INSERT') or has_any_column_privilege('authenticated', c.oid, 'UPDATE')
           or has_table_privilege('authenticated', c.oid, 'DELETE'))),
-  'administrative_regions,advertisements,countries,country_admin_levels,country_payment_methods,currencies,menu_categories,notifications,platform_settings,pricing_plans,profiles,restaurant_menus,restaurant_photos,restaurants,subscriptions,user_permissions,user_roles',
+  'administrative_regions,advertisements,countries,country_admin_levels,country_payment_methods,currencies,menu_categories,notifications,platform_settings,pricing_plans,profiles,restaurant_drafts,restaurant_menus,restaurant_photos,restaurants,subscriptions,user_permissions,user_roles',
   'liste exacte des tables où un compte connecté peut écrire (sous contrôle des politiques)');
 
 select is(

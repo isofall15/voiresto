@@ -382,5 +382,123 @@
       "warningsTitle": "To check",
       "fixErrors": "Correct the fields marked."
     }
+  },
+  "manageRestaurants": {
+    "list": {
+      "title": "My restaurants",
+      "add": "Add a restaurant",
+      "emptyTitle": "No restaurant yet",
+      "emptyText": "Add your first restaurant so customers can find you.",
+      "noPhoto": "No photo"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending_payment": "Payment due",
+      "active": "Active",
+      "inactive": "Inactive",
+      "suspended": "Suspended",
+      "archived": "Archived"
+    },
+    "subscription": {
+      "pending": "Subscription pending",
+      "active": "Subscription active",
+      "expired": "Subscription expired",
+      "suspended": "Subscription suspended",
+      "canceled": "Subscription canceled",
+      "payment_failed": "Payment failed"
+    },
+    "wizard": {
+      "title": "New restaurant",
+      "editTitle": "Edit restaurant",
+      "progress": "Step {current} of {total}",
+      "steps": {
+        "identity": "Your restaurant",
+        "contact": "Contact",
+        "place": "Place",
+        "position": "GPS position"
+      },
+      "name": {
+        "label": "Restaurant name",
+        "placeholder": "Awa’s Kitchen"
+      },
+      "description": {
+        "label": "Description (optional)",
+        "hint": "A few words about your food."
+      },
+      "phone": {
+        "label": "Phone and WhatsApp",
+        "hint": "The same number is used for calls and for WhatsApp.",
+        "placeholder": "77 123 45 67",
+        "dialLabel": "Country dialling code",
+        "dialPlaceholder": "Code"
+      },
+      "neighborhood": {
+        "label": "Neighborhood",
+        "placeholder": "Medina"
+      },
+      "next": "Next",
+      "back": "Back",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "draftResumed": "Your draft has been restored.",
+      "restart": "Start over"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This text is too long.",
+      "invalid": "This text contains characters that are not allowed.",
+      "phoneInvalid": "Invalid number. Type digits only.",
+      "phoneDialRequired": "Choose the country of the number.",
+      "levelsIncomplete": "Choose every place from the lists."
+    },
+    "detail": {
+      "title": "My restaurant",
+      "back": "Back to my restaurants",
+      "edit": "Edit",
+      "contact": "Contact",
+      "paymentHint": "Your restaurant will be visible once the subscription is paid.",
+      "suspendedHint": "This restaurant is suspended. You can no longer edit it.",
+      "archivedHint": "This restaurant is archived. It is no longer visible.",
+      "editLocked": "This restaurant can no longer be edited."
+    },
+    "archive": {
+      "open": "Archive",
+      "title": "Archive this restaurant?",
+      "text": "The restaurant will no longer be visible and you will not be able to edit it.",
+      "confirm": "Yes, archive",
+      "cancel": "No, keep it",
+      "working": "Archiving…",
+      "close": "Close"
+    }
+  },
+  "restaurantPhotos": {
+    "title": "Photos",
+    "count": "{count} of {max} photos",
+    "add": "Add photos",
+    "limit": "You have reached the maximum of {max} photos.",
+    "empty": "No photos yet.",
+    "progress": "Uploading {done} of {total}…",
+    "added": "Photos added.",
+    "primary": "Main photo",
+    "makePrimary": "Make main photo",
+    "moveEarlier": "Move photo earlier",
+    "moveLater": "Move photo later",
+    "delete": "Delete",
+    "deleteTitle": "Delete this photo?",
+    "deleteText": "The photo will be erased.",
+    "deleteConfirm": "Yes, delete",
+    "cancel": "No, keep it",
+    "errors": {
+      "notImage": "This file is not an image.",
+      "unreadable": "This image cannot be read.",
+      "tooLarge": "This image is too large.",
+      "invalidFile": "This file was refused. Choose a photo.",
+      "limitReached": "The maximum number of photos has been reached.",
+      "uploadFailed": "Upload failed. Try again.",
+      "rateLimited": "Too many uploads. Try again in a moment.",
+      "generic": "Something went wrong. Try again in a moment."
+    },
+    "close": "Close"
   }
 }

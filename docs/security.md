@@ -202,7 +202,7 @@ Notation : chaque menace a un identifiant (M1 à M20) repris par les tests ([no
 
 - Types autorisés limités (JPEG, PNG, WebP) ; SVG refusé.
 - Le type réel est déterminé par la signature du fichier, non par l'extension ni l'en-tête fourni.
-- Poids et dimensions maximaux contrôlés côté serveur, en plus des limites du seau ; nombre de photos par restaurant limité (question ouverte 20).
+- Poids et dimensions maximaux contrôlés côté serveur, en plus des limites du seau ; huit photos au plus par restaurant (garanti par la base, section 23).
 - Envoi direct vers Storage par adresse signée émise après contrôle de l'identité, de la propriété et des quotas (les fonctions serveur ont une limite de taille de requête) ; le fichier arrive dans une zone de quarantaine, est contrôlé et ré-encodé côté serveur en WebP (ce qui supprime métadonnées et contenu parasite), puis déplacé vers le dossier public. La bibliothèque de traitement sera choisie en phase 6 selon la règle des dépendances.
 - Compression préalable dans le navigateur pour alléger l'envoi sur réseau lent, sans jamais s'y fier pour la sécurité.
 - Noms générés par le serveur (identifiants aléatoires), chemins imposés `{restaurant_id}/…`.
@@ -328,12 +328,16 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `profiles` | Lire | authenticated | Son profil, `users:read` ou `users:suspend` | `profiles_select_own_or_admin` |
 | `profiles` | Modifier | authenticated | Son profil (compte actif) ou `users:suspend` ; le déclencheur réserve nom, téléphone et langue au titulaire, et l'état du compte à `users:suspend` | `profiles_update_own_or_suspend` |
 | `refunds` | Lire | authenticated | Propriétaire du paiement ou `payments:read_all` | `refunds_select_own_or_admin` |
+| `restaurant_drafts` | Lire | authenticated | Son propre brouillon (compte actif) | `restaurant_drafts_select_own` |
+| `restaurant_drafts` | Créer | authenticated | `owner_id` = identité, compte actif, rôle restaurateur ; colonnes `owner_id`, `step`, `data` | `restaurant_drafts_insert_own` |
+| `restaurant_drafts` | Modifier | authenticated | Son propre brouillon (compte actif) ; colonnes `step` et `data` (jamais le propriétaire) | `restaurant_drafts_update_own` |
+| `restaurant_drafts` | Supprimer | authenticated | Son propre brouillon | `restaurant_drafts_delete_own` |
 | `restaurant_menus` | Lire | authenticated | Propriétaire du restaurant, `menus:read_all` ou `menus:moderate` | `restaurant_menus_select_own_or_admin` |
 | `restaurant_menus` | Créer | authenticated | Restaurant modifiable par l'appelant (quinze menus au plus par catégorie : déclencheur) | `restaurant_menus_insert_owner` |
 | `restaurant_menus` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_update_owner_or_moderator` |
 | `restaurant_menus` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_delete_owner_or_moderator` |
 | `restaurant_photos` | Lire | authenticated | Propriétaire du restaurant, `restaurants:read_all` ou `restaurants:moderate` | `restaurant_photos_select_own_or_admin` |
-| `restaurant_photos` | Créer | authenticated | Restaurant modifiable par l'appelant | `restaurant_photos_insert_owner` |
+| `restaurant_photos` | Créer | authenticated | Restaurant modifiable par l'appelant (huit photos au plus : déclencheur ; miniature en colonne de création) | `restaurant_photos_insert_owner` |
 | `restaurant_photos` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `restaurants:moderate` ; colonnes `position`, `is_primary`, `alt_text` | `restaurant_photos_update_owner_or_moderator` |
 | `restaurant_photos` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `restaurants:moderate` | `restaurant_photos_delete_owner_or_moderator` |
 | `restaurants` | Lire | authenticated | Propriétaire, ou l'une des permissions `restaurants:read_all`, `moderate`, `activate`, `suspend`, `deactivate`, `delete` | `restaurants_select_own_or_admin` |
@@ -600,14 +604,14 @@ La stratégie complète, avec les valeurs initiales et le comportement en cas d'
 | --- | --- |
 | Identité | Inscription demandée (`user.signup_requested`), adresse e-mail vérifiée (`user.email_verified`), connexion réussie de tout compte (`user.signed_in`, le rôle le plus élevé est consigné), déconnexion (`user.signed_out`), échecs de connexion répétés (`user.login_failed_repeatedly`, le compte visé n’est désigné que par une empreinte), modification du profil (`profile.update`), demande de code de récupération (`user.password_reset_requested`, anonyme), mot de passe réinitialisé (`user.password_reset`), mot de passe changé depuis le profil (`user.password_changed`), changement refusé pour mot de passe actuel incorrect (`user.password_change_failed`, résultat `denied`), changement d’e-mail, suppression ou anonymisation d'un compte |
 | Droits | Attribution ou retrait d'un rôle, octroi ou retrait d'une permission, création d'un administrateur |
-| Restaurants | Création, suppression, changement de statut (activation, désactivation, suspension), modification des champs sensibles (téléphone, coordonnées, propriétaire : noms des champs seulement), modération |
+| Restaurants | Création (`restaurant.create`), modification (`restaurant.update`), archivage par le propriétaire (`restaurant.archive`), suppression définitive par le superadministrateur (`restaurant.delete`), suppression d'une photo (`restaurant_photo.delete`), changement de statut (activation, désactivation, suspension), modification des champs sensibles (téléphone, coordonnées, propriétaire : noms des champs seulement), modération |
 | Abonnements | Création, prolongation, suspension, annulation, modification manuelle |
 | Paiements | Initiation, confirmation, échec, divergence de montant ou de devise, signature invalide, remboursement |
 | Tarifs et paramètres | Création et validation d'un tarif, modification d'un paramètre |
 | Sécurité | Refus d'autorisation sur une ressource sensible, accès refusé à l'administration, usage de la clé `service_role` hors parcours attendu |
 | Exploitation | Exécution et échec d'une tâche planifiée, rotation de secret (saisie manuelle) |
 
-Ne sont pas journalisés : la consultation des pages publiques et les modifications ordinaires de contenu (description, photos, menus), pour éviter le bruit et le stockage inutile.
+Ne sont pas journalisés : la consultation des pages publiques et les modifications ordinaires de contenu (description, ajout et ordre des photos, menus), pour éviter le bruit et le stockage inutile.
 
 ### 10.2. Propriétés exigées
 
@@ -825,7 +829,7 @@ Toutes les fonctionnalités suivantes DOIVENT les utiliser, sans exception. Code
 3. **Le schéma est strict** (`z.strictObject`) ; les erreurs de validation ne renvoient que des codes par champ (`too_small`, `invalid_format`, `too_short`...), jamais les valeurs reçues.
 4. **Aucune erreur détaillée n'atteint le client** : `{ ok: false, error: { code, errorId } }` ; l'erreur d'origine est dans les journaux avec le même `errorId`.
 5. **Une action sensible déclare son audit** (`audit: { action, resourceType, resourceId }`), refus compris.
-6. **La clé de service n'est jamais utilisée pour l'opération d'un utilisateur ordinaire** : les gardes et `safeAction` utilisent le client de l'utilisateur ; seul `auditLog()` écrit avec la clé de service.
+6. **La clé de service n'est jamais utilisée pour l'opération d'un utilisateur ordinaire** : les gardes et `safeAction` utilisent le client de l'utilisateur ; seul `auditLog()` écrit avec la clé de service. **Seule exception documentée (phase 14)** : les transitions de statut d'un restaurant que la base refuse à un client (brouillon vers attente de paiement, archivage), faites par `src/features/restaurants/services/restaurant-status.ts` APRÈS la garde de propriété et avec le statut de départ attendu dans la requête (section 23).
 7. **Aucun `console.*`** dans `src/` : le logger expurge.
 
 ### 21.2. Gardes : décisions
@@ -869,3 +873,34 @@ Mesures (CLAUDE.md, section 5) pour les listes déroulantes dépendantes et la s
 | Bundle du navigateur | Les règles de saisie du navigateur n'importent pas Zod ; parité avec les schémas du serveur vérifiée par un test | Test de parité |
 
 Limite connue : les réponses publiques sont mises en cache par le réseau de diffusion pendant une heure ; une correction de données est visible après ce délai (ou après invalidation par étiquette côté serveur).
+
+## 23. Gestion des restaurants et des photos (phase 14)
+
+Code : `src/features/restaurants/` et `src/features/restaurant-photos/` ; pages minces sous `(dashboard)/dashboard/restaurants/`. Tests : [non-regression-matrix.md](non-regression-matrix.md), NR-T116 à NR-T126.
+
+### 23.1. Création, modification, statuts
+
+- **Toute entrée est revalidée côté serveur** par un schéma strict (`createRestaurantSchema`, `updateRestaurantSchema`) : champs obligatoires du cahier (partie 4.2), indicatif, numéro, coordonnées, texte brut. La chaîne géographique est revérifiée avec l'état courant de la base (`checkGeoChain`, phase 13). **Un champ inconnu est refusé** : `ownerId`, `status`, `isPubliclyVisible`, `slug` envoyés par le navigateur donnent une erreur de validation et ne sont jamais appliqués (la base les refuserait aussi : privilèges de colonnes et déclencheurs).
+- **Le propriétaire est l'identité de la session** (`auth.userId`) ; l'identifiant d'URL est généré par le serveur (nom simplifié, suffixe aléatoire, nouvel essai si la base signale un doublon).
+- **Création** : écriture avec le client de l'utilisateur (RLS) en statut « brouillon », non visible ; l'abonnement « en attente » est créé par la base. Le serveur passe ensuite le restaurant en « attente de paiement » (fiche complète) ; si ce passage échoue, le brouillon créé est supprimé (aucun doublon à la nouvelle tentative). **Jamais visible avant le paiement** : visible = restaurant actif ET abonnement actif.
+- **Modification** : garde de propriété (`access.kind === 'owner'` : « introuvable » pour le restaurant d'un autre, indiscernable d'un restaurant inexistant), puis écriture sous la RLS (aucune ligne modifiée pour un restaurant suspendu ou archivé : « interdit »).
+- **Archivage** (suppression logique) : confirmation explicite obligatoire (`confirm: true`), restaurant du propriétaire, ni suspendu ni déjà archivé ; consigné dans `audit_logs`. **Suppression définitive** : superadministrateur seulement (rôle exact), restaurant déjà archivé, refusée si des paiements ou une sponsorisation existent ; consignée.
+- **Exception à la règle 6 de la section 21.1** : la base refuse à un client tout changement de statut. Les deux transitions du propriétaire (brouillon vers attente de paiement, archivage) passent par le client administrateur dans `restaurant-status.ts`, après la garde, chacune avec son statut de départ dans la requête (`.eq('status', 'draft')`, `.in('status', [...])`) : aucune autre transition n'est possible par ce chemin.
+- **Brouillon de l'assistant** : table `restaurant_drafts` (une ligne par restaurateur, RLS), schéma strict à l'écriture et à la lecture.
+
+### 23.2. Photos
+
+1. **Préparation** (`prepareRestaurantPhotoUploadAction`, limite de débit « envois » : 20 par heure) : identité, propriété, huit photos au plus ; le serveur **génère les noms** (`{restaurant}/{uuid}.{webp|jpg}`, photo et miniature) et obtient du stockage, avec l'identité de l'utilisateur (la RLS du stockage s'applique), une adresse d'envoi à usage unique par fichier, plus un **emplacement signé** (HMAC, domaine `photo-slot:`, 15 minutes, lié au restaurant et aux chemins).
+2. **Envoi direct** du navigateur vers Supabase Storage avec ce jeton (aucun fichier ne transite par le serveur de l'application). Le navigateur a d'abord préparé l'image : 1 200 px au plus, miniature de 400 px, WebP (JPEG à défaut), objectif de moins de 200 Kio, métadonnées supprimées par le ré-encodage.
+3. **Enregistrement** (`registerRestaurantPhotoAction`) : le serveur vérifie la signature de l'emplacement, puis **relit les fichiers** : taille déclarée par le stockage avant tout téléchargement, **type réel par la signature binaire** (WebP ou JPEG seulement, identique à l'extension du chemin), dimensions lues dans l'en-tête, poids (limite dure : 1 Mio la photo, 256 Kio la miniature). **Tout fichier invalide est supprimé du stockage** et la photo n'est pas enregistrée. Le texte alternatif est le nom du restaurant (mis à jour avec lui).
+4. **Affichage** : seaux privés, adresses signées d'une heure, composant `AppImage` (option `unoptimized` pour ces adresses : leur jeton change à chaque affichage).
+
+**Écarts et limites connus.**
+
+- **Pas de ré-encodage côté serveur** (M5 le prévoyait) : aucune bibliothèque de traitement d'image n'est embarquée à l'exécution (poids, maintenance). Un client qui contourne l'interface peut donc envoyer un JPEG avec ses métadonnées, dans les limites de poids et de dimensions ; l'image n'est jamais publique tant que le restaurant n'est pas éligible, et n'est servie que par adresse signée.
+- **Fichiers orphelins** : un client qui obtient une adresse d'envoi et n'appelle pas l'enregistrement laisse un fichier dans son propre dossier (au plus quelques-uns par préparation, 20 préparations par heure). Le nettoyage périodique des fichiers non référencés reste à écrire avec les tâches planifiées (ADR-005).
+- **Fichier envoyé directement par l'API de stockage** (session volée ou compte du restaurateur lui-même) : refusé hors de son dossier et hors du format de nom par la politique du stockage ; il reste soumis au seau (5 Mio, types JPEG, PNG, WebP) mais n'est référencé par aucune photo tant que l'enregistrement ne l'a pas validé.
+
+### 23.3. Tests de sécurité du prompt 14
+
+Appels directs de l'API (`tests/supabase/restaurant-management.test.ts`) : un restaurateur A ne lit, ne modifie, ne supprime et ne téléverse rien dans le restaurant d'un restaurateur B ; exécutable renommé en .jpg, fichier trop lourd, image trop large : rejetés ET supprimés du stockage ; statut, visibilité et propriétaire refusés ; limite de huit photos sous douze insertions simultanées. Politiques : `supabase/tests/database/28-restaurant-management.test.sql`. Parcours : `tests/e2e/restaurants.spec.ts`.

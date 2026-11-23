@@ -368,5 +368,123 @@
       "warningsTitle": "A verificar",
       "fixErrors": "Corrija os campos assinalados."
     }
+  },
+  "manageRestaurants": {
+    "list": {
+      "title": "Meus restaurantes",
+      "add": "Adicionar um restaurante",
+      "emptyTitle": "Ainda não há restaurantes",
+      "emptyText": "Adicione o seu primeiro restaurante para que os seus clientes o encontrem.",
+      "noPhoto": "Sem foto"
+    },
+    "status": {
+      "draft": "Rascunho",
+      "pending_payment": "Pagamento pendente",
+      "active": "Ativo",
+      "inactive": "Inativo",
+      "suspended": "Suspenso",
+      "archived": "Arquivado"
+    },
+    "subscription": {
+      "pending": "Assinatura pendente",
+      "active": "Assinatura ativa",
+      "expired": "Assinatura expirada",
+      "suspended": "Assinatura suspensa",
+      "canceled": "Assinatura cancelada",
+      "payment_failed": "Pagamento falhou"
+    },
+    "wizard": {
+      "title": "Novo restaurante",
+      "editTitle": "Modificar o restaurante",
+      "progress": "Passo {current} de {total}",
+      "steps": {
+        "identity": "O seu restaurante",
+        "contact": "Contacto",
+        "place": "Local",
+        "position": "Posição GPS"
+      },
+      "name": {
+        "label": "Nome do restaurante",
+        "placeholder": "Casa da Awa"
+      },
+      "description": {
+        "label": "Descrição (opcional)",
+        "hint": "Algumas palavras sobre a sua cozinha."
+      },
+      "phone": {
+        "label": "Telefone e WhatsApp",
+        "hint": "O mesmo número serve para chamadas e para WhatsApp.",
+        "placeholder": "77 123 45 67",
+        "dialLabel": "Indicativo do país",
+        "dialPlaceholder": "Indicativo"
+      },
+      "neighborhood": {
+        "label": "Bairro",
+        "placeholder": "Medina"
+      },
+      "next": "Seguinte",
+      "back": "Voltar",
+      "save": "Guardar",
+      "saving": "A guardar…",
+      "cancel": "Cancelar",
+      "draftResumed": "O seu rascunho foi recuperado.",
+      "restart": "Recomeçar"
+    },
+    "errors": {
+      "required": "Este campo é obrigatório.",
+      "tooLong": "Este texto é demasiado longo.",
+      "invalid": "Este texto contém caracteres não permitidos.",
+      "phoneInvalid": "Número inválido. Escreva apenas os algarismos.",
+      "phoneDialRequired": "Escolha o país do número.",
+      "levelsIncomplete": "Escolha todos os locais das listas."
+    },
+    "detail": {
+      "title": "O meu restaurante",
+      "back": "Voltar aos meus restaurantes",
+      "edit": "Modificar",
+      "contact": "Contacto",
+      "paymentHint": "O seu restaurante ficará visível depois do pagamento da assinatura.",
+      "suspendedHint": "Este restaurante está suspenso. Já não o pode modificar.",
+      "archivedHint": "Este restaurante está arquivado. Já não está visível.",
+      "editLocked": "Este restaurante já não pode ser modificado."
+    },
+    "archive": {
+      "open": "Arquivar",
+      "title": "Arquivar este restaurante?",
+      "text": "O restaurante deixará de estar visível e já não o poderá modificar.",
+      "confirm": "Sim, arquivar",
+      "cancel": "Não, manter",
+      "working": "A arquivar…",
+      "close": "Fechar"
+    }
+  },
+  "restaurantPhotos": {
+    "title": "Fotos",
+    "count": "{count} de {max} fotos",
+    "add": "Adicionar fotos",
+    "limit": "Atingiu o máximo de {max} fotos.",
+    "empty": "Ainda não há fotos.",
+    "progress": "A enviar {done} de {total}…",
+    "added": "Fotos adicionadas.",
+    "primary": "Foto principal",
+    "makePrimary": "Escolher como principal",
+    "moveEarlier": "Avançar a foto",
+    "moveLater": "Recuar a foto",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar esta foto?",
+    "deleteText": "A foto será apagada.",
+    "deleteConfirm": "Sim, eliminar",
+    "cancel": "Não, manter",
+    "errors": {
+      "notImage": "Este ficheiro não é uma imagem.",
+      "unreadable": "Não é possível ler esta imagem.",
+      "tooLarge": "Esta imagem é demasiado pesada.",
+      "invalidFile": "Ficheiro recusado. Escolha uma foto.",
+      "limitReached": "Foi atingido o número máximo de fotos.",
+      "uploadFailed": "O envio falhou. Tente novamente.",
+      "rateLimited": "Demasiados envios. Tente novamente dentro de instantes.",
+      "generic": "Ocorreu um erro. Tente novamente dentro de instantes."
+    },
+    "close": "Fechar"
   }
 }

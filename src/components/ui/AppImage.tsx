@@ -24,6 +24,12 @@ type AppImageBase = {
   /** Image principale de la première vue : chargée tout de suite, les autres sont différées. */
   priority?: boolean;
   rounded?: keyof typeof radii;
+  /**
+   * Image servie telle quelle, sans passer par l'optimiseur de Next.js. Réservé aux adresses SIGNÉES des seaux privés (photos des
+   * restaurants) : leur jeton change à chaque affichage, l'optimiseur ne pourrait jamais réutiliser son cache. Ces images sont
+   * déjà préparées (WebP, 1 200 px au plus, miniature de 400 px) avant leur envoi.
+   */
+  unoptimized?: boolean;
   className?: string;
 };
 
@@ -44,6 +50,7 @@ export function AppImage({
   sizes = '100vw',
   priority = false,
   rounded = 'lg',
+  unoptimized = false,
   className,
 }: AppImageProps) {
   if (!decorative && (!alt || alt.trim() === '')) {
@@ -67,6 +74,7 @@ export function AppImage({
         fill
         sizes={sizes}
         priority={priority}
+        unoptimized={unoptimized}
         className="object-cover"
       />
     </div>

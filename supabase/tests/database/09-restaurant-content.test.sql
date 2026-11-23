@@ -21,7 +21,7 @@ where c.iso2 = 'SN';
 -- ---------------------------------------------------------------------------------------------------------
 select columns_are(
   'public', 'restaurant_photos',
-  array['id', 'restaurant_id', 'storage_path', 'position', 'is_primary', 'alt_text', 'content_type', 'width', 'height', 'byte_size', 'created_at'],
+  array['id', 'restaurant_id', 'storage_path', 'position', 'is_primary', 'alt_text', 'content_type', 'width', 'height', 'byte_size', 'created_at', 'thumbnail_path'],
   'restaurant_photos : colonnes exactes'
 );
 select columns_are(

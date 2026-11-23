@@ -382,5 +382,123 @@
       "warningsTitle": "À vérifier",
       "fixErrors": "Corrigez les champs signalés."
     }
+  },
+  "manageRestaurants": {
+    "list": {
+      "title": "Mes restaurants",
+      "add": "Ajouter un restaurant",
+      "emptyTitle": "Aucun restaurant pour l’instant",
+      "emptyText": "Ajoutez votre premier restaurant pour que vos clients vous trouvent.",
+      "noPhoto": "Pas de photo"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "pending_payment": "Paiement attendu",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "suspended": "Suspendu",
+      "archived": "Archivé"
+    },
+    "subscription": {
+      "pending": "Abonnement en attente",
+      "active": "Abonnement actif",
+      "expired": "Abonnement expiré",
+      "suspended": "Abonnement suspendu",
+      "canceled": "Abonnement annulé",
+      "payment_failed": "Paiement échoué"
+    },
+    "wizard": {
+      "title": "Nouveau restaurant",
+      "editTitle": "Modifier le restaurant",
+      "progress": "Étape {current} sur {total}",
+      "steps": {
+        "identity": "Votre restaurant",
+        "contact": "Contact",
+        "place": "Lieu",
+        "position": "Position GPS"
+      },
+      "name": {
+        "label": "Nom du restaurant",
+        "placeholder": "Chez Awa"
+      },
+      "description": {
+        "label": "Description (facultative)",
+        "hint": "Quelques mots sur votre cuisine."
+      },
+      "phone": {
+        "label": "Téléphone et WhatsApp",
+        "hint": "Le même numéro sert pour les appels et pour WhatsApp.",
+        "placeholder": "77 123 45 67",
+        "dialLabel": "Indicatif du pays",
+        "dialPlaceholder": "Indicatif"
+      },
+      "neighborhood": {
+        "label": "Quartier",
+        "placeholder": "Médina"
+      },
+      "next": "Suivant",
+      "back": "Retour",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "draftResumed": "Votre brouillon a été repris.",
+      "restart": "Recommencer"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Ce texte est trop long.",
+      "invalid": "Ce texte contient des caractères non autorisés.",
+      "phoneInvalid": "Numéro invalide. Tapez seulement les chiffres.",
+      "phoneDialRequired": "Choisissez le pays du numéro.",
+      "levelsIncomplete": "Choisissez tous les lieux des listes."
+    },
+    "detail": {
+      "title": "Mon restaurant",
+      "back": "Retour à mes restaurants",
+      "edit": "Modifier",
+      "contact": "Contact",
+      "paymentHint": "Votre restaurant sera visible après le paiement de l’abonnement.",
+      "suspendedHint": "Ce restaurant est suspendu. Vous ne pouvez plus le modifier.",
+      "archivedHint": "Ce restaurant est archivé. Il n’est plus visible.",
+      "editLocked": "Ce restaurant ne peut plus être modifié."
+    },
+    "archive": {
+      "open": "Archiver",
+      "title": "Archiver ce restaurant ?",
+      "text": "Le restaurant ne sera plus visible et vous ne pourrez plus le modifier.",
+      "confirm": "Oui, archiver",
+      "cancel": "Non, garder",
+      "working": "Archivage…",
+      "close": "Fermer"
+    }
+  },
+  "restaurantPhotos": {
+    "title": "Photos",
+    "count": "{count} sur {max} photos",
+    "add": "Ajouter des photos",
+    "limit": "Vous avez atteint le maximum de {max} photos.",
+    "empty": "Aucune photo pour l’instant.",
+    "progress": "Envoi {done} sur {total}…",
+    "added": "Photos ajoutées.",
+    "primary": "Photo principale",
+    "makePrimary": "Choisir comme principale",
+    "moveEarlier": "Avancer la photo",
+    "moveLater": "Reculer la photo",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cette photo ?",
+    "deleteText": "La photo sera effacée.",
+    "deleteConfirm": "Oui, supprimer",
+    "cancel": "Non, garder",
+    "errors": {
+      "notImage": "Ce fichier n’est pas une image.",
+      "unreadable": "Cette image ne peut pas être lue.",
+      "tooLarge": "Cette image est trop lourde.",
+      "invalidFile": "Ce fichier est refusé. Choisissez une photo.",
+      "limitReached": "Le nombre maximal de photos est atteint.",
+      "uploadFailed": "L’envoi a échoué. Réessayez.",
+      "rateLimited": "Trop d’envois. Réessayez dans un instant.",
+      "generic": "Une erreur est survenue. Réessayez dans un instant."
+    },
+    "close": "Fermer"
   }
 }

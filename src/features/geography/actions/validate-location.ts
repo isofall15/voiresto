@@ -5,23 +5,8 @@ import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { loadGeoChainContext } from '../queries/geography-reads';
 import { validateLocationSchema } from '../schemas/geography';
-import { checkGeoChain } from '../services/chain';
+import { checkGeoChain, chainIssuesToFieldErrors } from '../services/chain';
 import { checkPointPlausibility } from '../services/plausibility';
-import type { GeoChainIssue } from '../types/geography';
-
-/** Clé de champ du problème, telle que l'interface la retrouve (`unitIds.<position>`, `level.<code>`, `countryId`...). */
-function fieldOf(issue: GeoChainIssue): string {
-  switch (issue.code) {
-    case 'country_unknown':
-      return 'countryId';
-    case 'required_level_missing':
-      return `level.${issue.levelCode ?? ''}`;
-    case 'manual_locality_conflict':
-      return 'manualLocality';
-    default:
-      return issue.index === undefined ? 'unitIds' : `unitIds.${issue.index}`;
-  }
-}
 
 /**
  * Validation SERVEUR d'un emplacement (prompt 13) : la chaîne géographique (chaque identifiant appartient bien au pays et au
@@ -47,11 +32,7 @@ export const validateLocationAction = safeAction({
       { countryId: input.countryId, unitIds: input.unitIds, manualLocality: input.manualLocality },
       context,
     );
-    if (issues.length > 0) {
-      const fieldErrors: Record<string, string[]> = {};
-      for (const issue of issues) (fieldErrors[fieldOf(issue)] ??= []).push(issue.code);
-      throw new ValidationError(fieldErrors);
-    }
+    if (issues.length > 0) throw new ValidationError(chainIssuesToFieldErrors(issues));
 
     return {
       warnings: checkPointPlausibility(

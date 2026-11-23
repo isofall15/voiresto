@@ -76,7 +76,7 @@ flowchart LR
 
 ## 6. Images et stockage
 
-- Compression avant envoi dans le navigateur, ré-encodage côté serveur en WebP, nombre de photos limité par restaurant (question ouverte 20) ([security.md](security.md), M5).
+- Préparation avant envoi dans le navigateur (1 200 px, WebP, moins de 200 Kio, miniature de 400 px), contrôle côté serveur (signature, taille, dimensions) et huit photos au plus par restaurant ([security.md](security.md), M5 et section 23).
 - Plusieurs largeurs précalculées à l'envoi pour servir à chaque appareil une image adaptée, plutôt que de transformer à chaque affichage. La transformation d'images à la demande de Supabase dépend du plan ; l'optimisation d'images de Vercel a un coût lié à l'usage : l'arbitrage est mesuré à la phase 6.
 - Images servies avec un cache de longue durée (noms uniques). Surveillance de la bande passante sortante, premier poste de coût probable.
 - Nettoyage périodique des fichiers orphelins.

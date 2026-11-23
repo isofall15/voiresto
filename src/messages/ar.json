@@ -368,5 +368,123 @@
       "warningsTitle": "للتحقق",
       "fixErrors": "صحّح الحقول المشار إليها."
     }
+  },
+  "manageRestaurants": {
+    "list": {
+      "title": "مطاعمي",
+      "add": "إضافة مطعم",
+      "emptyTitle": "لا يوجد أي مطعم بعد",
+      "emptyText": "أضف مطعمك الأول ليجدك زبائنك.",
+      "noPhoto": "بدون صورة"
+    },
+    "status": {
+      "draft": "مسودة",
+      "pending_payment": "في انتظار الدفع",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "suspended": "موقوف",
+      "archived": "مؤرشف"
+    },
+    "subscription": {
+      "pending": "الاشتراك قيد الانتظار",
+      "active": "الاشتراك نشط",
+      "expired": "الاشتراك منتهٍ",
+      "suspended": "الاشتراك موقوف",
+      "canceled": "الاشتراك ملغى",
+      "payment_failed": "فشل الدفع"
+    },
+    "wizard": {
+      "title": "مطعم جديد",
+      "editTitle": "تعديل المطعم",
+      "progress": "الخطوة {current} من {total}",
+      "steps": {
+        "identity": "مطعمك",
+        "contact": "التواصل",
+        "place": "المكان",
+        "position": "الموقع الجغرافي"
+      },
+      "name": {
+        "label": "اسم المطعم",
+        "placeholder": "مطعم عوا"
+      },
+      "description": {
+        "label": "الوصف (اختياري)",
+        "hint": "بضع كلمات عن مطبخك."
+      },
+      "phone": {
+        "label": "الهاتف وواتساب",
+        "hint": "الرقم نفسه يُستخدم للمكالمات ولواتساب.",
+        "placeholder": "77 123 45 67",
+        "dialLabel": "مفتاح الدولة",
+        "dialPlaceholder": "المفتاح"
+      },
+      "neighborhood": {
+        "label": "الحي",
+        "placeholder": "المدينة القديمة"
+      },
+      "next": "التالي",
+      "back": "رجوع",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ…",
+      "cancel": "إلغاء",
+      "draftResumed": "تمت استعادة مسودتك.",
+      "restart": "البدء من جديد"
+    },
+    "errors": {
+      "required": "هذا الحقل إلزامي.",
+      "tooLong": "هذا النص طويل جدًا.",
+      "invalid": "يحتوي هذا النص على أحرف غير مسموح بها.",
+      "phoneInvalid": "رقم غير صالح. اكتب الأرقام فقط.",
+      "phoneDialRequired": "اختر دولة الرقم.",
+      "levelsIncomplete": "اختر كل الأماكن من القوائم."
+    },
+    "detail": {
+      "title": "مطعمي",
+      "back": "العودة إلى مطاعمي",
+      "edit": "تعديل",
+      "contact": "التواصل",
+      "paymentHint": "سيظهر مطعمك بعد دفع الاشتراك.",
+      "suspendedHint": "هذا المطعم موقوف. لم يعد بإمكانك تعديله.",
+      "archivedHint": "هذا المطعم مؤرشف. لم يعد ظاهرًا.",
+      "editLocked": "لا يمكن تعديل هذا المطعم بعد الآن."
+    },
+    "archive": {
+      "open": "أرشفة",
+      "title": "أرشفة هذا المطعم؟",
+      "text": "لن يظهر المطعم بعد الآن ولن تتمكن من تعديله.",
+      "confirm": "نعم، أرشف",
+      "cancel": "لا، أبقِ",
+      "working": "جارٍ الأرشفة…",
+      "close": "إغلاق"
+    }
+  },
+  "restaurantPhotos": {
+    "title": "الصور",
+    "count": "{count} من {max} صور",
+    "add": "إضافة صور",
+    "limit": "لقد بلغت الحد الأقصى وهو {max} صور.",
+    "empty": "لا توجد صور بعد.",
+    "progress": "جارٍ إرسال {done} من {total}…",
+    "added": "تمت إضافة الصور.",
+    "primary": "الصورة الرئيسية",
+    "makePrimary": "اجعلها الرئيسية",
+    "moveEarlier": "تقديم الصورة",
+    "moveLater": "تأخير الصورة",
+    "delete": "حذف",
+    "deleteTitle": "حذف هذه الصورة؟",
+    "deleteText": "ستُمحى الصورة.",
+    "deleteConfirm": "نعم، احذف",
+    "cancel": "لا، أبقِ",
+    "errors": {
+      "notImage": "هذا الملف ليس صورة.",
+      "unreadable": "تعذّرت قراءة هذه الصورة.",
+      "tooLarge": "هذه الصورة كبيرة جدًا.",
+      "invalidFile": "تم رفض هذا الملف. اختر صورة.",
+      "limitReached": "تم بلوغ الحد الأقصى لعدد الصور.",
+      "uploadFailed": "فشل الإرسال. حاول مجددًا.",
+      "rateLimited": "إرسالات كثيرة. حاول بعد قليل.",
+      "generic": "حدث خطأ. حاول مجددًا بعد قليل."
+    },
+    "close": "إغلاق"
   }
 }

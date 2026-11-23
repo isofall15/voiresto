@@ -103,6 +103,27 @@ export function checkGeoChain(selection: GeoSelection, context: GeoChainContext)
   return issues;
 }
 
+/** Clé de champ d'un problème de chaîne, telle que l'interface la retrouve (`unitIds.<position>`, `level.<code>`, `countryId`...). */
+export function chainIssueField(issue: GeoChainIssue): string {
+  switch (issue.code) {
+    case 'country_unknown':
+      return 'countryId';
+    case 'required_level_missing':
+      return `level.${issue.levelCode ?? ''}`;
+    case 'manual_locality_conflict':
+      return 'manualLocality';
+    default:
+      return issue.index === undefined ? 'unitIds' : `unitIds.${issue.index}`;
+  }
+}
+
+/** Codes de problème par champ (jamais un message technique) : forme attendue par `ValidationError` et par l'interface. */
+export function chainIssuesToFieldErrors(issues: readonly GeoChainIssue[]): Record<string, string[]> {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const issue of issues) (fieldErrors[chainIssueField(issue)] ??= []).push(issue.code);
+  return fieldErrors;
+}
+
 /** Colonnes de localisation de la table des restaurants (une par niveau du cahier). */
 export type LocationSlots = {
   regionId: string | null;

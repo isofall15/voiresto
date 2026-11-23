@@ -368,5 +368,123 @@
       "warningsTitle": "Por comprobar",
       "fixErrors": "Corrija los campos señalados."
     }
+  },
+  "manageRestaurants": {
+    "list": {
+      "title": "Mis restaurantes",
+      "add": "Añadir un restaurante",
+      "emptyTitle": "Todavía no hay restaurantes",
+      "emptyText": "Añada su primer restaurante para que sus clientes lo encuentren.",
+      "noPhoto": "Sin foto"
+    },
+    "status": {
+      "draft": "Borrador",
+      "pending_payment": "Pago pendiente",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "suspended": "Suspendido",
+      "archived": "Archivado"
+    },
+    "subscription": {
+      "pending": "Suscripción pendiente",
+      "active": "Suscripción activa",
+      "expired": "Suscripción vencida",
+      "suspended": "Suscripción suspendida",
+      "canceled": "Suscripción cancelada",
+      "payment_failed": "Pago fallido"
+    },
+    "wizard": {
+      "title": "Nuevo restaurante",
+      "editTitle": "Modificar el restaurante",
+      "progress": "Paso {current} de {total}",
+      "steps": {
+        "identity": "Su restaurante",
+        "contact": "Contacto",
+        "place": "Lugar",
+        "position": "Posición GPS"
+      },
+      "name": {
+        "label": "Nombre del restaurante",
+        "placeholder": "Casa de Awa"
+      },
+      "description": {
+        "label": "Descripción (opcional)",
+        "hint": "Unas palabras sobre su cocina."
+      },
+      "phone": {
+        "label": "Teléfono y WhatsApp",
+        "hint": "El mismo número sirve para llamadas y para WhatsApp.",
+        "placeholder": "77 123 45 67",
+        "dialLabel": "Prefijo del país",
+        "dialPlaceholder": "Prefijo"
+      },
+      "neighborhood": {
+        "label": "Barrio",
+        "placeholder": "Medina"
+      },
+      "next": "Siguiente",
+      "back": "Atrás",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "draftResumed": "Se ha recuperado su borrador.",
+      "restart": "Empezar de nuevo"
+    },
+    "errors": {
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Este texto es demasiado largo.",
+      "invalid": "Este texto contiene caracteres no permitidos.",
+      "phoneInvalid": "Número no válido. Escriba solo las cifras.",
+      "phoneDialRequired": "Elija el país del número.",
+      "levelsIncomplete": "Elija todos los lugares de las listas."
+    },
+    "detail": {
+      "title": "Mi restaurante",
+      "back": "Volver a mis restaurantes",
+      "edit": "Modificar",
+      "contact": "Contacto",
+      "paymentHint": "Su restaurante será visible cuando se pague la suscripción.",
+      "suspendedHint": "Este restaurante está suspendido. Ya no puede modificarlo.",
+      "archivedHint": "Este restaurante está archivado. Ya no es visible.",
+      "editLocked": "Este restaurante ya no se puede modificar."
+    },
+    "archive": {
+      "open": "Archivar",
+      "title": "¿Archivar este restaurante?",
+      "text": "El restaurante dejará de ser visible y usted ya no podrá modificarlo.",
+      "confirm": "Sí, archivar",
+      "cancel": "No, conservar",
+      "working": "Archivando…",
+      "close": "Cerrar"
+    }
+  },
+  "restaurantPhotos": {
+    "title": "Fotos",
+    "count": "{count} de {max} fotos",
+    "add": "Añadir fotos",
+    "limit": "Ha alcanzado el máximo de {max} fotos.",
+    "empty": "Todavía no hay fotos.",
+    "progress": "Enviando {done} de {total}…",
+    "added": "Fotos añadidas.",
+    "primary": "Foto principal",
+    "makePrimary": "Elegir como principal",
+    "moveEarlier": "Adelantar la foto",
+    "moveLater": "Retrasar la foto",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar esta foto?",
+    "deleteText": "La foto se borrará.",
+    "deleteConfirm": "Sí, eliminar",
+    "cancel": "No, conservar",
+    "errors": {
+      "notImage": "Este archivo no es una imagen.",
+      "unreadable": "No se puede leer esta imagen.",
+      "tooLarge": "Esta imagen pesa demasiado.",
+      "invalidFile": "Archivo rechazado. Elija una foto.",
+      "limitReached": "Se ha alcanzado el número máximo de fotos.",
+      "uploadFailed": "El envío ha fallado. Inténtelo de nuevo.",
+      "rateLimited": "Demasiados envíos. Inténtelo de nuevo en un momento.",
+      "generic": "Ha ocurrido un error. Inténtelo de nuevo en un momento."
+    },
+    "close": "Cerrar"
   }
 }

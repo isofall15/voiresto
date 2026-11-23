@@ -46,6 +46,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261119230800_foreign_key_indexes.sql` | Index des deux clés étrangères composites signalées par l'analyseur de performance |
 | `20261120090000_handle_new_user.sql` | Déclencheur d'inscription : crée le profil et le rôle « restaurateur » à chaque nouveau compte (phase 10) |
 | `20261121200000_geography_bounds_and_public_read.sql` | Emprise des pays (`countries.bbox_*`, quatre colonnes liées par une contrainte) ; lecture publique des subdivisions limitée aux colonnes utiles (privilèges de colonnes du rôle `anon`) |
+| `20261123120000_restaurant_management.sql` | Miniature des photos (`restaurant_photos.thumbnail_path`) ; limite de **huit photos** par restaurant (déclencheur, verrou sur la ligne du restaurant) ; `restaurant_drafts` (brouillon de l'assistant de création, une ligne par restaurateur) (phase 14) |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -506,7 +507,7 @@ Contraintes et comportements importants :
 
 ### 4.6. `restaurant_photos`
 
-`restaurant_id`, `storage_path` (unique, nom généré par le serveur), `position`, `is_primary` (une seule photo principale par restaurant, garantie par un index unique partiel), `content_type`, `byte_size`, `width`, `height`. Le nombre maximal de photos par restaurant n'est pas fixé par le cahier (question ouverte 20). La suppression d'une ligne s'accompagne de celle du fichier ; une tâche de nettoyage supprime les fichiers orphelins.
+`restaurant_id`, `storage_path` (unique, nom généré par le serveur), `position`, `is_primary` (une seule photo principale par restaurant, garantie par un index unique partiel), `content_type`, `byte_size`, `width`, `height`. Le nombre maximal de photos par restaurant est de **huit** (réponse à la question ouverte 20, prompt 14) : la base le garantit (`private.enforce_photo_limit`, qui verrouille la ligne du restaurant avant de compter, donc sûr sous des envois simultanés). Chaque photo peut avoir une **miniature** de 400 px (`thumbnail_path`, même format de chemin, fixée à la création, jamais modifiée). La suppression d'une ligne s'accompagne de celle du fichier ; une tâche de nettoyage supprime les fichiers orphelins.
 
 ### 4.7. `menu_categories`
 
@@ -662,12 +663,12 @@ Deux seaux : `restaurant-photos` et `menu-photos`. Chemins `{restaurant_id}/{uu
 
 ## 10. Récapitulatif des tables
 
-Les 25 tables réalisées (phases 6 et 7) sont toutes dans le schéma `public`, avec la RLS activée et forcée.
+Les 26 tables réalisées (phases 6, 7 et 14) sont toutes dans le schéma `public`, avec la RLS activée et forcée.
 
 | Origine | Tables |
 | --- | --- |
 | Cahier des charges (15) | `profiles`, `user_roles`, `countries`, `administrative_regions`, `restaurants`, `restaurant_photos`, `restaurant_menus`, `menu_categories`, `subscriptions`, `payments`, `payment_transactions`, `advertisements`, `sponsored_restaurants`, `notifications`, `audit_logs` |
-| Complémentaires réalisées (10) | `permissions`, `role_permissions`, `user_permissions`, `currencies`, `country_admin_levels`, `country_payment_methods`, `pricing_plans`, `refunds`, `webhook_events`, `platform_settings` |
+| Complémentaires réalisées (11) | `permissions`, `role_permissions`, `user_permissions`, `currencies`, `country_admin_levels`, `country_payment_methods`, `pricing_plans`, `refunds`, `webhook_events`, `platform_settings`, `restaurant_drafts` |
 
 Tables de la conception initiale **non créées** : `languages` (contrainte sur `profiles.preferred_locale`), `administrative_unit_names` (colonne `translations`), `geo_import_batches` (colonnes `source` et `data_version`), `plans` et `plan_prices` (remplacées par `pricing_plans`), `payment_providers` (code de prestataire contrôlé par un format), `payment_webhook_events` (réalisée sous le nom `webhook_events`). Restent à concevoir avec les phases qui en ont besoin : `administrative_unit_suggestions`, `rate_limit_counters` et `scheduled_job_runs` (schéma `private`).
 
@@ -676,7 +677,7 @@ Les tables du schéma `public` sont exposées par l'API de Supabase et ont donc 
 
 ## 11. Dictionnaire des données
 
-Ce dictionnaire décrit **chaque colonne de chaque table du schéma `public`** (25 tables). Les types, les obligations et les valeurs par défaut sont lus dans le catalogue de la base ; les descriptions reprennent les commentaires de colonne de la base ou, à défaut, les règles des migrations. Il prévaut sur les sections 4 à 9 en cas de différence. Un test (`scripts/__tests__/database-dictionary.test.ts`) échoue si une table ou une colonne des types générés (`src/lib/supabase/database.types.ts`) n'y figure pas : toute migration qui ajoute une colonne oblige à la documenter.
+Ce dictionnaire décrit **chaque colonne de chaque table du schéma `public`** (26 tables). Les types, les obligations et les valeurs par défaut sont lus dans le catalogue de la base ; les descriptions reprennent les commentaires de colonne de la base ou, à défaut, les règles des migrations. Il prévaut sur les sections 4 à 9 en cas de différence. Un test (`scripts/__tests__/database-dictionary.test.ts`) échoue si une table ou une colonne des types générés (`src/lib/supabase/database.types.ts`) n'y figure pas : toute migration qui ajoute une colonne oblige à la documenter.
 
 Les contraintes complètes (formats, bornes, unicités, exclusions) sont dans les migrations de la section 0.1, qui font foi. « Référence » indique la clé étrangère et son comportement à la suppression : `RESTRICT` pour les données financières et d'audit (jamais supprimées en cascade), `CASCADE` pour les dépendances sans valeur propre, `SET NULL` pour l'auteur d'une action dont le compte disparaît.
 
@@ -875,7 +876,20 @@ Photos d'un restaurant ; une seule photo principale par restaurant.
 | `width` | `integer` | oui |  | Largeur en pixels (1 à 10 000). |
 | `height` | `integer` | oui |  | Hauteur en pixels (1 à 10 000). |
 | `byte_size` | `integer` | oui |  | Poids du fichier en octets (20 Mio au plus). |
+| `thumbnail_path` | `text` | non |  | Chemin de la miniature (400 px de large) dans le seau de stockage : {restaurant_id}/{uuid}.{extension}, facultatif. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `restaurant_drafts`
+
+Brouillon de l'assistant de création d'un restaurant : une ligne par restaurateur, lisible par lui seul.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `owner_id` | `uuid` | oui |  | Restaurateur propriétaire du brouillon (clé primaire : un seul brouillon). Référence `profiles` (CASCADE). |
+| `step` | `smallint` | oui | `1` | Dernière étape atteinte de l'assistant (1 à 4). |
+| `data` | `jsonb` | oui | `'{}'::jsonb` | Réponses déjà données (objet JSON, 8 Kio au plus), revalidées par le serveur à la lecture. |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
 
 #### `menu_categories`
 

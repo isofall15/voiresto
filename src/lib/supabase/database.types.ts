@@ -369,6 +369,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"restaurant_drafts": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"owner_id": string,"step": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"owner_id": string,"step"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"owner_id"?: string,"step"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_drafts_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"restaurant_menus": {
                   Row: {
                     "category_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string,"updated_at": string
@@ -397,14 +417,14 @@ isOneToOne: false
                   ]
                 },"restaurant_photos": {
                   Row: {
-                    "alt_text": string,"byte_size": number,"content_type": string,"created_at": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"width": number
+                    "alt_text": string,"byte_size": number,"content_type": string,"created_at": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"thumbnail_path": string | null,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt_text": string,"byte_size": number,"content_type": string,"created_at"?: string,"height": number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id": string,"storage_path": string,"width": number
+                    "alt_text": string,"byte_size": number,"content_type": string,"created_at"?: string,"height": number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id": string,"storage_path": string,"thumbnail_path"?: string | null,"width": number
                   }
                   Update: {
-                    "alt_text"?: string,"byte_size"?: number,"content_type"?: string,"created_at"?: string,"height"?: number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id"?: string,"storage_path"?: string,"width"?: number
+                    "alt_text"?: string,"byte_size"?: number,"content_type"?: string,"created_at"?: string,"height"?: number,"id"?: string,"is_primary"?: boolean,"position"?: number,"restaurant_id"?: string,"storage_path"?: string,"thumbnail_path"?: string | null,"width"?: number
                   }
                   Relationships: [
                     {

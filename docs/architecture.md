@@ -413,7 +413,7 @@ Les questions ci-dessous bloquent ou orientent les phases suivantes. L'indicatio
 17. L'arrondi des coordonnées du visiteur à une grille d'environ cent mètres (cache et vie privée, écart de distance limité) est-il acceptable ? Impact : phase 8.
 18. Quelle profondeur maximale de résultats (proposition : cinquante) et quel rayon maximal pour la recherche ? Impact : phase 8.
 19. Comment les restaurants sponsorisés s'insèrent-ils dans un classement strictement géographique (proposition : un emplacement réservé, étiqueté « Sponsorisé ») ? Impact : phases 8 et 10.
-20. Combien de photos au maximum par restaurant, et quelle taille maximale avant compression ? Aucune valeur n'est fixée par le cahier. Impact : phase 6.
+20. Combien de photos au maximum par restaurant, et quelle taille maximale avant compression ? Aucune valeur n'est fixée par le cahier. Impact : phase 6. **Réponse (prompt 14, 23/11/2026) :** huit photos au plus par restaurant ; objectif de poids de 200 Kio après préparation dans le navigateur (photo de 1 200 px, miniature de 400 px), limites dures du serveur de 1 Mio (photo) et 256 Kio (miniature) ; types WebP et JPEG ([security.md](security.md), section 23).
 
 **Infrastructure et juridique**
 

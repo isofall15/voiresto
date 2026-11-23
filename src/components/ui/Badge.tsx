@@ -18,10 +18,13 @@ const tones: Record<BadgeTone, { classes: string; icon?: IconName }> = {
 
 export type BadgeProps = ComponentProps<'span'> & {
   tone: BadgeTone;
+  /** Pictogramme propre à ce badge (par exemple un statut qui a le sien) ; à défaut, celui de la teinte. */
+  icon?: IconName;
 };
 
-export function Badge({ tone, className, children, ...rest }: BadgeProps) {
-  const { classes, icon } = tones[tone];
+export function Badge({ tone, icon: iconOverride, className, children, ...rest }: BadgeProps) {
+  const { classes, icon: toneIcon } = tones[tone];
+  const icon = iconOverride ?? toneIcon;
 
   return (
     <span
