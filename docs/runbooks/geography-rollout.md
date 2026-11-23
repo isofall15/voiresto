@@ -138,7 +138,7 @@ Les listes (pays, niveaux, unités) sont mises en cache par l'application pendan
 ## 6. Ce que ce guide ne couvre pas
 
 - La création des projets Supabase, des variables Vercel et de la messagerie : [environments.md](environments.md), section 5.
-- **Les tarifs des dix devises hors franc CFA** sont décidés (22/11/2026 : 3 000 FCFA ou équivalent arrondi au-dessus, [../pricing-currency-policy.md](../pricing-currency-policy.md), section 3.1) et inscrits dans `supabase/seed/003_pricing_plans.sql`. Les deux projets hébergés ont été chargés **avant** cette décision et n'avaient que XOF et XAF. Pour ajouter les dix autres (idempotent : une version existante n'est jamais réécrite), après accord du propriétaire pour l'environnement nommé : `npx supabase db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes`, puis la requête de contrôle (étape 2) : la colonne `tarif_actif` doit être vraie pour les 24 pays. **Appliqué en préproduction le 23/11/2026 (section 7) ; non appliqué en production.**
+- **Les tarifs des dix devises hors franc CFA** sont décidés (22/11/2026 : 3 000 FCFA ou équivalent arrondi au-dessus, [../pricing-currency-policy.md](../pricing-currency-policy.md), section 3.1) et inscrits dans `supabase/seed/003_pricing_plans.sql`. Les deux projets hébergés ont été chargés **avant** cette décision et n'avaient que XOF et XAF. Pour ajouter les dix autres (idempotent : une version existante n'est jamais réécrite), après accord du propriétaire pour l'environnement nommé : `npx supabase db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes`, puis la requête de contrôle (étape 2) : la colonne `tarif_actif` doit être vraie pour les 24 pays. **Appliqué le 23/11/2026 dans les deux projets : préproduction, puis production (section 7).**
 - La relecture des données par une personne qui connaît chaque pays, et les points de la section 4 de [../geography-review-countries.md](../geography-review-countries.md).
 
 ## 7. Journal des exécutions
@@ -221,7 +221,19 @@ Sur accord du propriétaire (« Oui, préproduction »). Projet désigné par 
 | Application | `db query --file supabase/seed/003_pricing_plans.sql --yes` : sans erreur. |
 | Résultat | **12 tarifs actifs** d'un mois, identiques à ceux du fichier (3 000 en XOF et XAF ; NGN 6 700, GHS 60, GNF 45 000, RWF 7 500, TZS 14 000, KES 660, UGX 21 000, ZMW 110, MWK 8 800, CDF 12 000, en unité minimale). |
 | Contrôle (étape 2) | **24 lignes, 24 « ok »**, `tarif_actif` vrai pour les 24 pays. |
-| Production | **Non touchée** : elle n'a que les tarifs XOF et XAF. |
+| Production | **Non touchée à ce moment-là** : elle n'avait que les tarifs XOF et XAF (voir l'entrée suivante). |
+
+### 23/11/2026 : production, tarifs des 12 devises
+
+Sur accord du propriétaire (« Oui, production »), à la question « Applique-t-on aussi les tarifs sur la production ? ».
+
+| Étape | Résultat |
+| --- | --- |
+| Cible | Projet de la région **eu-west-1 (Irlande)**, relevé par `npx supabase projects list` avec sa référence et son organisation (les références ne sont pas écrites dans le dépôt). C'est celui que le propriétaire a désigné comme la production le 22/11/2026. La préproduction est l'autre projet (Oregon, us-west-2). |
+| Départ (lecture seule) | 2 tarifs (XOF et XAF à 3 000) ; 24 pays actifs ; 0 compte ; 0 restaurant : l'état attendu de la production. |
+| Application | `db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes` : sans erreur. |
+| Résultat | **12 tarifs actifs**, identiques à ceux de la préproduction : CDF 1 200 000, GHS 6 000, GNF 45 000, KES 66 000, MWK 880 000, NGN 670 000, RWF 7 500, TZS 1 400 000, UGX 21 000, XAF 3 000, XOF 3 000, ZMW 11 000 (unité minimale). |
+| Contrôle (étape 2) | **24 lignes, 24 « ok »**, `tarif_actif` vrai pour les 24 pays. 0 compte, 0 restaurant après l'opération. |
 
 **Constats :**
 
