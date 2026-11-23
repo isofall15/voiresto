@@ -15,7 +15,7 @@ Le dépôt ne contient aucun projet lié (`supabase/.temp` sans référence de p
 
 ## 1. Avant de commencer : accord, accès, précautions
 
-1. **Cible confirmée nommément, puis accord explicite.** Avant toute écriture, lire la ligne « Target: … » que la CLI affiche (nom du projet et **étiquette d'environnement**), la rapprocher de ce que dit le propriétaire (région comprise) et **lui faire confirmer le projet par sa référence**. Deux projets portent le même nom dans le compte du propriétaire : le 22/11/2026, la production a été chargée à la place de la préproduction (section 7). L'accord vaut pour **un** environnement et **une** action : préproduction d'abord, production ensuite, jamais les deux d'un coup.
+1. **Cible confirmée nommément, puis accord explicite.** Avant toute écriture, lire la ligne « Target: … » que la CLI affiche et **faire confirmer au propriétaire le projet par sa référence, sa région et son organisation** (`npx supabase projects list`). **Ne pas se fier à l'étiquette d'environnement** de la CLI : elle affiche « production » pour les deux projets du propriétaire (constaté le 23/11/2026), elle ne protège donc de rien. Deux projets portent le même nom dans le compte du propriétaire : le 22/11/2026, la production a été chargée à la place de la préproduction (section 7). L'accord vaut pour **un** environnement et **une** action : préproduction d'abord, production ensuite, jamais les deux d'un coup.
 2. **Accès** : projet lié à la CLI (`supabase link --project-ref <référence>`) pour le cas A ; **chaîne de connexion de la base** (Supabase, Project Settings, Database) pour le cas B avec `psql`, ou accès à l'éditeur SQL du tableau de bord. La chaîne de connexion n'est **jamais** écrite dans le dépôt ni dans un fichier `.env*` : seulement dans une variable de la session du terminal (par exemple `$env:HOSTED_DB_URL` en PowerShell), qu'on ferme ensuite.
 3. **Rappel du risque accepté** : la licence d'origine des jeux de la Guinée équatoriale (GADM), du Congo-Brazzaville et du Togo (GAUL) n'est pas confirmée ([../geography-review-countries.md](../geography-review-countries.md), 4.1). Le propriétaire a décidé d'activer quand même ; si le risque doit être levé **avant** la mise en ligne, activer les 21 autres pays et attendre pour ces trois-là (la section 4 sait fermer un pays).
 4. **Sauvegarde** : vérifier qu'une sauvegarde récente existe (tableau de bord, Database, Backups ; les possibilités dépendent du plan du projet) avant toute écriture.
@@ -41,7 +41,7 @@ Le dépôt ne contient aucun projet lié (`supabase/.temp` sans référence de p
 
 Lancer [scripts/geo/hosted-check.sql](../../scripts/geo/hosted-check.sql) (éditeur SQL du tableau de bord, ou `npx supabase db query --remote=<référence> --read-only --file scripts/geo/hosted-check.sql`). Avant le chargement, les pays sans données montrent « ECART » : c'est normal, c'est la photo de départ à conserver. Sur un projet **sans migration**, la requête échoue (« relation inexistante ») : c'est aussi une photo de départ (cas A).
 
-Désigner le projet par sa **référence** (`--remote=<référence>`, visible dans `npx supabase projects list`) plutôt que par `supabase link` : la cible est explicite dans chaque commande. La CLI laisse malgré tout un fichier de liaison (`supabase/.temp/linked-project.json`, ignoré par Git) : **le supprimer après usage**, pour qu'une commande `--remote` sans référence ne vise pas ce projet par erreur. Contrôler la ligne « Target: ... » que la CLI affiche, **y compris l'étiquette d'environnement** de Supabase (section 7, constat 1).
+Désigner le projet par sa **référence** (`--remote=<référence>`, visible dans `npx supabase projects list`) plutôt que par `supabase link` : la cible est explicite dans chaque commande. La CLI laisse malgré tout un fichier de liaison (`supabase/.temp/linked-project.json`, ignoré par Git) : **le supprimer après usage**, pour qu'une commande `--remote` sans référence ne vise pas ce projet par erreur. Contrôler la ligne « Target: ... » que la CLI affiche (référence du projet) : son étiquette d'environnement « production » est la même pour les deux projets et **ne distingue rien** (section 7, constat 1).
 
 ### Étape 1A (cas A, environnement neuf)
 
@@ -138,14 +138,14 @@ Les listes (pays, niveaux, unités) sont mises en cache par l'application pendan
 ## 6. Ce que ce guide ne couvre pas
 
 - La création des projets Supabase, des variables Vercel et de la messagerie : [environments.md](environments.md), section 5.
-- **Les tarifs des dix devises hors franc CFA** sont décidés (22/11/2026 : 3 000 FCFA ou équivalent arrondi au-dessus, [../pricing-currency-policy.md](../pricing-currency-policy.md), section 3.1) et inscrits dans `supabase/seed/003_pricing_plans.sql`. **Les deux projets hébergés ont été chargés avant cette décision : ils n'ont que XOF et XAF.** Pour ajouter les dix autres (idempotent : une version existante n'est jamais réécrite), après accord du propriétaire pour l'environnement nommé : `npx supabase db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes`, puis la requête de contrôle (étape 2) : la colonne `tarif_actif` doit être vraie pour les 24 pays. **Non exécuté à ce jour.**
+- **Les tarifs des dix devises hors franc CFA** sont décidés (22/11/2026 : 3 000 FCFA ou équivalent arrondi au-dessus, [../pricing-currency-policy.md](../pricing-currency-policy.md), section 3.1) et inscrits dans `supabase/seed/003_pricing_plans.sql`. Les deux projets hébergés ont été chargés **avant** cette décision et n'avaient que XOF et XAF. Pour ajouter les dix autres (idempotent : une version existante n'est jamais réécrite), après accord du propriétaire pour l'environnement nommé : `npx supabase db query --remote=<référence> --file supabase/seed/003_pricing_plans.sql --yes`, puis la requête de contrôle (étape 2) : la colonne `tarif_actif` doit être vraie pour les 24 pays. **Appliqué en préproduction le 23/11/2026 (section 7) ; non appliqué en production.**
 - La relecture des données par une personne qui connaît chaque pays, et les points de la section 4 de [../geography-review-countries.md](../geography-review-countries.md).
 
 ## 7. Journal des exécutions
 
 ### 22/11/2026 : production, par erreur de désignation (cas A)
 
-Le propriétaire m'a désigné un projet comme « préproduction » ; **c'était la production**. La CLI l'affichait pourtant « · production » (signalé au propriétaire, qui a confirmé le projet) : l'étiquette était juste. Le propriétaire a reconnu l'erreur ensuite.
+Le propriétaire m'a désigné un projet comme « préproduction » ; **c'était la production**. La CLI affichait « · production » (signalé au propriétaire, qui a confirmé le projet) ; **cette étiquette ne prouvait rien** : la CLI l'affiche aussi pour l'autre projet (constaté le 23/11/2026), donc elle n'a pas pu servir de garde-fou. Le propriétaire a reconnu l'erreur ensuite.
 
 | Étape | Résultat |
 | --- | --- |
@@ -211,9 +211,21 @@ CREATE EVENT TRIGGER ensure_rls ON ddl_command_end EXECUTE FUNCTION public.rls_a
 
 </details>
 
+### 23/11/2026 : préproduction, tarifs des 12 devises
+
+Sur accord du propriétaire (« Oui, préproduction »). Projet désigné par le propriétaire comme préproduction (même référence qu'au 22/11/2026).
+
+| Étape | Résultat |
+| --- | --- |
+| Départ (lecture seule) | 2 tarifs (XOF et XAF à 3 000) ; 24 pays actifs ; 0 compte, 0 restaurant, 0 paiement. |
+| Application | `db query --file supabase/seed/003_pricing_plans.sql --yes` : sans erreur. |
+| Résultat | **12 tarifs actifs** d'un mois, identiques à ceux du fichier (3 000 en XOF et XAF ; NGN 6 700, GHS 60, GNF 45 000, RWF 7 500, TZS 14 000, KES 660, UGX 21 000, ZMW 110, MWK 8 800, CDF 12 000, en unité minimale). |
+| Contrôle (étape 2) | **24 lignes, 24 « ok »**, `tarif_actif` vrai pour les 24 pays. |
+| Production | **Non touchée** : elle n'a que les tarifs XOF et XAF. |
+
 **Constats :**
 
-1. **Les deux projets du compte portent le même nom** (« nearesto »), dans deux organisations et deux régions différentes (production : Irlande ; préproduction : Oregon). C'est ce qui a permis la confusion. Nommer clairement les projets dans le tableau de bord (par exemple « nearesto-production » et « nearesto-staging »).
+1. **Les deux projets du compte portent le même nom** (« nearesto »), dans deux organisations et deux régions différentes (production : Irlande ; préproduction : Oregon). C'est ce qui a permis la confusion, et l'étiquette d'environnement de la CLI (« production » pour les deux) n'a pas pu l'éviter. Nommer clairement les projets dans le tableau de bord (par exemple « nearesto-production » et « nearesto-staging »).
 2. **Aucune ligne d'audit pour l'activation** : en cas A, les pays sont activés par le premier chargement de `002_countries.sql`, qui n'écrit rien dans `audit_logs` (0 ligne dans les deux projets). L'activation est tracée par ce journal et par la décision du 22/11/2026 ([../geography-review-countries.md](../geography-review-countries.md)).
 3. **Les deux projets n'étaient pas configurés de la même façon** (option « activer la RLS automatiquement » : présente en préproduction, absente en production). La préproduction a été alignée sur la production (section 7, ci-dessus).
 4. **Non fait, ni vérifié** pour aucun des deux projets : essai à la main (étape 5), réglages d'authentification (environments.md, section 5, étape 2), variables Vercel, messagerie, widget Turnstile, sauvegardes.

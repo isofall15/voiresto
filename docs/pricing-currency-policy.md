@@ -71,7 +71,7 @@ Les prix sont enregistrés dans `supabase/seed/003_pricing_plans.sql` (unité mi
 
 **À réviser.** Plusieurs de ces monnaies sont volatiles (naira, kwacha zambien et malawien, franc congolais, shilling tanzanien) : un prix figé s'écarte avec le temps de « 3 000 FCFA » (dans un sens ou dans l'autre). La table est versionnée : réviser un prix, c'est clore la version en cours (`effective_to`) et en créer une nouvelle, sans modifier le code. **Aucune échéance de révision n'est fixée** : à décider par le propriétaire.
 
-**Les bases hébergées** (préproduction, production) ont été chargées **avant** cette décision : elles n'ont que les tarifs XOF et XAF jusqu'à l'application de `003_pricing_plans.sql` ([runbooks/geography-rollout.md](runbooks/geography-rollout.md), section 6).
+**Les bases hébergées** (préproduction, production) ont été chargées **avant** cette décision et n'avaient que les tarifs XOF et XAF. **Préproduction : les douze tarifs sont appliqués depuis le 23/11/2026** (contrôle « ok » pour les 24 pays). **Production : pas encore** (elle n'a que XOF et XAF) ; application sur accord du propriétaire ([runbooks/geography-rollout.md](runbooks/geography-rollout.md), section 6).
 
 Au total, vingt-quatre pays et douze devises. Tant qu'un prix n'est pas validé, les restaurants des pays concernés peuvent être enregistrés mais ne peuvent pas payer d'abonnement ; l'interface l'indique par un message clair accompagné d'une icône, et non par une erreur technique.
 
