@@ -333,7 +333,7 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `restaurant_drafts` | Modifier | authenticated | Son propre brouillon (compte actif) ; colonnes `step` et `data` (jamais le propriétaire) | `restaurant_drafts_update_own` |
 | `restaurant_drafts` | Supprimer | authenticated | Son propre brouillon | `restaurant_drafts_delete_own` |
 | `restaurant_menus` | Lire | authenticated | Propriétaire du restaurant, `menus:read_all` ou `menus:moderate` | `restaurant_menus_select_own_or_admin` |
-| `restaurant_menus` | Créer | authenticated | Restaurant modifiable par l'appelant (quinze menus au plus par catégorie : déclencheur) | `restaurant_menus_insert_owner` |
+| `restaurant_menus` | Créer | authenticated | Restaurant modifiable par l'appelant (quinze menus au plus par catégorie : déclencheur ; photo et miniature en colonnes de création) | `restaurant_menus_insert_owner` |
 | `restaurant_menus` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_update_owner_or_moderator` |
 | `restaurant_menus` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_delete_owner_or_moderator` |
 | `restaurant_photos` | Lire | authenticated | Propriétaire du restaurant, `restaurants:read_all` ou `restaurants:moderate` | `restaurant_photos_select_own_or_admin` |
@@ -893,7 +893,7 @@ Code : `src/features/restaurants/` et `src/features/restaurant-photos/` ; page
 1. **Préparation** (`prepareRestaurantPhotoUploadAction`, limite de débit « envois » : 20 par heure) : identité, propriété, huit photos au plus ; le serveur **génère les noms** (`{restaurant}/{uuid}.{webp|jpg}`, photo et miniature) et obtient du stockage, avec l'identité de l'utilisateur (la RLS du stockage s'applique), une adresse d'envoi à usage unique par fichier, plus un **emplacement signé** (HMAC, domaine `photo-slot:`, 15 minutes, lié au restaurant et aux chemins).
 2. **Envoi direct** du navigateur vers Supabase Storage avec ce jeton (aucun fichier ne transite par le serveur de l'application). Le navigateur a d'abord préparé l'image : 1 200 px au plus, miniature de 400 px, WebP (JPEG à défaut), objectif de moins de 200 Kio, métadonnées supprimées par le ré-encodage.
 3. **Enregistrement** (`registerRestaurantPhotoAction`) : le serveur vérifie la signature de l'emplacement, puis **relit les fichiers** : taille déclarée par le stockage avant tout téléchargement, **type réel par la signature binaire** (WebP ou JPEG seulement, identique à l'extension du chemin), dimensions lues dans l'en-tête, poids (limite dure : 1 Mio la photo, 256 Kio la miniature). **Tout fichier invalide est supprimé du stockage** et la photo n'est pas enregistrée. Le texte alternatif est le nom du restaurant (mis à jour avec lui).
-4. **Affichage** : seaux privés, adresses signées d'une heure, composant `AppImage` (option `unoptimized` pour ces adresses : leur jeton change à chaque affichage).
+4. **Affichage** : seaux privés, adresses signées d'une heure, composant `AppImage` (option `unoptimized` pour ces adresses : leur jeton change à chaque affichage). **Une panne du stockage ne fait pas échouer la page** : la signature des adresses est tolérante (incident journalisé sans chemin ni adresse, page affichée sans les photos).
 
 **Écarts et limites connus.**
 
@@ -904,3 +904,28 @@ Code : `src/features/restaurants/` et `src/features/restaurant-photos/` ; page
 ### 23.3. Tests de sécurité du prompt 14
 
 Appels directs de l'API (`tests/supabase/restaurant-management.test.ts`) : un restaurateur A ne lit, ne modifie, ne supprime et ne téléverse rien dans le restaurant d'un restaurateur B ; exécutable renommé en .jpg, fichier trop lourd, image trop large : rejetés ET supprimés du stockage ; statut, visibilité et propriétaire refusés ; limite de huit photos sous douze insertions simultanées. Politiques : `supabase/tests/database/28-restaurant-management.test.sql`. Parcours : `tests/e2e/restaurants.spec.ts`.
+
+## 24. Gestion des menus (phase 15)
+
+Code : `src/features/menus/`, `src/components/ui/RichDescription.tsx` et `src/lib/utils/rich-text.ts` ; pages minces sous `(dashboard)/dashboard/restaurants/[id]/menus/`. Tests : [non-regression-matrix.md](non-regression-matrix.md), NR-T127 à NR-T134.
+
+### 24.1. Accès et écritures
+
+- **Aucune clé de service** : toutes les écritures (horaires, menus, ordre, photo) passent par `safeAction` avec la garde de propriété (`access.kind === 'owner'`) ET par la RLS, avec le client de l'utilisateur. Un restaurant d'un autre est « introuvable » avant toute lecture ; une catégorie ou un menu qui n'appartient pas au restaurant désigné est « introuvable » aussi. Un restaurant suspendu ou archivé reste lisible mais n'est plus modifiable (la RLS ne modifie aucune ligne : « interdit »).
+- **Schémas stricts** : le restaurant d'un menu, sa position, les chemins de sa photo ne se décrivent pas dans les schémas, donc le navigateur ne peut pas les envoyer ; le serveur calcule la position (fin de catégorie) et génère les noms de fichiers.
+- **Horaires** : « HH:MM » valables, début et fin ensemble, jamais égaux, catégorie active avec horaires ; **une fin antérieure au début signifie le lendemain** (règle du cahier, docs/database.md section 0.4), acceptée et expliquée dans l'interface par un pictogramme (lever de soleil) et le libellé « jusqu'au lendemain ». La base refuse aussi les horaires incohérents (`menu_categories_*_check`).
+- **Quinze menus par catégorie** : vérifiés par le serveur (message clair `limit_reached`) ET garantis par la base (déclencheur avec verrou sur la ligne de la catégorie, phase 7). Si deux requêtes simultanées passent la vérification, la base refuse la seizième et l'erreur est la même. Les menus désactivés comptent. Changer un menu de catégorie applique la limite de la nouvelle. Éprouvé sous vingt insertions simultanées par l'API (`tests/supabase/menu-management.test.ts`).
+- **Cohérence catégorie et restaurant** : clé étrangère composite `(category_id, restaurant_id)` ; un menu n'est jamais rattaché à la catégorie d'un autre restaurant, y compris avec les droits du serveur.
+- **Audit** : suppression d'un menu (`menu.delete`, ressource `menu`).
+
+### 24.2. Description : aucun HTML, aucun CSS
+
+Le restaurateur écrit du texte simple (retours à la ligne, tirets pour une liste, mots en gras entre astérisques). `parseRichText` le convertit en STRUCTURE (blocs et morceaux de texte), `RichDescription` la dessine avec `<p>`, `<br>`, `<ul>`, `<li>` et `<strong>` seulement ; tout texte passe par React, qui l'échappe. Aucun `dangerouslySetInnerHTML`, aucun lien, aucun attribut venant du texte : une balise, un attribut d'événement, du CSS ou un lien `javascript:` s'affichent comme du texte ordinaire. En plus, la base refuse « < » et « > » dans le nom et la description (défense en profondeur) et le serveur refuse le HTML à l'entrée. Tests XSS : `rich-text.test.ts` (17 attaques) et `RichDescription.test.tsx` (aucune balise ni attribut hors de ceux du composant, HTML produit échappé).
+
+### 24.3. Photo d'un menu
+
+Même flux et mêmes contrôles qu'à la section 23.2 (préparation par le serveur avec noms générés, envoi direct par adresse d'envoi à usage unique, emplacement signé HMAC de domaine propre lié au restaurant ET au menu, enregistrement qui relit les fichiers, fichier invalide supprimé, 20 préparations par heure), dans le seau `menu-photos`, avec en plus : **image CARRÉE** (ratio 1:1, rognée au carré dans le navigateur ; le serveur exige largeur égale à la hauteur pour la photo et la miniature) ; photo de 1 200 px au plus, miniature de 400 px. Les anciens fichiers sont supprimés au remplacement ; la suppression du menu supprime ses fichiers. Écart connu : mêmes limites que la section 23.2 (pas de ré-encodage serveur ; fichiers orphelins possibles si l'enregistrement n'est jamais appelé).
+
+### 24.4. Tests de sécurité du prompt 15
+
+Un restaurateur ne gère pas les menus d'un autre : appels directs de l'API (lecture, modification, suppression, ajout, déplacement vers une catégorie étrangère, fichiers) et pages 404 (`tests/supabase/menu-management.test.ts`, `tests/e2e/menus.spec.ts`) ; politiques : `supabase/tests/database/29-menu-management.test.sql`.

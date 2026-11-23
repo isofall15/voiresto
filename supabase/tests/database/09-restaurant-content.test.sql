@@ -31,7 +31,7 @@ select columns_are(
 );
 select columns_are(
   'public', 'restaurant_menus',
-  array['id', 'restaurant_id', 'category_id', 'name', 'description', 'photo_path', 'is_active', 'position', 'created_at', 'updated_at'],
+  array['id', 'restaurant_id', 'category_id', 'name', 'description', 'photo_path', 'is_active', 'position', 'created_at', 'updated_at', 'thumbnail_path'],
   'restaurant_menus : colonnes exactes'
 );
 select col_type_is('public', 'menu_categories', 'kind', 'public', 'meal_service', 'kind est de type meal_service');

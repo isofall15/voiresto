@@ -54,7 +54,7 @@ export function formatOfPath(path: string): PhotoFormat | null {
  */
 export function verifyPhotoBytes(
   bytes: Uint8Array,
-  options: { kind: PhotoKind; format: PhotoFormat },
+  options: { kind: PhotoKind; format: PhotoFormat; /** Photo de menu : ratio 1:1, largeur égale à la hauteur. */ square?: boolean },
 ): PhotoCheck {
   if (bytes.length === 0) return { ok: false, code: 'empty' };
   const maxBytes = options.kind === 'main' ? PHOTO_MAX_BYTES : THUMBNAIL_MAX_BYTES;
@@ -77,6 +77,7 @@ export function verifyPhotoBytes(
   ) {
     return { ok: false, code: 'invalid_dimensions' };
   }
+  if (options.square && info.width !== info.height) return { ok: false, code: 'invalid_dimensions' };
   return { ok: true, info, size: bytes.length };
 }
 

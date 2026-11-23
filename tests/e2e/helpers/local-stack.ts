@@ -98,7 +98,20 @@ export function adminClient(): SupabaseClient {
   });
 }
 
-const CODE_PATTERN = /Votre code de vérification\s*:\s*\*?(\d{6})\*?/;
+/**
+ * Client connecté EN TANT QU'UN COMPTE D'ESSAI (clé publique locale, session du compte) : les tests de sécurité l'utilisent pour
+ * appeler l'API directement, comme le ferait un restaurateur qui contourne l'interface ; la RLS s'applique à son identité.
+ */
+export async function signedInClient(email: string, password: string): Promise<SupabaseClient> {
+  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!anonKey) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY absente de .env.local.');
+  const client = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(`Connexion du compte d'essai impossible : ${error.message}`);
+  return client;
+}
+
+const CODE_PATTERN =/Votre code de vérification\s*:\s*\*?(\d{6})\*?/;
 
 type MailSummary = { ID: string };
 

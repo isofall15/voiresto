@@ -1,5 +1,6 @@
 import 'server-only';
 import type { DbClient } from '@/lib/security/identity';
+import { logger } from '@/lib/security/logger';
 import { RESTAURANT_PHOTOS_BUCKET } from '../services/register-photo';
 import type { PhotoView } from '../types/photos';
 
@@ -9,14 +10,32 @@ import type { PhotoView } from '../types/photos';
  */
 export const SIGNED_URL_SECONDS = 60 * 60;
 
-/** Adresses signées de plusieurs fichiers, en une seule requête ; un fichier sans adresse est simplement absent du résultat. */
-async function signPaths(supabase: DbClient, paths: readonly string[]): Promise<Map<string, string>> {
+/**
+ * Adresses signées de plusieurs fichiers d'un seau, en une seule requête ; un fichier sans adresse est simplement absent du résultat.
+ *
+ * Une panne du service de stockage (délai dépassé, service surchargé) ne doit PAS faire échouer la page : les photos sont un confort,
+ * la gestion des restaurants et des menus reste utilisable. L'incident est journalisé (sans chemin ni adresse) et la page s'affiche
+ * sans les photos ; elles reviennent au rechargement suivant.
+ */
+export async function signStoragePaths(
+  supabase: DbClient,
+  bucket: string,
+  paths: readonly string[],
+): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
   if (paths.length === 0) return urls;
-  const { data, error } = await supabase.storage
-    .from(RESTAURANT_PHOTOS_BUCKET)
-    .createSignedUrls([...paths], SIGNED_URL_SECONDS);
-  if (error) throw new Error('Signature des adresses des photos impossible');
+  let result: Awaited<ReturnType<ReturnType<DbClient['storage']['from']>['createSignedUrls']>>;
+  try {
+    result = await supabase.storage.from(bucket).createSignedUrls([...paths], SIGNED_URL_SECONDS);
+  } catch (cause) {
+    logger.error('signed_urls_unavailable', { bucket, count: paths.length, cause });
+    return urls;
+  }
+  const { data, error } = result;
+  if (error || !data) {
+    logger.error('signed_urls_unavailable', { bucket, count: paths.length });
+    return urls;
+  }
   for (const entry of data) {
     if (entry.path && entry.signedUrl && !entry.error) urls.set(entry.path, entry.signedUrl);
   }
@@ -36,8 +55,9 @@ export async function listRestaurantPhotos(
     .order('created_at', { ascending: true });
   if (error) throw new Error(`Lecture des photos impossible (code ${error.code})`);
 
-  const urls = await signPaths(
+  const urls = await signStoragePaths(
     supabase,
+    RESTAURANT_PHOTOS_BUCKET,
     data.flatMap((photo) => (photo.thumbnail_path ? [photo.thumbnail_path] : [photo.storage_path])),
   );
   return data.flatMap((photo) => {
@@ -63,8 +83,9 @@ export async function loadPrimaryPhotos(
     .eq('is_primary', true);
   if (error) throw new Error(`Lecture des photos impossible (code ${error.code})`);
 
-  const urls = await signPaths(
+  const urls = await signStoragePaths(
     supabase,
+    RESTAURANT_PHOTOS_BUCKET,
     data.map((photo) => photo.thumbnail_path ?? photo.storage_path),
   );
   for (const photo of data) {

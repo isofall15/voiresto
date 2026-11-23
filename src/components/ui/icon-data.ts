@@ -283,6 +283,135 @@ export const iconData = {
     directional: false,
     shapes: [['path', { d: 'M21 12a9 9 0 1 1-6.219-8.56' }]],
   },
+  coffee: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M10 2v2' }],
+      ['path', { d: 'M14 2v2' }],
+      [
+        'path',
+        {
+          d: 'M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1',
+        },
+      ],
+      ['path', { d: 'M6 2v2' }],
+    ],
+  },
+  sun: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['circle', { cx: '12', cy: '12', r: '4' }],
+      ['path', { d: 'M12 2v2' }],
+      ['path', { d: 'M12 20v2' }],
+      ['path', { d: 'm4.93 4.93 1.41 1.41' }],
+      ['path', { d: 'm17.66 17.66 1.41 1.41' }],
+      ['path', { d: 'M2 12h2' }],
+      ['path', { d: 'M20 12h2' }],
+      ['path', { d: 'm6.34 17.66-1.41 1.41' }],
+      ['path', { d: 'm19.07 4.93-1.41 1.41' }],
+    ],
+  },
+  cookie: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M11 17h.01' }],
+      [
+        'path',
+        {
+          d: 'M11.496 2c.324-.016.558.292.529.615a4 4 0 004.235 4.368.713.713 0 01.758.757 4 4 0 004.366 4.237c.323-.03.63.204.614.527a10 10 0 01-2.915 6.566A1 1 0 114.93 4.918 10 10 0 0111.496 2',
+        },
+      ],
+      ['path', { d: 'M12 12h.01' }],
+      ['path', { d: 'M16 16h.01' }],
+      ['path', { d: 'M16 3h.01' }],
+      ['path', { d: 'M21 4h.01' }],
+      ['path', { d: 'M21 8h.01' }],
+      ['path', { d: 'M7 14h.01' }],
+      ['path', { d: 'M9 8h.01' }],
+    ],
+  },
+  moon: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      [
+        'path',
+        {
+          d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+        },
+      ],
+    ],
+  },
+  sunrise: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M12 2v8' }],
+      ['path', { d: 'm4.93 10.93 1.41 1.41' }],
+      ['path', { d: 'M2 18h2' }],
+      ['path', { d: 'M20 18h2' }],
+      ['path', { d: 'm19.07 10.93-1.41 1.41' }],
+      ['path', { d: 'M22 22H2' }],
+      ['path', { d: 'm8 6 4-4 4 4' }],
+      ['path', { d: 'M16 18a4 4 0 0 0-8 0' }],
+    ],
+  },
+  trash: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M10 11v6' }],
+      ['path', { d: 'M14 11v6' }],
+      ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' }],
+      ['path', { d: 'M3 6h18' }],
+      ['path', { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+    ],
+  },
+  camera: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      [
+        'path',
+        {
+          d: 'M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z',
+        },
+      ],
+      ['circle', { cx: '12', cy: '13', r: '3' }],
+    ],
+  },
+  pencil: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      [
+        'path',
+        {
+          d: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z',
+        },
+      ],
+      ['path', { d: 'm15 5 4 4' }],
+    ],
+  },
+  arrowUp: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'm5 12 7-7 7 7' }],
+      ['path', { d: 'M12 19V5' }],
+    ],
+  },
+  arrowDown: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M12 5v14' }],
+      ['path', { d: 'm19 12-7 7-7-7' }],
+    ],
+  },
 } as const satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof iconData;

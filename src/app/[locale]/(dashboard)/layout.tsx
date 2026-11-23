@@ -15,12 +15,12 @@ type DashboardLayoutProps = LocaleParams & { children: ReactNode };
 //
 // Les composants clients de l'espace (déconnexion, profil, géographie) ne reçoivent que leurs textes : « dashboard », « profile »,
 // « geography » (listes en cascade et position GPS, phase 13), « manageRestaurants » et « restaurantPhotos » (assistant, archivage
-// et photos des restaurants, phase 14), les textes de la déconnexion, du changement de mot de passe et les messages d'erreur des
+// et photos des restaurants, phase 14), « menus » (gestion des menus, phase 15), les textes de la déconnexion, du changement de mot de passe et les messages d'erreur des
 // formulaires.
 export default async function DashboardLayout({ children, params }: DashboardLayoutProps) {
   const locale = await requireLocale(params);
   await requireUserOrRedirect(locale);
-  const { dashboard, profile, auth, geography, manageRestaurants, restaurantPhotos } =
+  const { dashboard, profile, auth, geography, manageRestaurants, restaurantPhotos, menus } =
     await getMessages();
 
   return (
@@ -32,6 +32,7 @@ export default async function DashboardLayout({ children, params }: DashboardLay
         geography,
         manageRestaurants,
         restaurantPhotos,
+        menus,
         auth: { signOut: auth.signOut, errors: auth.errors, changePassword: auth.changePassword },
       }}
     >

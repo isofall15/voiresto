@@ -46,6 +46,17 @@ const ICONS = {
   eyeOff: { source: 'lucide', file: 'eye-off' },
   plus: { source: 'lucide', file: 'plus' },
   spinner: { source: 'lucide', file: 'loader-circle' },
+  // Menus (prompt 15) : un pictogramme par service de repas, et les commandes de la gestion des menus.
+  coffee: { source: 'lucide', file: 'coffee' },
+  sun: { source: 'lucide', file: 'sun' },
+  cookie: { source: 'lucide', file: 'cookie' },
+  moon: { source: 'lucide', file: 'moon' },
+  sunrise: { source: 'lucide', file: 'sunrise' },
+  trash: { source: 'lucide', file: 'trash-2' },
+  camera: { source: 'lucide', file: 'camera' },
+  pencil: { source: 'lucide', file: 'pencil' },
+  arrowUp: { source: 'lucide', file: 'arrow-up' },
+  arrowDown: { source: 'lucide', file: 'arrow-down' },
 };
 
 function parseShapes(svg) {

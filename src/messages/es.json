@@ -486,5 +486,107 @@
       "generic": "Ha ocurrido un error. Inténtelo de nuevo en un momento."
     },
     "close": "Cerrar"
+  },
+  "menus": {
+    "title": "Menús",
+    "intro": "Cuatro servicios al día: fije los horarios y añada sus platos.",
+    "back": "Volver al restaurante",
+    "open": "Gestionar los menús",
+    "categories": {
+      "breakfast": "Desayuno",
+      "lunch": "Almuerzo",
+      "snack": "Merienda",
+      "dinner": "Cena"
+    },
+    "category": {
+      "switchLabel": "Servicio activado",
+      "stateOn": "Activo",
+      "stateOff": "Desactivado",
+      "needHours": "Elija los horarios para activar este servicio.",
+      "hours": "Horarios",
+      "start": "Inicio",
+      "end": "Fin",
+      "hour": "Hora",
+      "minute": "Minutos",
+      "nextDay": "hasta el día siguiente",
+      "nextDayHint": "Esta hora de fin es la del día siguiente.",
+      "save": "Guardar los horarios",
+      "saving": "Guardando…",
+      "saved": "Horarios guardados.",
+      "countLabel": "{count} menús de {max}",
+      "limit": "Se ha alcanzado el máximo de {max} menús.",
+      "add": "Añadir un menú",
+      "empty": "No hay menús en este servicio."
+    },
+    "menu": {
+      "edit": "Modificar",
+      "delete": "Eliminar",
+      "toggleLabel": "Menú visible",
+      "visible": "Visible",
+      "hidden": "Desactivado",
+      "moveEarlier": "Subir",
+      "moveLater": "Bajar",
+      "noPhoto": "Sin foto"
+    },
+    "form": {
+      "newTitle": "Nuevo menú",
+      "editTitle": "Modificar el menú",
+      "name": {
+        "label": "Nombre del menú",
+        "placeholder": "Arroz con pescado"
+      },
+      "description": {
+        "label": "Descripción (opcional)",
+        "hint": "Una línea por salto. Un guion para una lista, *palabra* para negrita."
+      },
+      "category": {
+        "label": "Servicio",
+        "full": "completo"
+      },
+      "active": {
+        "label": "Menú visible",
+        "hint": "Desactívelo para ocultarlo sin eliminarlo."
+      },
+      "photo": {
+        "label": "Foto (cuadrada)",
+        "choose": "Elegir una foto",
+        "change": "Cambiar la foto",
+        "remove": "Quitar la foto",
+        "preparing": "Preparando la foto…"
+      },
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar"
+    },
+    "delete": {
+      "title": "¿Eliminar este menú?",
+      "text": "El menú y su foto se borrarán.",
+      "confirm": "Sí, eliminar",
+      "cancel": "No, conservar",
+      "close": "Cerrar"
+    },
+    "errors": {
+      "required": "Este campo es obligatorio.",
+      "tooLong": "Este texto es demasiado largo.",
+      "invalid": "Este texto contiene caracteres no permitidos.",
+      "limitReached": "Este servicio ya tiene el máximo de menús.",
+      "sameTimes": "El inicio y el fin deben ser distintos.",
+      "hoursInvalid": "Estos horarios no son válidos.",
+      "notImage": "Este archivo no es una imagen.",
+      "unreadable": "No se puede leer esta imagen.",
+      "tooLarge": "Esta imagen pesa demasiado.",
+      "invalidFile": "Archivo rechazado. Elija una foto.",
+      "uploadFailed": "El envío de la foto ha fallado. Inténtelo de nuevo.",
+      "rateLimited": "Demasiados envíos. Inténtelo de nuevo en un momento.",
+      "generic": "Ha ocurrido un error. Inténtelo de nuevo en un momento."
+    },
+    "section": {
+      "hours": "{start} – {end}",
+      "hoursLabel": "Horario del servicio: de {start} a {end}",
+      "nextDay": "hasta el día siguiente",
+      "empty": "No hay platos para este servicio."
+    },
+    "actionFor": "{name}: {action}",
+    "locked": "Este restaurante ya no se puede modificar."
   }
 }

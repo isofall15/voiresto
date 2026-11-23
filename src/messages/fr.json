@@ -500,5 +500,107 @@
       "generic": "Une erreur est survenue. Réessayez dans un instant."
     },
     "close": "Fermer"
+  },
+  "menus": {
+    "title": "Menus",
+    "intro": "Quatre services par jour : réglez les horaires, puis ajoutez vos plats.",
+    "back": "Retour au restaurant",
+    "open": "Gérer les menus",
+    "categories": {
+      "breakfast": "Petit déjeuner",
+      "lunch": "Déjeuner",
+      "snack": "Goûter",
+      "dinner": "Dîner"
+    },
+    "category": {
+      "switchLabel": "Service activé",
+      "stateOn": "Actif",
+      "stateOff": "Désactivé",
+      "needHours": "Choisissez les horaires pour activer ce service.",
+      "hours": "Horaires",
+      "start": "Début",
+      "end": "Fin",
+      "hour": "Heure",
+      "minute": "Minutes",
+      "nextDay": "jusqu’au lendemain",
+      "nextDayHint": "Cette heure de fin est celle du lendemain.",
+      "save": "Enregistrer les horaires",
+      "saving": "Enregistrement…",
+      "saved": "Horaires enregistrés.",
+      "countLabel": "{count} menus sur {max}",
+      "limit": "Maximum de {max} menus atteint.",
+      "add": "Ajouter un menu",
+      "empty": "Aucun menu dans ce service."
+    },
+    "menu": {
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "toggleLabel": "Menu affiché",
+      "visible": "Affiché",
+      "hidden": "Désactivé",
+      "moveEarlier": "Monter",
+      "moveLater": "Descendre",
+      "noPhoto": "Pas de photo"
+    },
+    "form": {
+      "newTitle": "Nouveau menu",
+      "editTitle": "Modifier le menu",
+      "name": {
+        "label": "Nom du menu",
+        "placeholder": "Thiéboudienne"
+      },
+      "description": {
+        "label": "Description (facultative)",
+        "hint": "Une ligne par retour. Un tiret pour une liste, *mot* pour le gras."
+      },
+      "category": {
+        "label": "Service",
+        "full": "complet"
+      },
+      "active": {
+        "label": "Menu affiché",
+        "hint": "Désactivez-le pour le cacher sans le supprimer."
+      },
+      "photo": {
+        "label": "Photo (carrée)",
+        "choose": "Choisir une photo",
+        "change": "Changer la photo",
+        "remove": "Retirer la photo",
+        "preparing": "Préparation de la photo…"
+      },
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler"
+    },
+    "delete": {
+      "title": "Supprimer ce menu ?",
+      "text": "Le menu et sa photo seront effacés.",
+      "confirm": "Oui, supprimer",
+      "cancel": "Non, garder",
+      "close": "Fermer"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "tooLong": "Ce texte est trop long.",
+      "invalid": "Ce texte contient des caractères non autorisés.",
+      "limitReached": "Ce service a déjà le maximum de menus.",
+      "sameTimes": "Le début et la fin doivent être différents.",
+      "hoursInvalid": "Ces horaires ne sont pas valables.",
+      "notImage": "Ce fichier n’est pas une image.",
+      "unreadable": "Cette image ne peut pas être lue.",
+      "tooLarge": "Cette image est trop lourde.",
+      "invalidFile": "Ce fichier est refusé. Choisissez une photo.",
+      "uploadFailed": "L’envoi de la photo a échoué. Réessayez.",
+      "rateLimited": "Trop d’envois. Réessayez dans un instant.",
+      "generic": "Une erreur est survenue. Réessayez dans un instant."
+    },
+    "section": {
+      "hours": "{start} – {end}",
+      "hoursLabel": "Horaires du service : de {start} à {end}",
+      "nextDay": "jusqu’au lendemain",
+      "empty": "Aucun plat pour ce service."
+    },
+    "actionFor": "{name} : {action}",
+    "locked": "Ce restaurant ne peut plus être modifié."
   }
 }

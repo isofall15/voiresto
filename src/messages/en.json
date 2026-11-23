@@ -500,5 +500,107 @@
       "generic": "Something went wrong. Try again in a moment."
     },
     "close": "Close"
+  },
+  "menus": {
+    "title": "Menus",
+    "intro": "Four meal services a day: set the hours, then add your dishes.",
+    "back": "Back to the restaurant",
+    "open": "Manage menus",
+    "categories": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "snack": "Snack",
+      "dinner": "Dinner"
+    },
+    "category": {
+      "switchLabel": "Service enabled",
+      "stateOn": "Active",
+      "stateOff": "Disabled",
+      "needHours": "Choose the hours to enable this service.",
+      "hours": "Hours",
+      "start": "Start",
+      "end": "End",
+      "hour": "Hour",
+      "minute": "Minutes",
+      "nextDay": "until the next day",
+      "nextDayHint": "This end time is on the next day.",
+      "save": "Save the hours",
+      "saving": "Saving…",
+      "saved": "Hours saved.",
+      "countLabel": "{count} menus out of {max}",
+      "limit": "Maximum of {max} menus reached.",
+      "add": "Add a menu",
+      "empty": "No menu in this service."
+    },
+    "menu": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "toggleLabel": "Menu shown",
+      "visible": "Shown",
+      "hidden": "Disabled",
+      "moveEarlier": "Move up",
+      "moveLater": "Move down",
+      "noPhoto": "No photo"
+    },
+    "form": {
+      "newTitle": "New menu",
+      "editTitle": "Edit menu",
+      "name": {
+        "label": "Menu name",
+        "placeholder": "Jollof rice"
+      },
+      "description": {
+        "label": "Description (optional)",
+        "hint": "One line per return. A dash for a list, *word* for bold."
+      },
+      "category": {
+        "label": "Service",
+        "full": "full"
+      },
+      "active": {
+        "label": "Menu shown",
+        "hint": "Turn it off to hide it without deleting it."
+      },
+      "photo": {
+        "label": "Photo (square)",
+        "choose": "Choose a photo",
+        "change": "Change the photo",
+        "remove": "Remove the photo",
+        "preparing": "Preparing the photo…"
+      },
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "delete": {
+      "title": "Delete this menu?",
+      "text": "The menu and its photo will be erased.",
+      "confirm": "Yes, delete",
+      "cancel": "No, keep it",
+      "close": "Close"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This text is too long.",
+      "invalid": "This text contains characters that are not allowed.",
+      "limitReached": "This service already has the maximum number of menus.",
+      "sameTimes": "The start and the end must be different.",
+      "hoursInvalid": "These hours are not valid.",
+      "notImage": "This file is not an image.",
+      "unreadable": "This image cannot be read.",
+      "tooLarge": "This image is too large.",
+      "invalidFile": "This file was refused. Choose a photo.",
+      "uploadFailed": "The photo upload failed. Try again.",
+      "rateLimited": "Too many uploads. Try again in a moment.",
+      "generic": "Something went wrong. Try again in a moment."
+    },
+    "section": {
+      "hours": "{start} – {end}",
+      "hoursLabel": "Service hours: from {start} to {end}",
+      "nextDay": "until the next day",
+      "empty": "No dish for this service."
+    },
+    "actionFor": "{name}: {action}",
+    "locked": "This restaurant can no longer be edited."
   }
 }

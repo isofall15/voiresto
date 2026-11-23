@@ -26,6 +26,7 @@ export async function RestaurantDetailScreen({
   restaurantId: string;
 }) {
   const t = await getTranslations('manageRestaurants');
+  const tm = await getTranslations('menus');
   const { restaurant, photos } = await loadOwnerRestaurant(locale, restaurantId);
   const canEdit = canEditRestaurant(restaurant.status);
   const phone = `+${restaurant.phoneCountryCode} ${restaurant.phoneNumber}`;
@@ -75,6 +76,14 @@ export async function RestaurantDetailScreen({
               {t('detail.edit')}
             </Link>
           ) : null}
+
+          <Link
+            href={`/dashboard/restaurants/${restaurant.id}/menus`}
+            className={buttonClasses({ variant: 'primary', fullWidth: true })}
+          >
+            <Icon name="cutlery" />
+            {tm('open')}
+          </Link>
 
           <PhotoManager restaurantId={restaurant.id} photos={photos} canEdit={canEdit} />
 

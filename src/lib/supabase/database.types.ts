@@ -391,14 +391,14 @@ isOneToOne: true
                   ]
                 },"restaurant_menus": {
                   Row: {
-                    "category_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string,"updated_at": string
+                    "category_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string,"thumbnail_path": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"photo_path"?: string | null,"position"?: number,"restaurant_id": string,"updated_at"?: string
+                    "category_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"photo_path"?: string | null,"position"?: number,"restaurant_id": string,"thumbnail_path"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"photo_path"?: string | null,"position"?: number,"restaurant_id"?: string,"updated_at"?: string
+                    "category_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"photo_path"?: string | null,"position"?: number,"restaurant_id"?: string,"thumbnail_path"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

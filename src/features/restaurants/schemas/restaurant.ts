@@ -3,6 +3,16 @@ import { geoSelectionSchema, MAX_CHAIN_LENGTH } from '@/features/geography/schem
 import { latitudeSchema, longitudeSchema } from '@/lib/validation/coordinates';
 import { uuidSchema } from '@/lib/validation/identifiers';
 import { dialCodeSchema, nationalNumberSchema } from '@/lib/validation/phone';
+import {
+  MULTI_LINE_FORBIDDEN,
+  SINGLE_LINE_FORBIDDEN,
+  normalizeMultiLine,
+  normalizeSingleLine,
+  optionalMultiLineText,
+  singleLineText,
+} from '@/lib/validation/plain-text';
+
+export { normalizeMultiLine, normalizeSingleLine };
 
 /**
  * Schémas du restaurant : la RÉFÉRENCE, appliquée côté serveur par `safeAction` (tout champ inconnu est refusé : ni le
@@ -19,55 +29,8 @@ export const RESTAURANT_NAME_MAX = 120;
 export const RESTAURANT_DESCRIPTION_MAX = 2000;
 export const NEIGHBORHOOD_MAX = 120;
 
-/** Texte sur une ligne : forme Unicode NFC, espaces superflus réduits, sans `<`, `>` ni caractère de contrôle (comme la base). */
-const SINGLE_LINE_FORBIDDEN = /[<>\u0000-\u001f\u007f]/;
-/** Texte sur plusieurs lignes : mêmes interdits, sauf le saut de ligne, le retour chariot et la tabulation. */
-const MULTI_LINE_FORBIDDEN = /[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
-
-export function normalizeSingleLine(value: string): string {
-  return value.normalize('NFC').replace(/\s+/g, ' ').trim();
-}
-
-export function normalizeMultiLine(value: string): string {
-  return value
-    .normalize('NFC')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => line.replace(/[^\S\n]+/g, ' ').trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-function singleLineText(max: number) {
-  return z
-    .string()
-    .transform(normalizeSingleLine)
-    .pipe(
-      z
-        .string()
-        .min(1)
-        .max(max)
-        .refine((value) => !SINGLE_LINE_FORBIDDEN.test(value), { error: 'invalid_characters' }),
-    );
-}
-
 /** Description facultative : vide ou absente = aucune ; sinon 2000 caractères au plus, texte brut (jamais de HTML). */
-const descriptionSchema = z
-  .preprocess(
-    (value) => (typeof value === 'string' && normalizeMultiLine(value) === '' ? null : value),
-    z
-      .string()
-      .transform(normalizeMultiLine)
-      .pipe(
-        z
-          .string()
-          .max(RESTAURANT_DESCRIPTION_MAX)
-          .refine((value) => !MULTI_LINE_FORBIDDEN.test(value), { error: 'invalid_characters' }),
-      )
-      .nullish(),
-  )
-  .transform((value) => value ?? null);
+const descriptionSchema = optionalMultiLineText(RESTAURANT_DESCRIPTION_MAX);
 
 const fieldShape = {
   name: singleLineText(RESTAURANT_NAME_MAX),

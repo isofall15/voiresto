@@ -47,6 +47,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261120090000_handle_new_user.sql` | Déclencheur d'inscription : crée le profil et le rôle « restaurateur » à chaque nouveau compte (phase 10) |
 | `20261121200000_geography_bounds_and_public_read.sql` | Emprise des pays (`countries.bbox_*`, quatre colonnes liées par une contrainte) ; lecture publique des subdivisions limitée aux colonnes utiles (privilèges de colonnes du rôle `anon`) |
 | `20261123120000_restaurant_management.sql` | Miniature des photos (`restaurant_photos.thumbnail_path`) ; limite de **huit photos** par restaurant (déclencheur, verrou sur la ligne du restaurant) ; `restaurant_drafts` (brouillon de l'assistant de création, une ligne par restaurateur) (phase 14) |
+| `20261123140000_menu_management.sql` | Miniature de la photo d'un menu (`restaurant_menus.thumbnail_path`, liée à `photo_path`, même format de chemin, droits de création et de modification comme `photo_path`) (phase 15) |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -918,6 +919,7 @@ Menus (propositions de plats ou de formules) d'une catégorie ; quinze au plus 
 | `name` | `text` | oui |  | Nom du menu, sans balise HTML. |
 | `description` | `text` | non |  | Texte simple (sauts de ligne autorisés), jamais de HTML. |
 | `photo_path` | `text` | non |  | Chemin de la photo du menu dans le seau de stockage, facultatif. |
+| `thumbnail_path` | `text` | non |  | Chemin de la miniature (400 px de large) de la photo du menu dans le seau « menu-photos », facultatif ; n'existe qu'avec photo_path. |
 | `is_active` | `boolean` | oui | `true` | Désactiver un menu ne le supprime pas. |
 | `position` | `smallint` | oui | `0` | Ordre d'affichage dans la catégorie. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |

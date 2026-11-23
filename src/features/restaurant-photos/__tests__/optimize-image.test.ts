@@ -4,7 +4,6 @@ import {
   ImageTooLargeError,
   optimizeImage,
   planDimensions,
-  type DecodedImage,
   type ImageCodec,
 } from '../services/optimize-image';
 import { PHOTO_MAX_WIDTH, PHOTO_TARGET_BYTES, THUMBNAIL_MAX_WIDTH } from '../services/photo-rules';
@@ -14,7 +13,8 @@ const file = new Blob(['x'], { type: 'image/jpeg' });
 /** Codec simulé : le poids d'une image encodée dépend de ses pixels et de la qualité (comme un vrai encodeur). */
 function fakeCodec(options: { width?: number; height?: number; webp?: boolean; bytesPerPixel?: number; decodeFails?: boolean } = {}) {
   const { width = 4000, height = 3000, webp = true, bytesPerPixel = 0.5 } = options;
-  const encode = vi.fn(async (_image: DecodedImage, w: number, h: number, type: string, quality: number) => {
+  const encode = vi.fn(async (...args: Parameters<ImageCodec['encode']>) => {
+    const [, w, h, type, quality] = args;
     const resultType = type === 'image/webp' && !webp ? 'image/png' : type;
     return new Blob([new Uint8Array(Math.round(w * h * bytesPerPixel * quality))], { type: resultType });
   });
@@ -35,6 +35,39 @@ describe('planDimensions', () => {
     expect(planDimensions(3000, 4000, 400)).toEqual({ width: 400, height: 533 });
     expect(planDimensions(800, 600, 1200)).toEqual({ width: 800, height: 600 });
     expect(planDimensions(1200, 600, 1200)).toEqual({ width: 1200, height: 600 });
+  });
+});
+
+describe('optimizeImage : photo carrée (menus, ratio 1:1)', () => {
+  it('rogne le plus grand carré centré (paysage) et le réduit à 1 200 px, miniature à 400 px', async () => {
+    const { codec, encode } = fakeCodec({ width: 4000, height: 3000 });
+
+    await optimizeImage(file, codec, { square: true });
+
+    // Toutes les versions sont carrées : largeur égale à la hauteur, et la zone gardée est le carré centré de 3000 px.
+    for (const call of encode.mock.calls) expect(call[1]).toBe(call[2]);
+    expect(encode.mock.calls.every((call) => call[5]?.size === 3000 && call[5]?.x === 500 && call[5]?.y === 0)).toBe(true);
+    const widths = encode.mock.calls.map((call) => call[1]);
+    expect(Math.max(...widths)).toBe(1200);
+    expect(widths).toContain(400);
+  });
+
+  it('portrait : le carré est centré en hauteur ; une petite image carrée n’est jamais agrandie', async () => {
+    const portrait = fakeCodec({ width: 900, height: 1600 });
+    await optimizeImage(file, portrait.codec, { square: true });
+    expect(portrait.encode.mock.calls.every((call) => call[5]?.size === 900 && call[5]?.x === 0 && call[5]?.y === 350)).toBe(true);
+
+    const small = fakeCodec({ width: 300, height: 300 });
+    await optimizeImage(file, small.codec, { square: true });
+    expect(Math.max(...small.encode.mock.calls.map((call) => call[1]))).toBe(300);
+  });
+
+  it('sans l’option, aucune zone n’est rognée (photos des restaurants)', async () => {
+    const { codec, encode } = fakeCodec();
+
+    await optimizeImage(file, codec);
+
+    expect(encode.mock.calls.every((call) => call[5] === undefined)).toBe(true);
   });
 });
 
