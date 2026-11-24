@@ -46,6 +46,9 @@ Recherche de « SaaSPay » sur le web : **aucun site officiel, aucune documentat
 
 ### 1.3 Ce que le propriétaire doit faire pour débloquer la production
 
+**Décision du propriétaire du 24/11/2026 (identité)** : « SaaSPay » du cahier des charges est bien **« SasPay » (saspay.me)**. Le point 1 ci-dessous est donc réglé ; restent le contrat ou l'accès à l'environnement d'essai (clé `sk_test_`) et les réponses aux points de 1.2, sans lesquels l'adaptateur de production ne peut pas être écrit ni éprouvé (CLAUDE.md, section 8 : ne jamais inventer l'API d'un prestataire).
+
+
 1. **Confirmer** que « SaaSPay » du cahier des charges est bien « SasPay » (saspay.me), ou donner le site officiel du prestataire voulu.
 2. **Fournir** le contrat ou un accès à l'environnement d'essai, avec les réponses aux points de 1.2 (unité des montants, devises, pays, remboursement, codes de réponse des webhooks).
 3. Alors seulement, un adaptateur `providers/saaspay.ts` sera écrit **contre la documentation confirmée**, testé en environnement d'essai, puis activé par la variable `PAYMENT_PROVIDERS` (section 11). Rien d'autre ne change : le reste du code ne connaît que l'interface (section 4).
@@ -212,6 +215,9 @@ Les événements `period_elapsed`, `suspend`, `reinstate` et `cancel` sont défi
 
 ## 10. Remboursements
 
+**Décision du propriétaire du 24/11/2026 : pas de remboursement pour l'instant.** Conséquences : aucun remboursement n'est lancé depuis Nearesto (le bouton réservé à l'administration prévu au prompt 21 n'est pas à livrer tant que cette décision n'est pas levée) et un remboursement **ne raccourcit jamais** l'abonnement. Le webhook garde seulement la capacité d'**enregistrer** un remboursement qu'un prestataire signalerait (par exemple fait depuis son tableau de bord), pour que la base reste exacte.
+
+
 - Le webhook sait **enregistrer** un remboursement signalé par le prestataire (`refund.succeeded` : ligne dans `refunds`, opération `refund` dans `payment_transactions`, paiement `refunded` ou `partially_refunded`) et un remboursement échoué (`refund.failed`). La base garantit que le total remboursé ne dépasse jamais le montant payé (`validate_refund`).
 - **Un remboursement ne raccourcit pas l'abonnement automatiquement** : c'est une décision de gestion (suspendre, annuler) prise par l'administration. Décision à confirmer par le propriétaire au prompt 21.
 - **Initier** un remboursement auprès du prestataire est réservé à l'administration (prompt 21) et seulement si le prestataire le permet (`refund?` de l'interface) ; le prestataire simulé le permet pour les tests.
@@ -251,9 +257,9 @@ Le démarrage échoue, avec un message qui cite les noms de variables (jamais le
 
 ## 14. Questions ouvertes pour le propriétaire
 
-1. « SaaSPay » est-il « SasPay » (saspay.me) ? Sinon, quel est le site officiel ?
+1. ~~« SaaSPay » est-il « SasPay » (saspay.me) ?~~ **Oui (24/11/2026).**
 2. Accès à l'environnement d'essai et réponses aux points de la section 1.2 (unité des montants, devises, pays, remboursement, codes de réponse des webhooks).
-3. Un remboursement doit-il raccourcir la période payée ? (par défaut : non, décision de l'administration).
+3. ~~Un remboursement doit-il raccourcir la période payée ?~~ **Non, et pas de remboursement pour l'instant (24/11/2026).**
 4. Durée avant qu'un paiement non abouti soit considéré comme abandonné (30 minutes par défaut).
 
 ## 15. Essayer en local avec le prestataire simulé

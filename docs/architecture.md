@@ -413,8 +413,8 @@ Les questions ci-dessous bloquent ou orientent les phases suivantes. L'indicatio
 
 **Paiements**
 
-11. Pouvez-vous fournir la documentation, le contrat et l'accès au bac à sable de SaaSPay (API, pays et devises couverts, signature des webhooks, remboursements) ? Sinon, quel autre prestataire étudier ? Impact : phase 9.
-12. Quelle politique de remboursement (autorisés ou non, délai) ? Impact : phase 9.
+11. *(Réponse du 24/11/2026 : « SaaSPay » est « SasPay » (saspay.me) ; contrat et accès au bac à sable encore à fournir.)* Pouvez-vous fournir la documentation, le contrat et l'accès au bac à sable de SaaSPay (API, pays et devises couverts, signature des webhooks, remboursements) ? Sinon, quel autre prestataire étudier ? Impact : phase 9.
+12. *(Réponse du 24/11/2026 : pas de remboursement pour l'instant.)* Quelle politique de remboursement (autorisés ou non, délai) ? Impact : phase 9.
 
 **Géographie**
 

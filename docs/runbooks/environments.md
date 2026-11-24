@@ -231,6 +231,24 @@ Sur accord du propriétaire (« les migrations des phases 14, 15 et 16 (fais-le)
 2. **Région des fonctions Vercel** : le fichier `vercel.json` (à la racine) place les fonctions à **Dublin (`dub1`)**, la région de la base de production. Le réglage s'applique au **prochain déploiement** ; il n'a pas été déployé à ce jour. Après le déploiement, vérifier dans le tableau de bord Vercel (onglet des fonctions) que la région affichée est Dublin.
 3. **Non fait, ni vérifié** : variables Vercel, essai à la main (étape 5 de la section 5), plans Vercel et Supabase (question ouverte 21).
 
+### 24/11/2026 : migrations des phases 17 (miniatures) et 18 (paiements)
+
+Sur accord du propriétaire (« Appliquée la migration 20261124120000 sur les bases hébergées », puis réponse « Les deux bases » à la question posée : la CLI applique d'un coup les deux migrations en attente, dont celle de la phase 17 qui précède), **préproduction d'abord (Oregon), puis production (Irlande)**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 33 migrations appliquées dans chaque projet (état du 23/11/2026) ; la migration de la phase 17 n'avait pas été appliquée (accord attendu) |
+| Simulation | `db push --remote=<référence> --dry-run --skip-vault` : la liste est celle attendue, dans les deux projets : `20261124100000_public_pages_thumbnails` puis `20261124120000_payments_processing` |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur, dans la préproduction puis dans la production (35 migrations chacune) |
+| Contrôles (lecture seule) | [scripts/payments/hosted-check.sql](../../scripts/payments/hosted-check.sql) (`db query --remote=<référence> --read-only --file ...`) : **8 contrôles sur 8 « ok »** dans chaque projet : les deux migrations enregistrées ; `begin_subscription_payment` et `process_payment_webhook` **exécutables par `service_role` seulement** ; seules `search_nearby_restaurants` et `search_restaurants` restent exécutables par `anon` et `authenticated` ; aucune fonction `SECURITY DEFINER` sans `search_path` vide ; RLS activée et forcée sur les cinq tables de paiement ; machines d'états présentes |
+| Nettoyage | Fichier de liaison local de la CLI (`supabase/.temp/linked-project.json`, ignoré par Git) supprimé après chaque série de commandes |
+
+**Constats :**
+
+1. **Aucun paiement n'est possible en production** : aucun prestataire n'est activé (`PAYMENT_PROVIDERS` vide) et aucune ligne de `country_payment_methods` n'est active. Les fonctions de paiement existent, inutilisées, et fermées à tout rôle d'API.
+2. **Le code des phases 17 et 18 est désormais compatible avec les deux bases** (les vues publiques exposent `thumbnail_path`). Variables Vercel et déploiement : non vérifiés ici (voir la section 5).
+3. La lecture « base vide » n'a pas pu être contrôlée par `db query` (les tables à RLS forcée ne se lisent pas avec le rôle de la CLI) ; la base ne contenait aucun restaurant ni compte au dernier contrôle (23/11/2026).
+
 ## Paiements (phase 18)
 
 | Variable | Local | Préproduction | Production |
