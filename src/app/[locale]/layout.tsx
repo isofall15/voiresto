@@ -6,9 +6,11 @@ import { getDirection, isSupportedLocale, locales } from '@/i18n/config';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import '../globals.css';
 
-// Seules les langues de la liste blanche sont générées ; toute autre valeur renvoie une erreur 404.
-export const dynamicParams = false;
-
+// Seules les langues de la liste blanche sont générées au build. Le gabarit ne déclare PLUS `dynamicParams = false` (prompt 17) : pour
+// Next.js, un seul segment qui ferme ses paramètres ferme TOUTE la route, donc les pages de restaurants (/restaurants/[slug]), qui
+// doivent se produire à la première visite (ISR à la demande), auraient répondu 404 à tout identifiant jamais généré. La langue
+// reste validée par `requireLocale` (liste blanche) dans CHAQUE gabarit et CHAQUE page : toute autre valeur renvoie une erreur 404
+// avant toute lecture de donnée (test : tests/e2e/i18n.spec.ts et tests/e2e/public-pages.spec.ts).
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }

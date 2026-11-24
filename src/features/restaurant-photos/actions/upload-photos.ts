@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
@@ -90,6 +91,7 @@ export const registerRestaurantPhotoAction = safeAction({
       altText: restaurant.data.name,
     });
     if (!result.ok) throw new ValidationError({ file: [result.code] });
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { photoId: result.photoId };
   },
 });

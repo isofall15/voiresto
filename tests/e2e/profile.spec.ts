@@ -215,8 +215,11 @@ test.describe('Mon profil : un utilisateur ne modifie que son propre profil', ()
     });
     await visitor.close();
 
-    // Le proxy redirige un visiteur vers la connexion (aucune session) avant même l'action.
-    expect([307, 200, 401]).toContain(response.status());
+    // Le proxy redirige un visiteur vers la connexion (aucune session) avant même l'action. La requête suivie jusqu'à la page de
+    // connexion est ensuite REFUSÉE par Next.js : 409 « action indisponible » (cette action n'existe pas pour la page de connexion) ou,
+    // selon la configuration du routeur, la page statique elle-même (200). Prompt 17 : la réécriture de next.config.ts (premier segment
+    // d'adresse inconnu) fait passer ces requêtes par le routage complet, qui répond 409. Dans tous les cas : refus, rien n'est écrit.
+    expect([307, 200, 401, 409]).toContain(response.status());
     expect((await readProfile(account.id)).full_name).toBe('Awa Intacte');
   });
 

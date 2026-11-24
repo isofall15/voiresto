@@ -6,6 +6,8 @@ import {
   BASE_SECURITY_HEADERS,
   CHALLENGE_PAGES_SOURCE,
   PUBLIC_PAGES_SOURCE,
+  UNKNOWN_FIRST_SEGMENT_DESTINATION,
+  UNKNOWN_FIRST_SEGMENT_SOURCE,
   buildContentSecurityPolicy,
 } from './src/lib/security/headers';
 import { supabaseImagePatterns } from './src/lib/utils/image-hosts';
@@ -56,6 +58,20 @@ const nextConfig: NextConfig = {
   // Images distantes : liste blanche limitée au stockage public de notre projet Supabase.
   images: {
     remotePatterns: supabaseImagePatterns(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  },
+
+  // Pages ISR (restaurants et menus, prompt 17) : une page peut être servie « périmée » pendant sa régénération, mais jamais plus de
+  // six heures (au-delà, la visite attend la page régénérée). Les adresses signées des images de ces pages valent 24 heures
+  // (PUBLIC_IMAGE_URL_SECONDS) : même au pire de cette fenêtre, aucune image ne dépasse sa validité. Un test relie les deux valeurs.
+  expireTime: 6 * 60 * 60,
+
+  // Premier segment d'adresse inconnu (« /zz/restaurants/x ») : « introuvable » sans rien produire ni mettre en cache (voir headers.ts).
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: UNKNOWN_FIRST_SEGMENT_SOURCE, destination: UNKNOWN_FIRST_SEGMENT_DESTINATION }],
+      afterFiles: [],
+      fallback: [],
+    };
   },
 
   async headers() {

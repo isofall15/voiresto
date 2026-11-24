@@ -21,9 +21,12 @@ export function fakeGetTranslations(namespace?: string) {
 export function FakeLink({
   href,
   locale = 'fr',
+  prefetch,
   children,
   ...rest
-}: ComponentProps<'a'> & { href: string; locale?: string }) {
+}: ComponentProps<'a'> & { href: string; locale?: string; prefetch?: boolean | null }) {
+  // « prefetch » n'est pas un attribut HTML : comme le vrai composant, le double ne le transmet pas au lien.
+  void prefetch;
   return (
     <a {...rest} href={`/${locale}${href === '/' ? '' : href}`}>
       {children}

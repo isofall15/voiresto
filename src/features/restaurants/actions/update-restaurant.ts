@@ -6,6 +6,7 @@ import { safeAction } from '@/lib/security/safe-action';
 import { updateRestaurantSchema } from '../schemas/restaurant';
 import { resolveRestaurantLocation } from '../services/location';
 import { toRestaurantColumns } from '../services/restaurant-columns';
+import { revalidateRestaurantPages } from '../services/revalidate-public';
 import { markPendingPayment } from '../services/restaurant-status';
 
 /**
@@ -32,7 +33,7 @@ export const updateRestaurantAction = safeAction({
       .from('restaurants')
       .update(toRestaurantColumns(input, location.slots))
       .eq('id', input.restaurantId)
-      .select('id, status')
+      .select('id, status, slug')
       .maybeSingle();
     if (error) throw new Error(`Modification du restaurant impossible (code ${error.code})`);
     // Aucune ligne modifiée : la RLS refuse (restaurant suspendu ou archivé, compte suspendu).
@@ -48,6 +49,9 @@ export const updateRestaurantAction = safeAction({
       .update({ alt_text: input.name })
       .eq('restaurant_id', data.id);
     if (photos.error) throw new Error(`Mise à jour du texte alternatif impossible (code ${photos.error.code})`);
+
+    // Les pages publiques (restaurant et menus) sont régénérées à la prochaine visite.
+    revalidateRestaurantPages(data.slug);
 
     return { restaurantId: data.id, warnings: location.warnings };
   },

@@ -6,6 +6,11 @@ import { Text } from '@/components/ui/Text';
 import { SearchExperience } from '@/features/search/components/SearchExperience';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 
+// Seules les langues de la liste blanche existent pour cette page statique : toute autre valeur répond 404 sans rien générer. (Le
+// gabarit de langue ne ferme plus ses paramètres depuis la phase 17 : un segment fermé ferme toute la route, y compris les fiches de
+// restaurants qui doivent se produire à la demande.)
+export const dynamicParams = false;
+
 // Page STATIQUE (un pré-rendu par langue) : aucune lecture de la base ni des cookies. La position, la liste des pays et les résultats
 // sont demandés par le navigateur aux routes publiques en lecture (`/api/search`, `/api/geography/*`), mises en cache par le réseau.
 export default async function SearchPage({ params }: LocaleParams) {

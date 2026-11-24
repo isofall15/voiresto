@@ -1,4 +1,4 @@
-import { locales } from '../../i18n/config';
+import { defaultLocale, locales } from '../../i18n/config';
 
 /**
  * En-têtes de sécurité et politique de sécurité des contenus (CSP) : définitions PURES, partagées par
@@ -47,6 +47,20 @@ const authPagePattern = new RegExp(`^/(?:${locales.join('|')})/(?:${AUTH_PAGE_SE
 export function isAuthPagePath(pathname: string): boolean {
   return authPagePattern.test(pathname);
 }
+
+/**
+ * Premier segment d'une adresse qui n'est ni une langue, ni « api », ni « _next » (prompt 17). Depuis que le gabarit de langue ne ferme
+ * plus ses paramètres (`dynamicParams`), une adresse comme « /zz/restaurants/x » serait produite à la demande puis MISE EN CACHE : n'importe
+ * qui pourrait remplir le cache en inventant des premiers segments. Une RÉÉCRITURE de next.config.ts (évaluée par le routeur avant tout
+ * fichier, sans invoquer le proxy ni une fonction) envoie ces adresses vers la page « introuvable » de la langue par défaut, page
+ * dynamique : aucune génération, aucune entrée de cache. Les fichiers (un point dans le premier segment : icônes, `robots.txt`...), la
+ * racine, les langues, `api` et `_next` ne sont pas touchés.
+ *
+ * (Ce n'est PAS le proxy : ajouter une entrée à son matcher changeait le traitement des requêtes d'action serveur rediffusées par
+ * redirection — constaté par le test « sans session » de tests/e2e/profile.spec.ts.)
+ */
+export const UNKNOWN_FIRST_SEGMENT_SOURCE = `/:segment((?!(?:${[...locales, 'api', '_next'].join('|')})(?:/|$))[^/.]+)/:path*`;
+export const UNKNOWN_FIRST_SEGMENT_DESTINATION = `/${defaultLocale}/introuvable`;
 
 /**
  * En-tête que le proxy ajoute à la requête transmise aux espaces privés : le chemin demandé. Les gabarits et les pages

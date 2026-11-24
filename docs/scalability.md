@@ -111,6 +111,21 @@ Tout dépassement bloque la livraison de la page concernée, ou doit être justi
 
 **Première mesure (phase 3, page d'accueil `/fr`, build de production).** JavaScript initial : 148 Ko compressés pour les navigateurs modernes (605 Ko bruts, polyfills des navigateurs anciens compris), soit environ 132 Ko pour React et Next.js, environ 10 Ko pour le moteur de traduction `next-intl` et environ 6 Ko pour le sélecteur de langue. Les polyfills (39 Ko compressés) ne sont chargés que par les navigateurs qui ne gèrent pas les modules. **Le socle React et Next.js dépasse à lui seul l'objectif de départ de 100 Ko** : cet objectif sera à rediscuter avec vous (le relever, ou réduire le JavaScript côté client par d'autres moyens) avant la phase 12. HTML de la page : 11 Ko.
 
+**Mesure de la phase 17 (pages publiques, build de production, visite À FROID : navigateur neuf, écran de 360 px).** Octets transférés compressés, relevés par le protocole de débogage de Chromium (`tests/e2e/public-pages.spec.ts`, qui borne le HTML à 60 Ko et le poids hors images à 260 Ko) :
+
+| Page | HTML | JavaScript | Feuille de style | Total hors images |
+| --- | --- | --- | --- | --- |
+| Accueil `/fr` | 9,7 Ko | 194,7 Ko | 7 Ko | 228 Ko |
+| Recherche `/fr/search` | 9,8 Ko | 194,7 Ko | 7 Ko | 230 Ko |
+| Fiche d'un restaurant | 12,7 Ko | 200 Ko | 7 Ko | 237 Ko |
+| Menus d'un restaurant | 10,2 Ko | 200 Ko | 7 Ko | 236 Ko |
+
+- **Les pages de la phase 17 sont légères par elles-mêmes** : d'après le manifeste du build, le code propre à une page (hors socle) pèse 41 à 50 Ko compressés, soit **2 à 6 Ko de plus** que la page de connexion (44 Ko) ; l'îlot « restaurants proches » de l'accueil et l'indicateur « ouvert maintenant » y sont compris. Le HTML d'une fiche pèse 13 Ko.
+- **Le JavaScript initial (195 à 200 Ko) dépasse l'objectif de 100 Ko, comme depuis la phase 3** (148 Ko alors) : il est dû au socle React et Next.js, au moteur de traduction, au sélecteur de langue et au code commun du gabarit, **identique pour toutes les pages**. Depuis la phase 3, il a grossi de 50 Ko environ au fil des phases suivantes (code commun du gabarit, géolocalisation, recherche, messages) : le dépassement est **justifié par écrit ici** et sera rediscuté en phase 12 avec vous (le relever, ou chercher des économies : découpage plus fin, messages par page).
+- **Aucun préchargement en arrière-plan des liens vers l'espace professionnel** (`prefetch={false}`) : il tirait trois fois la page de connexion (11 Ko) à chaque ouverture de l'accueil.
+- **Images** : photo principale de 1 200 px au plus (une seule chargée tout de suite, priorité), vignettes de 400 px chargées à la demande ; plats en vignettes carrées. Les images de l'essai sont minuscules : le poids réel dépend des photos des restaurateurs (limites de la section 6).
+
+
 ## 10. Supervision
 
 | Domaine | Indicateurs |

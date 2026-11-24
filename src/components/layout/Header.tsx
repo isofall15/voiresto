@@ -46,8 +46,17 @@ export async function Header() {
                   ))}
               </ul>
             </nav>
+            {/* Accès rapide à la recherche sur téléphone (dès « md », le lien « Recherche » de la navigation prend le relais). */}
+            <Link
+              href="/search"
+              aria-label={nav('quickSearch')}
+              className="inline-flex size-12 items-center justify-center rounded-lg text-green-700 hover:bg-green-50 md:hidden"
+            >
+              <Icon name="search" />
+            </Link>
             <Link
               href="/dashboard"
+              prefetch={false}
               aria-label={nav('professionalSpace')}
               className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg px-3 text-base font-bold text-green-700 hover:bg-green-50"
             >

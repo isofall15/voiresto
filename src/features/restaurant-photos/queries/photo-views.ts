@@ -21,12 +21,14 @@ export async function signStoragePaths(
   supabase: DbClient,
   bucket: string,
   paths: readonly string[],
+  /** Validité des adresses, en secondes : une heure par défaut ; les pages publiques en ISR demandent davantage. */
+  seconds: number = SIGNED_URL_SECONDS,
 ): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
   if (paths.length === 0) return urls;
   let result: Awaited<ReturnType<ReturnType<DbClient['storage']['from']>['createSignedUrls']>>;
   try {
-    result = await supabase.storage.from(bucket).createSignedUrls([...paths], SIGNED_URL_SECONDS);
+    result = await supabase.storage.from(bucket).createSignedUrls([...paths], seconds);
   } catch (cause) {
     logger.error('signed_urls_unavailable', { bucket, count: paths.length, cause });
     return urls;

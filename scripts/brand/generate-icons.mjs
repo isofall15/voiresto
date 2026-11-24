@@ -60,6 +60,8 @@ const ICONS = {
   // Recherche (prompt 16) : la loupe, et la position de l'appareil (« autour de moi »).
   search: { source: 'lucide', file: 'search' },
   locate: { source: 'lucide', file: 'locate-fixed' },
+  // Pages publiques (prompt 17) : l'absence de connexion.
+  wifiOff: { source: 'lucide', file: 'wifi-off' },
 };
 
 function parseShapes(svg) {

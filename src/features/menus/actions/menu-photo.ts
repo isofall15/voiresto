@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
@@ -79,6 +80,7 @@ export const registerMenuPhotoAction = safeAction({
       thumbnailPath: slot.thumbnailPath,
     });
     if (!result.ok) throw new ValidationError({ file: [result.code] });
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },
 });
@@ -91,6 +93,7 @@ export const removeMenuPhotoAction = safeAction({
   schema: menuTargetSchema,
   handler: async ({ input, auth }) => {
     await removeMenuPhoto(auth.supabase, input.restaurantId, input.menuId);
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },
 });

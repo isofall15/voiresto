@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/security/errors';
 import type { DbClient } from '@/lib/security/identity';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
@@ -86,6 +87,7 @@ export const createMenuAction = safeAction({
     if (error?.code === '23514') throw new ValidationError(LIMIT_ERROR);
     if (error?.code === '42501') throw new ForbiddenError('Création de menu refusée');
     if (error) throw new Error(`Création du menu impossible (code ${error.code})`);
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: data.id };
   },
 });
@@ -130,6 +132,7 @@ export const updateMenuAction = safeAction({
     if (error?.code === '23514') throw new ValidationError(LIMIT_ERROR);
     if (error) throw new Error(`Modification du menu impossible (code ${error.code})`);
     if (data.length === 0) throw new ForbiddenError('Menu non modifiable');
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },
 });
@@ -149,6 +152,7 @@ export const setMenuActiveAction = safeAction({
       .select('id');
     if (error) throw new Error(`Modification du menu impossible (code ${error.code})`);
     if (data.length === 0) throw new NotFoundError('Menu introuvable');
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },
 });
@@ -179,6 +183,7 @@ export const reorderMenusAction = safeAction({
         .eq('restaurant_id', input.restaurantId);
       if (error) throw new Error(`Réordonnancement impossible (code ${error.code})`);
     }
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { count: input.menuIds.length };
   },
 });
@@ -211,6 +216,7 @@ export const deleteMenuAction = safeAction({
 
     const files = [current.data.photo_path, current.data.thumbnail_path].filter((path): path is string => path !== null);
     if (files.length > 0) await auth.supabase.storage.from(MENU_PHOTOS_BUCKET).remove(files);
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },
   audit: { action: 'menu.delete', resourceType: 'menu', resourceId: (input) => input?.menuId },

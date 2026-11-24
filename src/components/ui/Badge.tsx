@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils/cn';
 import { Icon } from './Icon';
 import type { IconName } from './icon-data';
 
-export type BadgeTone = 'success' | 'warning' | 'error' | 'info' | 'sponsored';
+export type BadgeTone = 'success' | 'warning' | 'error' | 'info' | 'sponsored' | 'neutral';
 
 // Pastille de statut : fond clair de la teinte sémantique, texte foncé, bordure et icône distincte
 // (coche, triangle, croix, « i »). La couleur n'est jamais seule à porter le sens.
@@ -14,6 +14,8 @@ const tones: Record<BadgeTone, { classes: string; icon?: IconName }> = {
   info: { classes: 'border-info-border bg-info-bg text-info-text', icon: 'info' },
   // Badge « Sponsorisé » : fond or 100, bordure or 400, texte or 900 (seule nuance dorée pour du texte).
   sponsored: { classes: 'border-gold-400 bg-gold-100 text-gold-900' },
+  // État sans connotation (par exemple « Fermé pour le moment ») : fond neutre, texte principal ; le pictogramme est fourni par l'appelant.
+  neutral: { classes: 'border-line bg-surface text-ink' },
 };
 
 export type BadgeProps = ComponentProps<'span'> & {

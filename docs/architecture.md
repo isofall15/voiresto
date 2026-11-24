@@ -182,6 +182,8 @@ Statut de toutes les décisions ci-dessous : **proposée**, en attente de valid
 - Le rendu par page est défini dans [rendering-strategy.md](rendering-strategy.md).
 - Le choix de la version est une dette à purger : une mise à jour majeure de Next.js passe par une phase dédiée avec exécution complète de la suite de tests.
 
+**Réalisation (phase 17) :** accueil statique avec îlots clients (restaurants proches), fiche et menus d'un restaurant en **ISR** (`revalidate = 600`, `expireTime` de six heures, invalidation à la demande par l'étiquette `restaurant:<identifiant d'URL>`), recherche statique. Le gabarit de langue ne ferme plus ses paramètres (un seul segment qui les ferme ferme toute la route) : la langue est validée par `requireLocale`, chaque page statique ferme elle-même ses paramètres, et une réécriture de `next.config.ts` refuse les premiers segments inconnus avant toute génération. Détails et vérifications : [rendering-strategy.md](rendering-strategy.md), sections 2.1 bis et 3.
+
 ### ADR-002 — Supabase (PostgreSQL, Auth, Storage) avec PostGIS
 
 **Contexte.** Le cahier retient Supabase (partie 9.3) : base relationnelle, authentification, stockage d'images, RLS et PostGIS. Le service doit rester remplaçable dans la mesure du possible, et l'environnement de test doit être strictement séparé de la production.
@@ -434,5 +436,5 @@ Les questions ci-dessous bloquent ou orientent les phases suivantes. L'indicatio
 24. Quelle durée de conservation des journaux d'audit et des données personnelles, et quel cadre juridique (lois nationales de protection des données, conditions d'utilisation, politique de confidentialité) ? Impact : phase 3.
 25. Des pages légales et de contact sont-elles à prévoir ? Elles ne figurent pas dans le cahier. Impact : phase 11.
 26. Pour l'arabe, les chiffres sont-ils latins (0 à 9) ou arabes orientaux ? Proposition : chiffres latins, par lisibilité et cohérence avec les numéros de téléphone. Impact : phase 11.
-27. La page des menus est-elle rattachée à chaque restaurant (`/restaurants/[slug]/menus`) ou globale ? Les segments d'URL sont-ils identiques dans toutes les langues (`/fr/search`, `/en/search`) ou traduits (`/fr/recherche`) ? Proposition : page rattachée à chaque restaurant, segments identiques. Impact : phases 7 et 11.
+27. La page des menus est-elle rattachée à chaque restaurant (`/restaurants/[slug]/menus`) ou globale ? Les segments d'URL sont-ils identiques dans toutes les langues (`/fr/search`, `/en/search`) ou traduits (`/fr/recherche`) ? Proposition : page rattachée à chaque restaurant, segments identiques. Impact : phases 7 et 11. **Réponse (prompt 17, 24/11/2026) :** page rattachée à chaque restaurant (`/restaurants/[slug]/menus`) et segments identiques dans toutes les langues, comme proposé ; réalisé en phase 17.
 28. Les menus désactivés comptent-ils dans la limite de quinze par catégorie ? Proposition : oui, car ils existent toujours. Impact : phase 7. **Réponse (prompt 15, 23/11/2026) :** oui, tous les menus comptent, actifs ou non ; la limite est vérifiée par le serveur et garantie par la base ([security.md](security.md), section 24).

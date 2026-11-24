@@ -11,12 +11,12 @@
     "professionalSpace": "Professional area",
     "openMenu": "Open the menu",
     "mobile": "Menu navigation",
-    "footer": "Footer links"
+    "footer": "Footer links",
+    "quickSearch": "Go to search"
   },
   "home": {
     "title": "Nearesto",
-    "description": "Find the restaurants closest to you.",
-    "provisionalNotice": "Temporary page: the site is under construction."
+    "description": "Find the restaurants closest to you."
   },
   "auth": {
     "title": "Authentication",
@@ -278,6 +278,11 @@
       "distanceLabel": "Distance: {distance}",
       "photoAlt": "Photo of {name}",
       "noPhoto": "No photo"
+    },
+    "offline": {
+      "title": "You are offline",
+      "hint": "Check your Internet connection, then try again.",
+      "retry": "Try again"
     }
   },
   "subscription": {
@@ -661,5 +666,73 @@
     "unsupported": "This device cannot give its position.",
     "saved": "Position saved {when}.",
     "forget": "Forget my position"
+  },
+  "publicPages": {
+    "home": {
+      "intro": "See the menus and opening hours, then message the restaurant on WhatsApp or call. It is free for visitors.",
+      "searchTitle": "Find a restaurant",
+      "searchLabel": "Restaurant name",
+      "searchHint": "For example: Chez Awa. To search in a country or a city, use the full search.",
+      "searchSubmit": "Search",
+      "nearbyTitle": "Near you",
+      "nearbySeeAll": "See all results",
+      "advancedSearch": "Search by country, city or neighbourhood",
+      "professionalTitle": "Do you run a restaurant?",
+      "professionalText": "Show your menus and opening hours to people looking for something to eat near you.",
+      "professionalCta": "Professional space"
+    },
+    "restaurant": {
+      "backToSearch": "Back to search",
+      "meta": {
+        "title": "{name} | Nearesto",
+        "description": "{name}: menus, opening hours and contact. Restaurant in {place}.",
+        "descriptionNoPlace": "{name}: menus, opening hours and contact."
+      },
+      "contact": {
+        "title": "Contact the restaurant",
+        "whatsapp": "Write on WhatsApp",
+        "whatsappLabel": "Write on WhatsApp to {name}",
+        "call": "Call",
+        "callLabel": "Call {name}",
+        "number": "Phone number:"
+      },
+      "gallery": {
+        "label": "Restaurant photos",
+        "moreLabel": "More photos",
+        "photoAlt": "Photo {index} of {name}",
+        "open": "View photo {index} full size",
+        "none": "No photo yet"
+      },
+      "hours": {
+        "title": "Opening hours",
+        "noHours": "Hours not specified",
+        "notOffered": "Not offered"
+      },
+      "menus": {
+        "title": "Menus",
+        "empty": "This restaurant has not published a menu yet.",
+        "seeAll": "See all menus",
+        "seeAllLabel": "See all menus of {name}"
+      },
+      "about": {
+        "title": "About"
+      },
+      "menusPage": {
+        "title": "Menus of {name}",
+        "backToRestaurant": "Back to {name}",
+        "noDish": "No dish for this service.",
+        "notOffered": "This service is not offered.",
+        "meta": {
+          "title": "Menus of {name} | Nearesto",
+          "description": "Breakfast, lunch, snack and dinner: the menus and opening hours of {name}."
+        }
+      }
+    },
+    "openNow": {
+      "open": "Open now",
+      "until": "{service}, until {time}",
+      "closed": "Closed right now",
+      "next": "Next service: {service} at {time}"
+    }
   }
 }

@@ -9,8 +9,10 @@ import { LocateButton } from '@/features/geolocation/components/LocateButton';
 import { LocationStatus } from '@/features/geolocation/components/LocationStatus';
 import { useGeolocation } from '@/features/geolocation/services/use-geolocation';
 import type { Locale } from '@/i18n/config';
+import { useSearchParam } from '@/lib/utils/use-search-param';
 import { buildSearchQuery, type SearchSpec } from '../services/search-query';
 import { useSearch } from '../services/use-search';
+import { SEARCH_NAME_MAX_LENGTH, SEARCH_NAME_MIN_LENGTH } from '../types/search';
 import { ManualSearch, type ManualCriteria } from './ManualSearch';
 import { SearchResults } from './SearchResults';
 
@@ -29,14 +31,24 @@ export function SearchExperience({ locale }: SearchExperienceProps) {
   const geo = useGeolocation();
   const [manual, setManual] = useState<ManualCriteria | null>(null);
   const [approximate, setApproximate] = useState(false);
+  // Nom saisi dans la barre de recherche de l'accueil (`/search?q=...`), lu dans le navigateur : la page reste STATIQUE. Valeur non
+  // fiable : nettoyée ici, revalidée par le serveur. Abandonné dès que le visiteur choisit une autre recherche.
+  const rawName = useSearchParam('q');
+  const urlName = (rawName ?? '').replace(/\s+/g, ' ').trim().slice(0, SEARCH_NAME_MAX_LENGTH);
+  const [urlNameDismissed, setUrlNameDismissed] = useState(false);
+  const activeUrlName = !urlNameDismissed && urlName.length >= SEARCH_NAME_MIN_LENGTH ? urlName : '';
 
+  // Un nom venu de l'accueil se cherche AUTOUR de la position connue (un nom seul est refusé : il lui faut une zone ou une position) ;
+  // sans position, le champ du nom est prérempli et le visiteur choisit un pays.
   const spec: SearchSpec | null = manual
     ? { kind: 'zone', position: geo.position, ...manual }
     : approximate
       ? { kind: 'approximate' }
-      : geo.position
-        ? { kind: 'nearby', position: geo.position }
-        : null;
+      : geo.position && activeUrlName !== ''
+        ? { kind: 'zone', position: geo.position, q: activeUrlName, country: '', area: '', neighborhood: '' }
+        : geo.position
+          ? { kind: 'nearby', position: geo.position }
+          : null;
   const search = useSearch(spec ? buildSearchQuery(spec) : null);
 
   // L'offre « connexion » n'apparaît qu'après un échec de la position : solution secondaire, jamais une première proposition.
@@ -57,6 +69,7 @@ export function SearchExperience({ locale }: SearchExperienceProps) {
           onLocate={() => {
             setManual(null);
             setApproximate(false);
+            setUrlNameDismissed(true);
             geo.locate();
           }}
         />
@@ -89,9 +102,11 @@ export function SearchExperience({ locale }: SearchExperienceProps) {
         <ManualSearch
           locale={locale}
           hasPosition={geo.position !== null}
+          initialName={activeUrlName}
           onSearch={(criteria) => {
             setManual(criteria);
             setApproximate(false);
+            setUrlNameDismissed(true);
           }}
         />
       </section>

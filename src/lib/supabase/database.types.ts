@@ -654,7 +654,7 @@ isOneToOne: false
                   ]
                 },"public_restaurant_menus": {
                   Row: {
-                    "category_id": string,"description": string | null,"id": string,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string
+                    "category_id": string,"description": string | null,"id": string,"name": string,"photo_path": string | null,"position": number,"restaurant_id": string,"thumbnail_path": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -662,7 +662,7 @@ isOneToOne: false
                   ]
                 },"public_restaurant_photos": {
                   Row: {
-                    "alt_text": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"width": number
+                    "alt_text": string,"height": number,"id": string,"is_primary": boolean,"position": number,"restaurant_id": string,"storage_path": string,"thumbnail_path": string | null,"width": number
                   }
                   ComputedFields: never
                   Relationships: [

@@ -1,14 +1,17 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
+import { OfflineState } from '@/components/ui/OfflineState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { Text } from '@/components/ui/Text';
+import { useOnlineStatus } from '@/lib/utils/use-online-status';
 import type { SearchState } from '../services/use-search';
 import { SEARCH_MAX_DEPTH, SEARCH_PAGE_SIZE } from '../types/search';
 import { RestaurantCard } from './RestaurantCard';
@@ -22,11 +25,37 @@ type SearchResultsProps = {
 /**
  * Résultats de la recherche : chargement (cartes fantômes), erreur claire avec « Réessayer », liste vide expliquée, liste de cartes et
  * bouton « Voir plus » qui charge les dix suivants. La liste est annoncée aux lecteurs d'écran (région « polie »).
+ *
+ * État HORS CONNEXION (prompt 17, préparé pour l'application installable du prompt 25) : quand la requête échoue faute de réseau ET
+ * que le navigateur se sait hors connexion, un message dédié (pictogramme, phrase courte, « Réessayer ») remplace l'erreur
+ * générique ; au retour de la connexion, la recherche est relancée toute seule.
  */
 export function SearchResults({ state, onLoadMore, onRetry }: SearchResultsProps) {
   const t = useTranslations('search');
+  const online = useOnlineStatus();
+  const offlineFailure = state.status === 'error' && state.error === 'NETWORK' && !online;
+
+  // Retour du réseau après un échec dû à l'absence de connexion : nouvelle tentative automatique. Seul le PASSAGE hors connexion →
+  // connexion la déclenche (jamais au premier rendu, ni à chaque changement de `state`).
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (!wasOnline.current && online && state.status === 'error' && state.error === 'NETWORK') onRetry();
+    wasOnline.current = online;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
 
   if (state.status === 'idle') return null;
+
+  if (offlineFailure) {
+    return (
+      <OfflineState
+        title={t('offline.title')}
+        hint={t('offline.hint')}
+        retryLabel={t('offline.retry')}
+        onRetry={onRetry}
+      />
+    );
+  }
 
   if (state.status === 'loading') {
     return (

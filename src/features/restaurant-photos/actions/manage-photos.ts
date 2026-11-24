@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { NotFoundError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
@@ -38,6 +39,7 @@ export const setPrimaryRestaurantPhotoAction = safeAction({
       .eq('id', input.photoId)
       .eq('restaurant_id', input.restaurantId);
     if (set.error) throw new Error(`Changement de photo principale impossible (code ${set.error.code})`);
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { photoId: input.photoId };
   },
 });
@@ -71,6 +73,7 @@ export const reorderRestaurantPhotosAction = safeAction({
         .eq('restaurant_id', input.restaurantId);
       if (error) throw new Error(`Réordonnancement impossible (code ${error.code})`);
     }
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { count: input.photoIds.length };
   },
 });
@@ -120,6 +123,7 @@ export const deleteRestaurantPhotoAction = safeAction({
         await auth.supabase.from('restaurant_photos').update({ is_primary: true }).eq('id', next.data.id);
       }
     }
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { photoId: input.photoId };
   },
   audit: {

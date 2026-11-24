@@ -11,12 +11,12 @@
     "professionalSpace": "الفضاء المهني",
     "openMenu": "فتح القائمة",
     "mobile": "تنقل القائمة",
-    "footer": "روابط التذييل"
+    "footer": "روابط التذييل",
+    "quickSearch": "الانتقال إلى البحث"
   },
   "home": {
     "title": "Nearesto",
-    "description": "اعثر على أقرب المطاعم إليك.",
-    "provisionalNotice": "صفحة مؤقتة: الموقع قيد الإنشاء."
+    "description": "اعثر على أقرب المطاعم إليك."
   },
   "search": {
     "title": "البحث",
@@ -65,6 +65,11 @@
       "distanceLabel": "المسافة: {distance}",
       "photoAlt": "صورة {name}",
       "noPhoto": "بلا صورة"
+    },
+    "offline": {
+      "title": "أنت غير متصل بالإنترنت",
+      "hint": "تحقق من اتصالك بالإنترنت ثم أعد المحاولة.",
+      "retry": "إعادة المحاولة"
     }
   },
   "errors": {
@@ -647,5 +652,73 @@
     "unsupported": "لا يستطيع هذا الجهاز تحديد موقعه.",
     "saved": "تم حفظ الموقع {when}.",
     "forget": "نسيان موقعي"
+  },
+  "publicPages": {
+    "home": {
+      "intro": "اطّلع على قوائم الطعام ومواعيد العمل، ثم راسل المطعم عبر واتساب أو اتصل به. الخدمة مجانية للزوّار.",
+      "searchTitle": "ابحث عن مطعم",
+      "searchLabel": "اسم المطعم",
+      "searchHint": "مثال: Chez Awa. للبحث في بلد أو مدينة، استخدم البحث الكامل.",
+      "searchSubmit": "بحث",
+      "nearbyTitle": "قريب منك",
+      "nearbySeeAll": "عرض كل النتائج",
+      "advancedSearch": "البحث حسب البلد أو المدينة أو الحي",
+      "professionalTitle": "هل لديك مطعم؟",
+      "professionalText": "اعرض قوائم طعامك ومواعيد عملك على من يبحثون عن مكان للأكل بالقرب منك.",
+      "professionalCta": "الفضاء المهني"
+    },
+    "restaurant": {
+      "backToSearch": "العودة إلى البحث",
+      "meta": {
+        "title": "{name} | Nearesto",
+        "description": "{name}: قوائم الطعام ومواعيد العمل ووسائل التواصل. مطعم في {place}.",
+        "descriptionNoPlace": "{name}: قوائم الطعام ومواعيد العمل ووسائل التواصل."
+      },
+      "contact": {
+        "title": "التواصل مع المطعم",
+        "whatsapp": "مراسلة عبر واتساب",
+        "whatsappLabel": "مراسلة عبر واتساب مع {name}",
+        "call": "اتصال",
+        "callLabel": "اتصال بـ {name}",
+        "number": "رقم الهاتف:"
+      },
+      "gallery": {
+        "label": "صور المطعم",
+        "moreLabel": "صور أخرى",
+        "photoAlt": "الصورة {index} من {name}",
+        "open": "عرض الصورة {index} بحجم كبير",
+        "none": "لا توجد صور بعد"
+      },
+      "hours": {
+        "title": "مواعيد العمل",
+        "noHours": "المواعيد غير محددة",
+        "notOffered": "غير متوفرة"
+      },
+      "menus": {
+        "title": "قوائم الطعام",
+        "empty": "لم ينشر هذا المطعم أي قائمة طعام بعد.",
+        "seeAll": "عرض كل القوائم",
+        "seeAllLabel": "عرض كل قوائم {name}"
+      },
+      "about": {
+        "title": "نبذة"
+      },
+      "menusPage": {
+        "title": "قوائم {name}",
+        "backToRestaurant": "العودة إلى {name}",
+        "noDish": "لا توجد أطباق لهذه الوجبة.",
+        "notOffered": "هذه الوجبة غير متوفرة.",
+        "meta": {
+          "title": "قوائم {name} | Nearesto",
+          "description": "الفطور والغداء والوجبة الخفيفة والعشاء: قوائم الطعام ومواعيد {name}."
+        }
+      }
+    },
+    "openNow": {
+      "open": "مفتوح الآن",
+      "until": "{service}، حتى {time}",
+      "closed": "مغلق حاليًا",
+      "next": "الخدمة التالية: {service} عند {time}"
+    }
   }
 }

@@ -28,7 +28,7 @@ export async function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/dashboard" className={linkClasses}>
+              <Link href="/dashboard" prefetch={false} className={linkClasses}>
                 {nav('professionalSpace')}
               </Link>
             </li>

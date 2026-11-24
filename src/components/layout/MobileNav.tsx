@@ -35,6 +35,7 @@ export function MobileNav({ openLabel, navLabel, items }: MobileNavProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch={item.href === '/dashboard' ? false : undefined}
                 className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-base font-bold text-green-700 hover:bg-green-50"
               >
                 {item.icon ? <Icon name={item.icon} /> : null}

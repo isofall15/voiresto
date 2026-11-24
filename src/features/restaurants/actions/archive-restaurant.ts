@@ -4,6 +4,7 @@ import { ForbiddenError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { archiveRestaurantSchema } from '../schemas/restaurant';
+import { revalidateRestaurantPagesById } from '../services/revalidate-public';
 import { archiveOwnedRestaurant } from '../services/restaurant-status';
 
 /**
@@ -20,10 +21,12 @@ export const archiveRestaurantAction = safeAction({
   access: { kind: 'owner', restaurantId: (input) => input.restaurantId },
   rateLimit: RATE_LIMIT_RULES.write,
   schema: archiveRestaurantSchema,
-  handler: async ({ input }) => {
+  handler: async ({ input, auth }) => {
     if (!(await archiveOwnedRestaurant(input.restaurantId))) {
       throw new ForbiddenError('Restaurant non archivable (suspendu ou déjà archivé)');
     }
+    // Un restaurant archivé n'est plus public : ses pages renvoient « introuvable » dès la prochaine visite.
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { restaurantId: input.restaurantId };
   },
   audit: {

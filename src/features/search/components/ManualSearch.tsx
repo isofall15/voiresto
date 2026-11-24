@@ -22,6 +22,8 @@ type ManualSearchProps = {
   locale: Locale;
   /** Vrai si la position du visiteur est connue : un nom peut alors être cherché autour d'elle, sans pays. */
   hasPosition: boolean;
+  /** Nom saisi sur l'accueil (adresse `?q=`), recopié dans le champ du nom ; vide s'il n'y en a pas. */
+  initialName?: string;
   onSearch: (criteria: ManualCriteria) => void;
 };
 
@@ -31,7 +33,7 @@ type ManualSearchProps = {
  * La liste des pays est chargée par le navigateur (route publique mise en cache) : la page de recherche reste STATIQUE, sans lecture de
  * la base à la construction. Le serveur revalide tout : ce formulaire n'est qu'un confort de saisie.
  */
-export function ManualSearch({ locale, hasPosition, onSearch }: ManualSearchProps) {
+export function ManualSearch({ locale, hasPosition, initialName = '', onSearch }: ManualSearchProps) {
   const t = useTranslations('search.manual');
   const tGeo = useTranslations('geography.select');
   const [countries, setCountries] = useState<GeoCountry[] | null>(null);
@@ -39,7 +41,10 @@ export function ManualSearch({ locale, hasPosition, onSearch }: ManualSearchProp
   // Compteur de reprises : recharger la liste des pays après un échec.
   const [attempt, setAttempt] = useState(0);
   const [geo, setGeo] = useState<GeoSelectValue>({ countryId: '', unitIds: [], manualLocality: '' });
-  const [name, setName] = useState('');
+  // Le nom de l'adresse n'est connu qu'après l'hydratation (page statique) : tant que le visiteur n'a rien tapé (`null`), le champ
+  // montre ce nom ; dès qu'il tape, sa saisie l'emporte.
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? initialName;
   const [neighborhood, setNeighborhood] = useState('');
   const [problem, setProblem] = useState<'needCriterion' | 'needScope' | 'nameShort' | null>(null);
 

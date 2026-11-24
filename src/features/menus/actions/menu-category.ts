@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
@@ -40,6 +41,7 @@ export const updateMenuCategoryAction = safeAction({
     if (error) throw new Error(`Modification de la catégorie impossible (code ${error.code})`);
     // Aucune ligne modifiée : la RLS refuse (restaurant suspendu ou archivé, compte suspendu).
     if (data.length === 0) throw new ForbiddenError('Catégorie non modifiable');
+    await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { categoryId: input.categoryId };
   },
 });
