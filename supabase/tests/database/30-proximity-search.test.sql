@@ -4,7 +4,7 @@
 -- Ce test suppose une base de départ SANS restaurant (état d'après « supabase db reset »).
 begin;
 
-select plan(132);
+select plan(133);
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Fixtures
@@ -268,6 +268,7 @@ select alike(
   pg_get_indexdef('public.restaurants_name_search_trgm_idx'::regclass), '%gin_trgm_ops%is_publicly_visible%',
   'index trigramme du nom normalisé : classe gin_trgm_ops, partiel (restaurants visibles seulement)'
 );
+select hasnt_index('public', 'restaurants', 'restaurants_name_trgm_idx', 'l''index sur le nom brut est retiré (remplacé par l''index du nom normalisé : migration 20261123180000)');
 select alike(
   pg_get_indexdef('public.restaurants_name_order_idx'::regclass), '%btree (name, id)%is_publicly_visible%',
   'index de l''ordre alphabétique : (nom, identifiant), partiel (restaurants visibles seulement)'

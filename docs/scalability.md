@@ -144,7 +144,7 @@ Tout dépassement bloque la livraison de la page concernée, ou doit être justi
 
 ## 12. Choix d'hébergement et latence
 
-Les utilisateurs sont en Afrique ; la région de la base et celle des fonctions pèsent directement sur la latence des pages dynamiques et des recherches. Les régions réellement disponibles chez Supabase et Vercel, et leur latence depuis les villes cibles, seront vérifiées par mesure avant le choix (question ouverte 21). Le cache du réseau de diffusion limite l'effet de la distance pour les pages publiques ; il ne le supprime pas pour les espaces privés.
+Les utilisateurs sont en Afrique ; la région de la base et celle des fonctions pèsent directement sur la latence des pages dynamiques et des recherches. Les régions réellement disponibles chez Supabase et Vercel, et leur latence depuis les villes cibles, seront vérifiées par mesure avant le choix (question ouverte 21). Le cache du réseau de diffusion limite l'effet de la distance pour les pages publiques ; il ne le supprime pas pour les espaces privés. **Mesures et décisions du 23/11/2026** (section 14.9) : depuis le Sénégal, 120 ms d'aller-retour vers l'Irlande contre 588 ms vers l'Oregon ; production en Irlande, fonctions Vercel à Dublin (`vercel.json`). La question ouverte 21 reçoit une réponse pour la région, pas encore pour les plans.
 
 ## 13. Liste de contrôle par palier
 
@@ -170,7 +170,7 @@ Les utilisateurs sont en Afrique ; la région de la base et celle des fonctions
 - **Jeu de données synthétique** : `node scripts/perf/generate-restaurants.mjs` (jamais exécuté en préproduction ni en production : aucune connexion réseau, uniquement `docker exec` dans la base locale ; `scripts/perf/README.md`). **1 000 000 de restaurants** dont **940 922 éligibles** (94 % ; 3 % suspendus, 3 % d'abonnements « actifs » mais échus dans le temps), avec abonnements et photo principale pour 70 % d'entre eux. Positions groupées en 2 000 villes (semis gaussien, quelques villes très denses) sur l'étendue du continent, dont 2 % de positions strictement identiques (départage par identifiant). Données déterministes.
 - **Mesure** : `node scripts/perf/measure-search.mjs --runs 100`. Chaque scénario est rejoué avec des points différents, **avec les droits d'un visiteur** (rôle `anon`), et mesuré **dans la base** (sans réseau ni application). Deux passages : **à froid** (points tous différents, peu de pages en mémoire) puis **à chaud** (mêmes points rejoués, régime établi). Le plan réel des requêtes internes est capturé avec `auto_explain` (EXPLAIN ANALYZE des instructions imbriquées des fonctions).
 - **Conditions** : Docker Desktop sur un portable Windows ; machine virtuelle de **3,7 Go** de mémoire (le jeu pèse 1,5 Go avec ses index : il ne tient pas en mémoire), PostgreSQL 17.11, PostGIS 3.3.7, `shared_buffers` à 128 Mo (défaut), disque du portable. **Un environnement hébergé correctement dimensionné (jeu de travail en mémoire) donnera des durées « à froid » proches de celles « à chaud ».**
-- **Taille sur disque** : table des restaurants 242 Mo ; index GiST de proximité 71 Mo, trigrammes du nom normalisé 32 Mo, ordre alphabétique 55 Mo, trigrammes du nom brut 32 Mo (conservé, voir 14.5). Création : GiST 14 s, trigrammes 82 s et 33 s, ordre alphabétique et autres index de quelques secondes.
+- **Taille sur disque** : table des restaurants 242 Mo ; index GiST de proximité 71 Mo, trigrammes du nom normalisé 32 Mo, ordre alphabétique 55 Mo, trigrammes du nom brut 32 Mo (retiré par la migration 20261123180000, voir 14.5). Création : GiST 14 s, trigrammes 82 s et 33 s, ordre alphabétique et autres index de quelques secondes.
 
 ### 14.2. Résultats
 
@@ -226,9 +226,79 @@ Nested Loop Left Join                                         0,58 ms ; 162 pag
 2. **Stratégie en deux temps pour le classement par distance avec filtres** : lecture des mille restaurants les plus proches puis filtres (exact si la page est pleine) ; sinon, filtres d'abord (index trigramme ou zone) puis tri par distance. Sans elle, « baobab » près d'une ville coûtait **près de deux secondes** : le planificateur prévoit quelques dizaines de correspondances pour un mot qui en a cent mille (l'estimation d'un « contient » ne tient pas compte de la fréquence réelle) et choisit un tri de toutes les correspondances. Le temps B est matérialisé : sans cela, un pays absent des environs faisait lire des centaines de milliers de lignes (plus de six secondes par appel). Choix de **mille** : un nom porté par 1 % des restaurants au moins est trouvé au temps A ; un nom plus rare passe au temps B ; mille lignes lues pour rien coûtent une trentaine de millisecondes (trois mille en coûtaient près de cent).
 3. **Index d'ordre alphabétique** `restaurants_name_order_idx` (55 Mo) : la zone seule passe de **336 ms à 2 ms** (pays) pour un classement par nom, et la reprise par curseur (nom, identifiant) devient une lecture d'index.
 4. **Droit d'exécution de la normalisation** (défaut trouvé pendant la mesure, corrigé et couvert par un test) : voir [security.md](security.md), section 25.
-5. **L'index sur le nom brut est conservé** : le supprimer modifierait un test existant (`08-restaurants`) ; il est redondant avec l'index sur le nom normalisé pour la recherche et pourra être retiré avec l'accord du propriétaire (32 Mo et un coût d'écriture en moins).
+5. **L'index sur le nom brut est retiré** (migration `20261123180000_drop_raw_name_index.sql`, décision du 23/11/2026 : le propriétaire a délégué le choix, sur la rapidité et la sécurité). Plus aucune requête ne l'utilise (la recherche passe par l'index du nom normalisé) ; il coûte 32 Mo par million de lignes à garder en mémoire, et un index GIN est l'un des plus lourds à maintenir à chaque création et à chaque renommage ; sa présence ne protège de rien. Le test existant `08-restaurants` en vérifiait l'existence : il vérifie désormais l'index du nom normalisé (adaptation consignée dans la matrice de non-régression) et le test `30-proximity-search` vérifie l'absence de l'ancien. Réversible en quelques secondes (recréation de l'index).
 6. **Cache** : `s-maxage=30` avec `stale-while-revalidate=60` (section 4) ; la position arrondie à 110 m partage les réponses entre les visiteurs d'un même quartier.
 
 ### 14.6. Ce qui n'est pas mesuré ici
 
-Charge concurrente (plusieurs centaines de recherches par seconde), latence réseau vers les utilisateurs africains (question ouverte 21), région d'hébergement, coût de la signature des miniatures (une requête de stockage par page), effet du cache du réseau de diffusion. Ces mesures relèvent de la phase 12 (section 11) et du choix d'hébergement.
+Latence depuis les autres villes cibles (question ouverte 21), régions et plans réellement proposés au lancement, coût de la signature des miniatures (une requête de stockage par page), taux de réussite réel du cache du réseau de diffusion, charge concurrente sur une base hébergée dimensionnée : les sections 14.7 à 14.9 donnent la charge sur le portable de développement et la latence réseau depuis le Sénégal. Ces mesures relèvent de la phase 12 (section 11) et du choix d'hébergement.
+
+### 14.7. Charge concurrente (mesurée le 23/11/2026)
+
+**Méthode.** `node scripts/perf/measure-concurrency.mjs` : `pgbench` (dans le conteneur de la base locale, jamais en préproduction ni en production) fait tourner N clients simultanés pendant 20 à 30 secondes (échauffement de 30 à 60 secondes, non mesuré). Chaque requête reproduit celle de l'API : une transaction, le rôle `anon` (`set local role`), l'appel de la fonction de recherche, protocole préparé, sur le million de restaurants. Les latences viennent du journal de `pgbench` (une ligne par transaction) : médiane, 95e et 99e centiles, en millisecondes. Aucune transaction n'a échoué, à aucun niveau de charge.
+
+**Conditions (limites de la mesure).** Portable à **4 cœurs physiques (8 fils)**, `pgbench` et la base sur les **mêmes** processeurs ; machine virtuelle de 3,7 Go, `shared_buffers` à 128 Mo, `max_connections` à 100. **Mémoire de Windows saturée pendant la mesure** (0,2 Go libre sur 7,7 Go : la machine virtuelle de Docker est en grande partie paginée sur le disque de Windows). Ces chiffres sont donc une **borne basse** : une base hébergée dont la mémoire contient le jeu de travail fera mieux ; ce qui est démontré, c'est la forme de la courbe et le comportement à saturation.
+
+**Profil A : proximité seule, 50 positions distinctes** (jeu de travail de quelques dizaines de mégaoctets : régime « mémoire »).
+
+| Clients | Transactions par seconde | Médiane | 95e centile | 99e centile |
+| --- | --- | --- | --- | --- |
+| 1 | 114 | 6,1 | 19,7 | 37,8 |
+| 4 | **327** | 9,0 | 22,7 | 36,3 |
+| 8 | 287 | 17,5 | 64,7 | 143,8 |
+| 16 | 295 | 29,3 | 154,5 | 345,8 |
+| 32 | 189 | 77,2 | 512,5 | 2 279,6 |
+| 64 | 44 | 399,1 | 9 032,8 | 13 185,4 |
+
+**Profil B : mélange de l'API (80 % proximité, 10 % nom courant avec position, 10 % zone sans position), 50 positions et 3 zones.**
+
+| Clients | Transactions par seconde | Proximité : médiane | 95e centile | Nom + position : 95e centile | Zone seule : 95e centile |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 51 | 5,4 | 14,6 | 157,6 | 185,9 |
+| 4 | 72 | 10,6 | 32,8 | 609,8 | 904,4 |
+| 8 | **117** | 14,8 | 55,3 | 648,2 | 789,8 |
+| 16 | 92 | 34,0 | 151,3 | 1 434,6 | 1 453,9 |
+| 32 | 59 | 58,8 | 490,7 | 4 808,7 | 5 767,2 |
+
+**Profil C : même mélange, 2 000 positions et 60 zones** (le jeu de travail dépasse la mémoire de la machine virtuelle : régime « disque »).
+
+| Clients | Transactions par seconde | Proximité : médiane | 95e centile | 99e centile |
+| --- | --- | --- | --- | --- |
+| 1 | 9 | 29,8 | 66,0 | 104,7 |
+| 4 | 26 | 44,6 | 168,4 | 466,9 |
+| 8 | 34 | 64,0 | 498,8 | 1 029,5 |
+| 16 | 17 | 212,1 | 1 599,9 | 1 909,5 |
+| 32 | 8 | 964,0 | 5 148,1 | 16 326,9 |
+
+**Lecture.**
+
+1. **Le débit plafonne au nombre de cœurs, sans erreur.** Profil A : le maximum (environ 300 recherches de proximité par seconde) est atteint dès 4 clients, soit le nombre de cœurs physiques ; au-delà, le débit ne croît plus et la latence augmente en proportion de la file d'attente (loi de Little), sans échec. La proximité reste sous **65 ms au 95e centile jusqu'à 8 clients simultanés** (près de 290 par seconde). Au-delà de 32 clients (quatre fois les fils de la machine, mémoire saturée), le service se dégrade nettement : ce régime ne doit jamais être atteint (voir les protections ci-dessous).
+2. **La mémoire est la première limite, avant le processeur.** Profil C : avec 2 000 cellules différentes, chaque recherche lit environ 160 pages (1,3 Mo) absentes de la mémoire et le débit tombe à 10 à 30 par seconde, quatre à dix fois moins que le profil A. Règle de dimensionnement : **la mémoire de la base doit contenir le jeu de travail** (les index de proximité et les lignes consultées, soit les villes actives), et non tout le million de lignes (1,5 Go avec ses index).
+3. **Les requêtes lourdes dominent la queue de la distribution.** Dans le mélange, 20 % de requêtes de nom ou de zone (40 à 100 ms à chaud en séquentiel, voir ci-dessous) divisent par trois le débit maximal (environ 100 par seconde) et portent le 95e centile à 600-900 ms dès 4 clients. Elles sont aussi celles que le cache du réseau de diffusion absorbe le mieux (peu de combinaisons possibles de zone et de nom).
+4. **La recherche par zone seule dépend de la taille de la région** (mesure séquentielle, sans concurrence). Les 342 régions du jeu ont de 793 à 13 641 restaurants (médiane 1 754). Vingt régions rejouées trois fois, troisième passage à chaud : **38 à 50 ms (médiane) pour une région de moins de 4 000 restaurants, 7 ms pour les plus grandes** (l'ordre alphabétique est alors lu directement dans l'index). Le plan lit une page de table par restaurant de la région puis trie. Sur l'ensemble des 342 régions, la mémoire de cette machine ne suffit plus à tout garder : médianes de 127 à 243 ms et **pire cas à 3,4 secondes**, au-delà de la limite de durée du rôle `anon` (section 14.8) : sur un poste dont la mémoire contient le jeu de travail, l'ordre de grandeur est celui du régime chaud. Piste si les mesures du palier 1 le justifient : un index composite (niveau, nom, identifiant) par niveau administratif et une branche par niveau dans la fonction (environ 55 Mo par niveau et par million de lignes, et un coût d'écriture par niveau) ; non réalisé, car la recherche par zone seule est le repli de la recherche manuelle et le cache la sert.
+
+**Capacité : ce que ces chiffres veulent dire.** Le cache public de 30 secondes (section 4) fait que **chaque combinaison de paramètres (position arrondie à 110 m, page, filtres) ne parvient à la base qu'une fois par fenêtre de 30 secondes et par région du réseau de diffusion**, quel que soit le nombre de visiteurs. La charge de la base est donc le nombre de cellules **distinctes et actives**, pas le nombre d'utilisateurs : à raison de 300 recherches distinctes par seconde, un portable de développement tiendrait de l'ordre de 9 000 cellules distinctes par fenêtre de 30 secondes. Le taux de réussite réel du cache reste à mesurer dès le lancement (section 4) ; tant qu'il n'est pas connu, le dimensionnement se fait sur le cas sans cache.
+
+### 14.8. Protections contre la saturation et décisions
+
+1. **Aucune requête n'est modifiée pour la charge** : le débit plafonne au processeur, sans verrou ni échec, et le coût par requête est celui des sections 14.2 et 14.3.
+2. **Les bornes qui protègent la base sont déjà en place, à quatre niveaux** : quotas par adresse IP (60 recherches par minute, 30 pages par fenêtre de 10 minutes pour la lecture en continu), cache public de 30 secondes avec `stale-while-revalidate`, durée maximale de l'appel côté serveur et du client (`RPC_TIMEOUT_MS`, `REQUEST_TIMEOUT_MS`), profondeur de cinquante résultats et dix par page. S'y ajoute la **limite de durée des requêtes du rôle `anon`** (`statement_timeout` de 3 secondes pour `anon` et de 8 secondes pour `authenticated`, valeurs par défaut de Supabase, relevées le 23/11/2026 dans la base locale et dans les deux bases hébergées) : une requête qui s'emballerait est interrompue par la base au lieu d'occuper un cœur.
+3. **Pas de limiteur de concurrence supplémentaire dans l'application** : les fonctions du serveur s'ajoutent à la demande ; la base est protégée par le cache, les quotas et la limite de durée. Un limiteur de plus serait un état partagé à maintenir sans gain démontré.
+4. **Signaux à suivre** (section 10 ; seuils proposés, à confirmer au palier 0) : 95e centile de la recherche au-dessus de 300 ms, ou processeur de la base au-dessus de 60 % de façon soutenue, ou connexions utilisées au-delà de 70 % de la limite du plan : passage au palier suivant (taille de calcul, puis réplica de lecture, section 2).
+5. **À refaire** avant le lancement sur la préproduction, avec une taille de jeu compatible avec l'offre retenue et un calcul dimensionné (phase 12), puis à chaque palier.
+
+### 14.9. Latence réseau et région d'hébergement (mesurée le 23/11/2026)
+
+Mesure : 30 appels successifs de `search_nearby_restaurants` par l'API publique de chaque projet hébergé, depuis le poste de développement (Sénégal), base vide (donc aucun temps de calcul : on mesure le réseau, la sécurité de transport et l'API).
+
+| Projet | Région | Aller-retour : médiane | 95e centile | Minimum |
+| --- | --- | --- | --- | --- |
+| Production | eu-west-1 (**Irlande**) | **120 ms** | 154 ms | 108 ms |
+| Préproduction | us-west-2 (Oregon) | 588 ms | 608 ms | 581 ms |
+
+**Décisions.**
+
+1. **La production reste en Irlande** (choix du propriétaire du 22/11/2026, confirmé par la mesure) : cinq fois plus rapide que l'Oregon depuis le Sénégal. L'Europe est la zone la mieux reliée à l'Afrique de l'Ouest ; les villes d'Afrique de l'Est et australe seront plus éloignées, et seules des mesures depuis ces villes (question ouverte 21) pourraient justifier un autre choix.
+2. **Les fonctions du serveur sont placées à Dublin (`dub1`)**, dans la région de la base de production, par `vercel.json` (un test vérifie ce réglage). Sans ce réglage, les fonctions tournent à Washington par défaut : chaque recherche ferait deux allers-retours transatlantiques en série (la fonction SQL, puis la signature des miniatures), soit de l'ordre de 150 ms perdus pour rien (ordre de grandeur, non mesuré). Avec les deux dans la même région, l'aller-retour entre la fonction et la base se compte en millisecondes ; ce qui reste est la distance entre le visiteur et Dublin, réduite par le cache du réseau de diffusion pour les pages et les recherches publiques.
+3. **La préproduction (Oregon) est cinq fois plus lente depuis l'Afrique** : acceptable pour les essais fonctionnels, **à ne pas utiliser pour valider des budgets de latence**. La recréer en Irlande est possible si une validation de latence devient nécessaire ; aucun intérêt avant la phase 12.
+4. **Non mesuré** : la latence depuis les autres villes cibles (question ouverte 21), les régions de Vercel et de Supabase proposées au moment du lancement, le plan retenu. Le réglage `dub1` est à revoir si la base est un jour déplacée.

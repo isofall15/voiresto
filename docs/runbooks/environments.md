@@ -119,6 +119,7 @@ Tous les scripts de test lancent d'abord `scripts/assert-safe-env.mjs` (voir la 
 | Le démarrage de Next.js s'arrête sur « Configuration d'environnement invalide » | Corriger les variables citées, ou relancer `npm run db:env` |
 | `Garde-fou d'environnement : ARRÊT` | Les tests visaient une base de production : vérifier `NEXT_PUBLIC_SUPABASE_URL`, `APP_ENV` et `.env.local` |
 | Les tests de parcours (Playwright) échouent au hasard : réponses 504 du service d’authentification (« context deadline exceeded » dans `docker logs supabase_auth_<projet>`), attentes de plus de 30 secondes, première inscription très lente | Poste portable ralenti, pas un défaut de l’application : le service d’authentification local met fin à toute requête de plus de 10 secondes, et la machine virtuelle de Docker manque de temps de calcul. Trois causes constatées le 20/11/2026. **(1)** La *veille moderne* de Windows (écran éteint ; événement 506 du journal Kernel-Power) ralentit ou gèle toute la pile locale : de 10 à 47 secondes par inscription, et une pause de 14 minutes entre deux exécutions ; garder le poste éveillé pendant les tests. **(2)** Enregistrer une trace Playwright pendant tous les tests (captures d’écran en continu, un fichier par image) fait dépasser un cœur au navigateur, au processus de test et à l’observateur de fichiers de l’éditeur : la configuration ne trace donc qu’à la nouvelle tentative ; pour diagnostiquer un échec, lancer `npx playwright test --trace=retain-on-failure`. **(3)** D’autres programmes gourmands (navigateur, antivirus, mise à jour d’Office) : les fermer pendant les tests. Les tests rejouent un envoi refusé par ce délai (`tests/e2e/helpers/signup-flow.ts` : trois essais, 90 secondes d’attente au plus) et le disent dans leur sortie (« inscription rejouée ») |
+| Les formulaires de pays affichent « Choisissez un pays » alors que le pays est sélectionné (page de contrôle de la géographie, assistant de création, recherche manuelle), et les parcours Playwright correspondants échouent par dizaines | Le cache de données de Next.js (`.next/cache/fetch-cache`) a gardé d’anciennes listes de pays après une remise à zéro de la base (`db reset`, `npm run test:db`) : leurs identifiants n’existent plus. Ce n’est pas un défaut de l’application (constaté le 23/11/2026, 18 échecs). Remède avant les parcours : `Remove-Item -Recurse -Force .next` puis `npm run build`. |
 
 ## 4. Le garde-fou : règles et exemples
 
@@ -203,3 +204,29 @@ La commande `npm run scan:secrets` (script `scripts/scan-secrets.mjs`) analyse *
 - La commande fait partie de `npm run check` et de l'intégration continue (historique complet récupéré).
 - Les fichiers `.env*` sont ignorés par Git ; un test vérifie qu'aucun n'est suivi et que `.env.example` ne contient que des noms.
 - Cette analyse est à refaire, avec un outil complémentaire, avant la mise en ligne ([../security.md](../security.md), section 7.2).
+
+## 9. Journal des poussées de migrations sur les bases hébergées (hors géographie)
+
+Les chargements de géographie ont leur journal ([geography-rollout.md](geography-rollout.md), section 7). Les poussées de migrations de schéma sont consignées ici. Les références des projets ne sont pas écrites dans le dépôt : la cible est désignée par `--remote=<référence>` (`npx supabase projects list`). L'étiquette d'environnement affichée par la CLI ne distingue pas les deux projets (« production » ou « unverified » selon le projet) : **toujours vérifier la référence** avant d'appliquer.
+
+### 23/11/2026 : migrations des phases 14 à 16, puis retrait de l'index sur le nom brut
+
+Sur accord du propriétaire (« les migrations des phases 14, 15 et 16 (fais-le) », puis délégation de la décision sur l'index du nom brut), **préproduction d'abord (Oregon), puis production (Irlande)**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 29 migrations appliquées dans chaque projet (état du 23/11/2026 après les tarifs), 0 restaurant, 0 compte |
+| Simulation | `db push --remote=<référence> --dry-run --skip-vault` : la liste est celle attendue (relue avant chaque application) |
+| Phases 14 à 16 | `db push --remote=<référence> --skip-vault --yes` : `20261123120000_restaurant_management`, `20261123140000_menu_management`, `20261123160000_proximity_search`, sans erreur (32 migrations) |
+| Retrait de l'index du nom brut | Même commande : `20261123180000_drop_raw_name_index` (33 migrations). Voir [scalability.md](../scalability.md), section 14.5 |
+| Contrôles (lecture seule) | 33 migrations, dernière `20261123180000` ; dans le schéma `public`, **seules `search_nearby_restaurants` et `search_restaurants`** sont exécutables par `anon` et `authenticated` ; index de nom : `restaurants_name_order_idx` et `restaurants_name_search_trgm_idx` (l'ancien index brut a disparu) ; **0 table sans protection de niveau ligne** ; 0 restaurant, 0 compte |
+| Essai de fumée (clé publique `anon`) | Proximité : réponse 200 (liste vide, base vide) ; nom seul : refusé (400, code 22023) ; latitude invalide : refusée (400) ; lecture directe de la table des restaurants : 401 |
+| Limites de durée des rôles | `anon` : 3 s ; `authenticated` et `authenticator` : 8 s (et 8 s de verrou pour `authenticator`) ; `service_role` : aucune. Identiques dans les deux projets et dans la base locale |
+| Latence depuis le Sénégal (30 appels) | Production (Irlande) : médiane 120 ms, 95e centile 154 ms ; préproduction (Oregon) : médiane 588 ms, 95e centile 608 ms |
+| Nettoyage | Fichier de liaison local de la CLI (`supabase/.temp/linked-project.json`, ignoré par Git) supprimé après chaque série de commandes |
+
+**Constats :**
+
+1. **Rien ne contient encore de restaurant** : les contrôles portent sur le schéma, les droits et l'accessibilité, pas sur les performances en conditions réelles. Les budgets de latence ne se valident pas sur la préproduction actuelle (section 14.9 de [scalability.md](../scalability.md)).
+2. **Région des fonctions Vercel** : le fichier `vercel.json` (à la racine) place les fonctions à **Dublin (`dub1`)**, la région de la base de production. Le réglage s'applique au **prochain déploiement** ; il n'a pas été déployé à ce jour. Après le déploiement, vérifier dans le tableau de bord Vercel (onglet des fonctions) que la région affichée est Dublin.
+3. **Non fait, ni vérifié** : variables Vercel, essai à la main (étape 5 de la section 5), plans Vercel et Supabase (question ouverte 21).

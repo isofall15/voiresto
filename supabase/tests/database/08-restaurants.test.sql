@@ -67,7 +67,7 @@ select alike(
 );
 select has_index('public', 'restaurants', 'restaurants_country_region_commune_idx', array['country_id', 'region_id', 'commune_id'], 'index sur (country_id, région, commune)');
 select alike(
-  pg_get_indexdef('public.restaurants_name_trgm_idx'::regclass), '%gin_trgm_ops%', 'index trigramme sur le nom'
+  pg_get_indexdef('public.restaurants_name_search_trgm_idx'::regclass), '%gin_trgm_ops%', 'index trigramme sur le nom (normalisé : minuscules et sans accents)'
 );
 select has_index('public', 'restaurants', 'restaurants_owner_id_idx', 'owner_id', 'index sur owner_id');
 select ok(

@@ -53,6 +53,19 @@ export function mustRunSql(sql, options) {
   return result;
 }
 
+/**
+ * Lance une commande DANS le conteneur de la base locale (`docker exec`), par exemple `pgbench`. Les arguments sont passés sans
+ * interpréteur de commandes côté poste (tableau, pas de chaîne) ; `input` : entrée standard. Retourne { status, stdout, stderr }.
+ */
+export function execInContainer(command, args = [], { input = '' } = {}) {
+  const result = spawnSync('docker', ['exec', '-i', containerName(), command, ...args], {
+    input,
+    encoding: 'utf8',
+    maxBuffer: 512 * 1024 * 1024,
+  });
+  return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
 /** Vrai si le conteneur de la base locale tourne. */
 export function isDatabaseRunning() {
   const result = spawnSync('docker', ['inspect', '-f', '{{.State.Running}}', containerName()], { encoding: 'utf8' });
