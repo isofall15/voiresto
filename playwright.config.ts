@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { MOCK_WEBHOOK_SECRET as PAYMENT_SECRET } from './tests/e2e/helpers/payment-secret';
 
 // Tests de parcours (Playwright). Deux serveurs sont lancés :
 //  - production (port 3100) : l'application doit avoir été construite (npm run build) ;
@@ -64,6 +65,10 @@ export default defineConfig({
         TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
         TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
         E2E_TURNSTILE_VERIFY_URL: `http://127.0.0.1:${turnstilePort}/siteverify`,
+        // Paiements (prompt 18) : le prestataire SIMULÉ est activé pour les parcours (refusé si APP_ENV=production). Le secret est une
+        // valeur d'essai que les tests connaissent pour signer leurs événements (tests/e2e/helpers/payment-secret.ts).
+        PAYMENT_PROVIDERS: 'mock',
+        PAYMENT_MOCK_WEBHOOK_SECRET: PAYMENT_SECRET,
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

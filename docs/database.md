@@ -667,6 +667,19 @@ Règles communes : éligibilité contrôlée **à chaque requête** ; taille d
 
 Le classement par distance avec filtres (nom, zone) suit une stratégie **en deux temps**, exacte dans les deux cas : on lit d'abord les mille restaurants les plus proches (en continu, la lecture s'arrête dès que la page est pleine) et on applique les filtres ; si la page n'est pas pleine, on filtre d'abord par l'index (trigrammes ou zone) puis on trie par distance. Raison et mesures : [scalability.md](scalability.md), section 14.
 
+### 7.2. Traitement des paiements (phase 18)
+
+Migration `20261124120000_payments_processing.sql`. Deux fonctions du schéma `public`, `SECURITY DEFINER` (chemin de recherche vide), **exécutables par `service_role` seulement** (la liste fermée des fonctions exposées à `anon` et `authenticated` ne change pas : recherche uniquement) :
+
+| Fonction | Rôle |
+| --- | --- |
+| `begin_subscription_payment(restaurant, prestataire, moyen, version de prix, durée de validité, requête)` | Crée la tentative `pending`. **Relit le prix** (version en vigueur, devise du pays, `restaurant_base`) : aucun montant en paramètre. Verrouille l'abonnement. Refuse un restaurant autre que `pending_payment` ou `active`, un abonnement `suspended`, une tentative récente en cours ; abandonne une tentative de plus de 30 minutes. Retourne un objet JSON `{ ok, ... }`. |
+| `process_payment_webhook(prestataire, événement, type, référence interne, charge expurgée, [référence prestataire, montant, devise, code d'échec, requête])` | Applique UN événement déjà authentifié, dans une transaction : idempotence par `webhook_events`, rapprochement référence + devise + montant attendu, paiement, `payment_transactions`, abonnement, restaurant (`pending_payment` → `active`), remboursements, `audit_logs`. Retourne `{ outcome, reason?, ... }`. |
+| `private.subscription_next_status(état, événement)` | Table des transitions de l'abonnement (19 lignes) ; `NULL` si interdit. Copie dans `src/lib/payments/state-machine.ts`, comparée par un test. |
+| `private.payment_next_status(état, événement)` | Table des transitions du paiement (9 lignes). |
+
+Voir [payments.md](payments.md), sections 7 à 10, pour les résultats et les codes de réponse. Tests : `supabase/tests/database/32-payments-processing.test.sql`.
+
 ## 8. Politiques RLS : principes
 
 > **Réalisé en phase 8.** Les politiques, leurs règles et leurs tests sont décrits dans [security.md](security.md), section 5.1, et prévalent sur ces principes en cas de différence.

@@ -223,7 +223,8 @@
     "title": "Restaurant owner area",
     "welcome": "Welcome, {name}!",
     "intro": "Manage your account details.",
-    "profileLink": "My profile"
+    "profileLink": "My profile",
+    "subscriptionsLink": "Subscriptions and payments"
   },
   "restaurant": {
     "title": "Restaurant"
@@ -510,7 +511,8 @@
       "paymentHint": "Your restaurant will be visible once the subscription is paid.",
       "suspendedHint": "This restaurant is suspended. You can no longer edit it.",
       "archivedHint": "This restaurant is archived. It is no longer visible.",
-      "editLocked": "This restaurant can no longer be edited."
+      "editLocked": "This restaurant can no longer be edited.",
+      "payLink": "Pay the subscription"
     },
     "archive": {
       "open": "Archive",
@@ -733,6 +735,71 @@
       "until": "{service}, until {time}",
       "closed": "Closed right now",
       "next": "Next service: {service} at {time}"
+    }
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "intro": "Pay each restaurant’s subscription so that customers can see it.",
+    "back": "Back to home",
+    "empty": "You have no restaurant to pay for right now.",
+    "paymentsClosed": "Online payment will open soon. Your restaurants stay saved.",
+    "notPayable": "This restaurant cannot be paid for right now.",
+    "noPrice": "The price is not available yet for your country.",
+    "noMethods": "No payment method is offered in your country yet.",
+    "inProgress": "A payment is waiting for confirmation.",
+    "seePayment": "See the payment",
+    "expiresOn": "Valid until {date}",
+    "neverPaid": "Not paid yet",
+    "price": "{amount} per month",
+    "pay": "Pay",
+    "renew": "Renew",
+    "choose": "Choose how to pay",
+    "starting": "Preparing the payment…",
+    "methods": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "other_mobile_money": "Other mobile money",
+      "card": "Bank card"
+    },
+    "unavailable": {
+      "no_provider": "This payment method is not available right now.",
+      "no_price": "The price is not available yet for your country.",
+      "method_unavailable": "This payment method is not offered in your country.",
+      "not_payable": "This restaurant cannot be paid for right now.",
+      "price_changed": "The price has just changed. Refresh the page, then try again.",
+      "provider_error": "The payment could not start. Try again in a moment."
+    },
+    "paymentStatus": {
+      "pending": "Pending",
+      "succeeded": "Paid",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "refunded": "Refunded",
+      "partially_refunded": "Partly refunded"
+    },
+    "history": {
+      "title": "My payments",
+      "empty": "No payment yet."
+    },
+    "return": {
+      "title": "Your payment",
+      "back": "Back to subscriptions",
+      "waiting": "We are waiting for confirmation…",
+      "waitingHint": "This takes a few seconds. You can close this page: your restaurant will be activated as soon as it is confirmed.",
+      "stalled": "Confirmation is taking a while. Check again in a few minutes.",
+      "check": "Check now",
+      "succeededTitle": "Payment received. Thank you!",
+      "succeededBody": "Your subscription is active until {date}.",
+      "refundedTitle": "Payment refunded.",
+      "refundedBody": "The refunded amount was sent back to you by the payment provider.",
+      "failedTitle": "The payment did not go through.",
+      "failedBody": "Nothing is charged for this payment. You can try again.",
+      "canceledTitle": "Payment canceled.",
+      "canceledBody": "You can pay again whenever you want.",
+      "seeRestaurant": "See my restaurant",
+      "retry": "Try again",
+      "reference": "Reference: {reference}"
     }
   }
 }

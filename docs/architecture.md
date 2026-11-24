@@ -262,6 +262,8 @@ limit 10;
 **Conséquences.**
 
 - La phase 9 est conditionnée à la fourniture de la documentation du prestataire (question ouverte 11).
+
+**Réalisation (phase 18).** Livrée avec un prestataire **simulé** : la documentation de « SaaSPay » n'a pu être confirmée (seul « SasPay » est documenté, et en partie : [payments.md](payments.md), section 1). Interface `PaymentProvider`, registre, webhook, machines d'états, fonctions SQL `begin_subscription_payment` et `process_payment_webhook` (service_role seulement), page « Abonnements » et page de retour sont en place et testés. Écart avec le texte ci-dessus : la table des événements s'appelle `webhook_events` (phase 7) et le traitement est la fonction `process_payment_webhook` (pas `confirm_payment`). Reste : l'adaptateur du prestataire réel, après réponse à la question ouverte 11.
 - Le mode de renouvellement par défaut est manuel : le restaurateur déclenche chaque paiement, car les moyens de paiement mobile n'offrent pas systématiquement le prélèvement récurrent (hypothèse à confirmer, question ouverte 6).
 - Les remboursements dépendent de la capacité du prestataire et de la politique commerciale (question ouverte 12).
 

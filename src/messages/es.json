@@ -304,7 +304,8 @@
   "dashboard": {
     "welcome": "Te damos la bienvenida, {name}.",
     "intro": "Gestiona los datos de tu cuenta.",
-    "profileLink": "Mi perfil"
+    "profileLink": "Mi perfil",
+    "subscriptionsLink": "Suscripciones y pagos"
   },
   "profile": {
     "title": "Mi perfil",
@@ -496,7 +497,8 @@
       "paymentHint": "Su restaurante será visible cuando se pague la suscripción.",
       "suspendedHint": "Este restaurante está suspendido. Ya no puede modificarlo.",
       "archivedHint": "Este restaurante está archivado. Ya no es visible.",
-      "editLocked": "Este restaurante ya no se puede modificar."
+      "editLocked": "Este restaurante ya no se puede modificar.",
+      "payLink": "Pagar la suscripción"
     },
     "archive": {
       "open": "Archivar",
@@ -719,6 +721,71 @@
       "until": "{service}, hasta las {time}",
       "closed": "Cerrado por el momento",
       "next": "Próximo servicio: {service} a las {time}"
+    }
+  },
+  "subscriptions": {
+    "title": "Suscripciones",
+    "intro": "Pague la suscripción de cada restaurante para que los clientes lo vean.",
+    "back": "Volver al inicio",
+    "empty": "No tiene ningún restaurante que pagar por ahora.",
+    "paymentsClosed": "El pago en línea se abrirá pronto. Sus restaurantes siguen guardados.",
+    "notPayable": "Este restaurante no se puede pagar por ahora.",
+    "noPrice": "El precio todavía no está disponible en su país.",
+    "noMethods": "Todavía no se ofrece ningún medio de pago en su país.",
+    "inProgress": "Hay un pago pendiente de confirmación.",
+    "seePayment": "Ver el pago",
+    "expiresOn": "Válido hasta el {date}",
+    "neverPaid": "Todavía sin pagar",
+    "price": "{amount} al mes",
+    "pay": "Pagar",
+    "renew": "Renovar",
+    "choose": "Elija cómo pagar",
+    "starting": "Preparando el pago…",
+    "methods": {
+      "wave": "Wave",
+      "orange_money": "Orange Money",
+      "mtn_momo": "MTN MoMo",
+      "other_mobile_money": "Otro dinero móvil",
+      "card": "Tarjeta bancaria"
+    },
+    "unavailable": {
+      "no_provider": "Este medio de pago no está disponible por ahora.",
+      "no_price": "El precio todavía no está disponible en su país.",
+      "method_unavailable": "Este medio de pago no se ofrece en su país.",
+      "not_payable": "Este restaurante no se puede pagar por ahora.",
+      "price_changed": "El precio acaba de cambiar. Actualice la página y vuelva a intentarlo.",
+      "provider_error": "No se pudo iniciar el pago. Inténtelo de nuevo en un momento."
+    },
+    "paymentStatus": {
+      "pending": "Pendiente",
+      "succeeded": "Pagado",
+      "failed": "Fallido",
+      "canceled": "Cancelado",
+      "refunded": "Reembolsado",
+      "partially_refunded": "Reembolsado en parte"
+    },
+    "history": {
+      "title": "Mis pagos",
+      "empty": "Todavía no hay ningún pago."
+    },
+    "return": {
+      "title": "Su pago",
+      "back": "Volver a las suscripciones",
+      "waiting": "Esperamos la confirmación…",
+      "waitingHint": "Tarda unos segundos. Puede cerrar esta página: su restaurante se activará en cuanto se confirme.",
+      "stalled": "La confirmación tarda. Compruebe de nuevo dentro de unos minutos.",
+      "check": "Comprobar ahora",
+      "succeededTitle": "Pago recibido. ¡Gracias!",
+      "succeededBody": "Su suscripción está activa hasta el {date}.",
+      "refundedTitle": "Pago reembolsado.",
+      "refundedBody": "El proveedor de pago le devolvió el importe reembolsado.",
+      "failedTitle": "El pago no se completó.",
+      "failedBody": "No se cobra nada por este pago. Puede intentarlo de nuevo.",
+      "canceledTitle": "Pago cancelado.",
+      "canceledBody": "Puede pagar de nuevo cuando quiera.",
+      "seeRestaurant": "Ver mi restaurante",
+      "retry": "Intentar de nuevo",
+      "reference": "Referencia: {reference}"
     }
   }
 }

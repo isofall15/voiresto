@@ -33,7 +33,7 @@ export const PATTERNS = [
   { name: 'jeton Slack', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
   {
     name: 'valeur d’un secret du projet',
-    re: /\b(?:SUPABASE_SERVICE_ROLE_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|SECURITY_HMAC_KEY)\s*[:=]\s*["']?([A-Za-z0-9+/_=-]{16,})/,
+    re: /\b(?:SUPABASE_SERVICE_ROLE_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|SECURITY_HMAC_KEY|PAYMENT_MOCK_WEBHOOK_SECRET)\s*[:=]\s*["']?([A-Za-z0-9+/_=-]{16,})/,
     // Le groupe capturé est la valeur : les valeurs d'essai sont tolérées.
     allowValue: /^(sb_secret_)?(essai|placeholder|ci-placeholder|exemple)/i,
   },

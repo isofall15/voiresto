@@ -33,6 +33,13 @@ export async function DashboardHome({ name, signOut, restaurants }: DashboardHom
         {restaurants}
         <div className="flex max-w-md flex-col gap-3">
           <Link
+            href="/dashboard/subscriptions"
+            className={buttonClasses({ variant: 'primary', fullWidth: true })}
+          >
+            <Icon name="creditCard" />
+            {t('subscriptionsLink')}
+          </Link>
+          <Link
             href="/dashboard/profile"
             className={buttonClasses({ variant: 'primary', fullWidth: true })}
           >

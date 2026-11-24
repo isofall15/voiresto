@@ -62,6 +62,9 @@ const ICONS = {
   locate: { source: 'lucide', file: 'locate-fixed' },
   // Pages publiques (prompt 17) : l'absence de connexion.
   wifiOff: { source: 'lucide', file: 'wifi-off' },
+  // Abonnements et paiements (prompt 18) : payer, et attendre la confirmation.
+  creditCard: { source: 'lucide', file: 'credit-card' },
+  hourglass: { source: 'lucide', file: 'hourglass' },
 };
 
 function parseShapes(svg) {

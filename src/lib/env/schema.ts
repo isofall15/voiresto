@@ -131,6 +131,42 @@ const optionalTurnstileKey = z.preprocess(
     .optional(),
 );
 
+/** Prestataires de paiement connus (docs/payments.md, section 11). « mock » est le prestataire SIMULÉ : interdit en production. */
+export const PAYMENT_PROVIDER_CODES = ['mock'] as const;
+
+/** Découpe une liste de codes déclarée en variable (séparateurs : virgule, point-virgule, espace). */
+export function parseCodeList(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(/[\s,;]+/)
+    .map((item) => item.trim().toLowerCase())
+    .filter((item) => item !== '');
+}
+
+/** Liste des prestataires de paiement activés (facultative : vide = aucun paiement possible). */
+const paymentProviders = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: 'texte attendu' })
+    .refine(
+      (value) =>
+        parseCodeList(value).every((code) =>
+          (PAYMENT_PROVIDER_CODES as readonly string[]).includes(code),
+        ),
+      { error: `prestataire inconnu (valeurs possibles : ${PAYMENT_PROVIDER_CODES.join(', ')})` },
+    )
+    .optional(),
+);
+
+/** Secret facultatif d'au moins 32 caractères, sans espace (exigé seulement si le prestataire correspondant est activé). */
+const paymentSecret = z.preprocess(
+  emptyToUndefined,
+  text
+    .min(32, { error: 'trop court (32 caractères au moins)' })
+    .refine((value) => !/\s/.test(value), { error: 'ne doit contenir aucune espace' })
+    .optional(),
+);
+
 /**
  * Variables publiques (mêmes règles que le schéma léger de client-schema.ts, chargé par le navigateur), avec
  * le contrôle côté serveur supplémentaire : la variable publique ne doit jamais contenir une clé SECRÈTE
@@ -174,6 +210,13 @@ export const serverEnvSchema = z.object({
   TURNSTILE_SECRET_KEY: optionalTurnstileKey,
   /** URL Supabase de production, déclarées dans tous les environnements : base du garde-fou. */
   PRODUCTION_SUPABASE_URLS: productionUrls,
+  /**
+   * Prestataires de paiement activés (liste séparée par des virgules ; facultative : vide = aucun paiement possible). Valeur
+   * connue : « mock » (prestataire simulé, refusé si APP_ENV=production).
+   */
+  PAYMENT_PROVIDERS: paymentProviders,
+  /** Secret partagé du prestataire simulé : exigé si « mock » est activé. SERVEUR UNIQUEMENT. */
+  PAYMENT_MOCK_WEBHOOK_SECRET: paymentSecret,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -188,6 +231,7 @@ const SERVER_SECRET_NAMES = [
   'CRON_SECRET',
   'SECURITY_HMAC_KEY',
   'TURNSTILE_SECRET_KEY',
+  'PAYMENT_MOCK_WEBHOOK_SECRET',
 ] as const;
 
 /**
@@ -238,6 +282,18 @@ export function validateEnvironment(
     issues.push(
       'TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY : à renseigner ensemble (ou aucune des deux)',
     );
+  }
+
+  // Le prestataire simulé n'existe jamais en production et ne fonctionne pas sans son secret (docs/payments.md, section 11).
+  if (server.success && parseCodeList(server.data.PAYMENT_PROVIDERS).includes('mock')) {
+    if (server.data.APP_ENV === 'production') {
+      issues.push('PAYMENT_PROVIDERS : le prestataire simulé « mock » est interdit en production');
+    }
+    if (server.data.PAYMENT_MOCK_WEBHOOK_SECRET === undefined) {
+      issues.push(
+        'PAYMENT_MOCK_WEBHOOK_SECRET : obligatoire quand PAYMENT_PROVIDERS contient « mock »',
+      );
+    }
   }
 
   for (const name of findExposedSecrets(env)) {

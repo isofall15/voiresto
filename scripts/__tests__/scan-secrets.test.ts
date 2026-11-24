@@ -29,6 +29,7 @@ describe('scanLine : ce qui est détecté', () => {
     ['la valeur de SECURITY_HMAC_KEY', fakeAssignment('SECURITY_HMAC_KEY')],
     ['la valeur de SUPABASE_SERVICE_ROLE_KEY', `SUPABASE_SERVICE_ROLE_KEY: "${'q'.repeat(30)}"`],
     ['la valeur de UPSTASH_REDIS_REST_TOKEN', fakeAssignment('UPSTASH_REDIS_REST_TOKEN')],
+    ['la valeur de PAYMENT_MOCK_WEBHOOK_SECRET', fakeAssignment('PAYMENT_MOCK_WEBHOOK_SECRET')],
   ])('signale %s', (_nom, line) => {
     expect(scanLine(`const x = ${line};`).length).toBeGreaterThan(0);
   });
@@ -47,6 +48,9 @@ describe('scanLine : ce qui est toléré', () => {
     'SECURITY_HMAC_KEY=ci-placeholder-cle-000000000000',
     "SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_essai00000000000000000'",
     'CRON_SECRET=',
+    'PAYMENT_MOCK_WEBHOOK_SECRET=essai-secret-paiement-parcours-0123456789',
+    'PAYMENT_MOCK_WEBHOOK_SECRET=',
+    'PAYMENT_MOCK_WEBHOOK_SECRET: PAYMENT_SECRET,',
     'SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,',
     'process.env.CRON_SECRET',
     'const jeton = "court";',

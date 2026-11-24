@@ -1,6 +1,6 @@
 import 'server-only';
 import { parseUrlList } from './safety';
-import { validateEnvironment } from './schema';
+import { parseCodeList, validateEnvironment } from './schema';
 
 /**
  * Variables d'environnement SECRÈTES, validées à l'import : si une variable manque ou est invalide, ou si les
@@ -16,4 +16,6 @@ export const serverEnv = {
   ...server,
   /** URL Supabase de production, déjà découpées (liste vide si aucune n'est déclarée). */
   PRODUCTION_SUPABASE_URLS: parseUrlList(server.PRODUCTION_SUPABASE_URLS),
+  /** Prestataires de paiement activés, déjà découpés (liste vide : aucun paiement possible). */
+  PAYMENT_PROVIDERS: parseCodeList(server.PAYMENT_PROVIDERS),
 } as const;

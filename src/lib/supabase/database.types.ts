@@ -685,7 +685,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "search_nearby_restaurants":
+            "begin_subscription_payment":
+{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_pending_ttl_minutes"?: number,"p_pricing_plan_id": string,"p_provider_code": string,"p_request_id"?: string,"p_restaurant_id": string }; Returns: Json
+                           },
+"process_payment_webhook":
+{ Args: { "p_amount_minor"?: number,"p_currency_code"?: string,"p_event_id": string,"p_event_type": string,"p_failure_code"?: string,"p_internal_reference": string,"p_payload": Json,"p_provider_code": string,"p_provider_reference"?: string,"p_request_id"?: string }; Returns: Json
+                           },
+"search_nearby_restaurants":
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
             }[]

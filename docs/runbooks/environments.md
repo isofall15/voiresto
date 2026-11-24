@@ -230,3 +230,12 @@ Sur accord du propriétaire (« les migrations des phases 14, 15 et 16 (fais-le)
 1. **Rien ne contient encore de restaurant** : les contrôles portent sur le schéma, les droits et l'accessibilité, pas sur les performances en conditions réelles. Les budgets de latence ne se valident pas sur la préproduction actuelle (section 14.9 de [scalability.md](../scalability.md)).
 2. **Région des fonctions Vercel** : le fichier `vercel.json` (à la racine) place les fonctions à **Dublin (`dub1`)**, la région de la base de production. Le réglage s'applique au **prochain déploiement** ; il n'a pas été déployé à ce jour. Après le déploiement, vérifier dans le tableau de bord Vercel (onglet des fonctions) que la région affichée est Dublin.
 3. **Non fait, ni vérifié** : variables Vercel, essai à la main (étape 5 de la section 5), plans Vercel et Supabase (question ouverte 21).
+
+## Paiements (phase 18)
+
+| Variable | Local | Préproduction | Production |
+| --- | --- | --- | --- |
+| `PAYMENT_PROVIDERS` | `mock` (facultatif : sans elle, aucun paiement) | vide, ou `mock` pour essayer l'interface | **vide** (`mock` est refusé au démarrage) tant qu'aucun adaptateur réel n'est livré |
+| `PAYMENT_MOCK_WEBHOOK_SECRET` | 32 caractères au moins, aléatoire | idem si `mock` | **jamais** |
+
+Pour essayer le paiement en local : ajouter les deux variables à `.env.local` (secret aléatoire de 32 caractères au moins), relancer l'application, payer un restaurant sur « Abonnements », puis jouer le prestataire : `npm run payments:mock-event -- PAY-… succeeded` (ou `failed`, `canceled`, `refund-succeeded`). Le script lit le montant dans la base locale et signe l'événement ; il refuse toute base non locale. Voir [payments.md](../payments.md), sections 11 et 12.

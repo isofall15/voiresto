@@ -1,0 +1,72 @@
+import type { Database } from '@/lib/supabase/database.types';
+import type { PaymentMethod } from '@/lib/payments/methods';
+
+export type PaymentStatus = Database['public']['Enums']['payment_status'];
+export type SubscriptionStatus = Database['public']['Enums']['subscription_status'];
+export type RestaurantStatus = Database['public']['Enums']['restaurant_status'];
+
+/** Durée pendant laquelle une tentative « en attente » bloque la suivante ; au-delà, elle est considérée comme abandonnée. */
+export const PENDING_PAYMENT_TTL_MINUTES = 30;
+
+/** Prix d'un mois d'abonnement dans la devise du pays du restaurant, relu dans `pricing_plans` (jamais saisi). */
+export type SubscriptionPrice = {
+  amountMinor: number;
+  currencyCode: string;
+  /** Décimales de la devise (0 pour le franc CFA). */
+  decimals: number;
+};
+
+/** Ce que la carte d'un restaurant montre sur la page « Abonnements ». */
+export type SubscriptionCardData = {
+  restaurantId: string;
+  name: string;
+  restaurantStatus: RestaurantStatus;
+  subscriptionStatus: SubscriptionStatus;
+  /** Échéance en cours (ISO 8601) ; nulle si jamais payé. */
+  expiresAt: string | null;
+  /** « Payer » (premier paiement) ou « Renouveler » ; nul si le restaurant ne peut pas se payer. */
+  action: 'pay' | 'renew' | null;
+  price: SubscriptionPrice | null;
+  /** Moyens que le restaurateur peut utiliser (actifs pour le pays ET encaissés par un prestataire activé). */
+  methods: PaymentMethod[];
+  /** Référence d'une tentative récente encore en attente : un nouveau paiement est alors refusé. */
+  pendingReference: string | null;
+  /** Vrai si aucun prestataire de paiement n'est activé dans cet environnement. */
+  paymentsClosed: boolean;
+};
+
+/** Une ligne de l'historique des paiements, déjà préparée pour l'affichage. */
+export type PaymentRow = {
+  reference: string;
+  restaurantName: string;
+  status: PaymentStatus;
+  amountMinor: number;
+  currencyCode: string;
+  decimals: number;
+  method: PaymentMethod | null;
+  /** Date de la tentative (ISO 8601). */
+  initiatedAt: string;
+};
+
+/** Le paiement affiché sur la page de retour : lu dans la base, jamais déduit de l'adresse. */
+export type PaymentView = PaymentRow & {
+  restaurantId: string;
+  failureCode: string | null;
+  /** Fin de la période payée (ISO 8601), pour un paiement confirmé. */
+  coversTo: string | null;
+};
+
+/** Résultat du démarrage d'un paiement, renvoyé au navigateur (aucune erreur technique, aucun détail du prestataire). */
+export type StartPaymentResult =
+  | { outcome: 'redirect'; redirectUrl: string; reference: string; paymentId: string }
+  | { outcome: 'in_progress'; reference: string }
+  | {
+      outcome: 'unavailable';
+      reason:
+        | 'no_provider'
+        | 'no_price'
+        | 'method_unavailable'
+        | 'not_payable'
+        | 'price_changed'
+        | 'provider_error';
+    };

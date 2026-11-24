@@ -50,12 +50,28 @@ export async function RestaurantDetailScreen({
           </div>
 
           {restaurant.status === 'pending_payment' ? (
-            <Alert tone="warning">{t('detail.paymentHint')}</Alert>
+            <>
+              <Alert tone="warning">{t('detail.paymentHint')}</Alert>
+              <Link
+                href="/dashboard/subscriptions"
+                className={buttonClasses({ variant: 'primary', fullWidth: true })}
+              >
+                <Icon name="creditCard" />
+                {t('detail.payLink')}
+              </Link>
+            </>
           ) : null}
-          {restaurant.status === 'suspended' ? <Alert tone="error">{t('detail.suspendedHint')}</Alert> : null}
-          {restaurant.status === 'archived' ? <Alert tone="info">{t('detail.archivedHint')}</Alert> : null}
+          {restaurant.status === 'suspended' ? (
+            <Alert tone="error">{t('detail.suspendedHint')}</Alert>
+          ) : null}
+          {restaurant.status === 'archived' ? (
+            <Alert tone="info">{t('detail.archivedHint')}</Alert>
+          ) : null}
 
-          <section aria-label={t('detail.contact')} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-4">
+          <section
+            aria-label={t('detail.contact')}
+            className="flex flex-col gap-2 rounded-xl border border-line bg-white p-4"
+          >
             <p className="flex items-center gap-2 text-base text-ink">
               <Icon name="whatsapp" className="text-green-700" />
               <span dir="ltr">{phone}</span>
@@ -64,7 +80,9 @@ export async function RestaurantDetailScreen({
               <Icon name="location" className="text-green-700" />
               {restaurant.neighborhood}
             </p>
-            {restaurant.description ? <Text className="whitespace-pre-line">{restaurant.description}</Text> : null}
+            {restaurant.description ? (
+              <Text className="whitespace-pre-line">{restaurant.description}</Text>
+            ) : null}
           </section>
 
           {canEdit ? (

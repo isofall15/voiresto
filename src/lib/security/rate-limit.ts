@@ -137,6 +137,18 @@ export const RATE_LIMIT_RULES = {
     failureMode: 'closed',
   },
   upload: { name: 'files.upload', limit: 20, windowSeconds: 60 * 60, failureMode: 'closed' },
+  /**
+   * Démarrage d'un paiement d'abonnement (prompt 18) : dix tentatives par dix minutes et par utilisateur. Un restaurateur qui
+   * réessaie après un échec n'est pas gêné ; une boucle qui créerait des centaines de paiements chez le prestataire l'est.
+   * Mode fermé : sans limiteur, aucun paiement ne démarre.
+   */
+  paymentStart: { name: 'payments.start', limit: 10, windowSeconds: 10 * 60, failureMode: 'closed' },
+  /**
+   * Webhooks de paiement (prompt 18), par adresse IP : 600 par minute. Un prestataire envoie ses notifications depuis quelques
+   * adresses seulement, parfois en rafale (rejeux) ; la limite arrête l'inondation d'un faux émetteur AVANT le calcul de la
+   * signature. Mode ouvert : une panne du limiteur ne doit jamais faire perdre un événement (la signature protège de toute façon).
+   */
+  paymentWebhook: { name: 'payments.webhook', limit: 600, windowSeconds: 60, failureMode: 'open' },
   /** Action d'écriture ordinaire d'un utilisateur connecté. */
   write: { name: 'action.write', limit: 60, windowSeconds: 60, failureMode: 'closed' },
   /** Action d'administration. */
