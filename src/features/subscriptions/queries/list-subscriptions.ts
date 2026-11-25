@@ -141,6 +141,13 @@ export async function listSubscriptionCards(
       methods,
       pendingReference: pendingByRestaurant.get(row.id) ?? null,
       paymentsClosed,
+      sharesIdentity: country
+        ? registry.collectsCustomerIdentity({
+            countryIso2: country.iso2,
+            currencyCode: country.currency_code,
+            methods,
+          })
+        : false,
     };
   });
 

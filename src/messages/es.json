@@ -741,6 +741,7 @@
     "renew": "Renovar",
     "choose": "Elija cómo pagar",
     "starting": "Preparando el pago…",
+    "identityNotice": "Para pagar, su nombre y su correo electrónico se envían a nuestro proveedor de pagos. Solo se usan para este pago.",
     "methods": {
       "wave": "Wave",
       "orange_money": "Orange Money",

@@ -12,8 +12,8 @@ import { SubscriptionCard } from './SubscriptionCard';
 
 /**
  * Page « Abonnements » du restaurateur : une carte par restaurant (état, échéance, prix, « Payer » ou « Renouveler ») puis
- * l'historique des paiements. Quand aucun prestataire de paiement n'est activé (cas de la production tant qu'aucun adaptateur réel
- * n'est livré, docs/payments.md, section 1), la page le dit une fois en haut et ne montre aucun bouton de paiement.
+ * l'historique des paiements. Quand aucun prestataire de paiement n'est activé (cas de la production tant que SasPay n'y est pas
+ * ouvert, docs/payments.md, section 1), la page le dit une fois en haut et ne montre aucun bouton de paiement.
  */
 export async function SubscriptionsScreen({ locale }: { locale: Locale }) {
   const t = await getTranslations('subscriptions');

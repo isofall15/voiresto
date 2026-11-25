@@ -14,6 +14,7 @@ const fakeAws = () => `AKIA${'A'.repeat(16)}`;
 const fakeGithub = () => `ghp_${'b'.repeat(36)}`;
 const fakeStripe = () => `sk_live_${'c'.repeat(20)}`;
 const fakeSlack = () => `xoxb-${'1'.repeat(12)}`;
+const fakeSaaSPayTestKey = () => `sk_test_${'d'.repeat(30)}`;
 const fakeAssignment = (name = 'CRON_SECRET') => `${name}=${'z'.repeat(32)}`;
 
 describe('scanLine : ce qui est détecté', () => {
@@ -30,6 +31,9 @@ describe('scanLine : ce qui est détecté', () => {
     ['la valeur de SUPABASE_SERVICE_ROLE_KEY', `SUPABASE_SERVICE_ROLE_KEY: "${'q'.repeat(30)}"`],
     ['la valeur de UPSTASH_REDIS_REST_TOKEN', fakeAssignment('UPSTASH_REDIS_REST_TOKEN')],
     ['la valeur de PAYMENT_MOCK_WEBHOOK_SECRET', fakeAssignment('PAYMENT_MOCK_WEBHOOK_SECRET')],
+    ['une clé d’essai SasPay (sk_test_)', fakeSaaSPayTestKey()],
+    ['la valeur de SAASPAY_API_KEY', fakeAssignment('SAASPAY_API_KEY')],
+    ['la valeur de SAASPAY_WEBHOOK_SECRET', fakeAssignment('SAASPAY_WEBHOOK_SECRET')],
   ])('signale %s', (_nom, line) => {
     expect(scanLine(`const x = ${line};`).length).toBeGreaterThan(0);
   });
@@ -51,6 +55,12 @@ describe('scanLine : ce qui est toléré', () => {
     'PAYMENT_MOCK_WEBHOOK_SECRET=essai-secret-paiement-parcours-0123456789',
     'PAYMENT_MOCK_WEBHOOK_SECRET=',
     'PAYMENT_MOCK_WEBHOOK_SECRET: PAYMENT_SECRET,',
+    'SAASPAY_API_KEY=',
+    'SAASPAY_WEBHOOK_SECRET=',
+    'SAASPAY_API_KEY=sk_test_essai0000000000000000000000',
+    'SAASPAY_WEBHOOK_SECRET=essai-secret-webhook-saaspay-0123456789',
+    'const cle = "sk_test_essai0000000000000000000000";',
+    'apiKey: serverEnv.SAASPAY_API_KEY,',
     'SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,',
     'process.env.CRON_SECRET',
     'const jeton = "court";',

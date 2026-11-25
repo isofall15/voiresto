@@ -131,8 +131,14 @@ const optionalTurnstileKey = z.preprocess(
     .optional(),
 );
 
-/** Prestataires de paiement connus (docs/payments.md, section 11). « mock » est le prestataire SIMULÉ : interdit en production. */
-export const PAYMENT_PROVIDER_CODES = ['mock'] as const;
+/**
+ * Prestataires de paiement connus (docs/payments.md, section 11). « mock » est le prestataire SIMULÉ : interdit en production.
+ * « saaspay » est SasPay (saspay.me) : clé d'API, secret de webhook et environnement exigés (voir `validateEnvironment`).
+ */
+export const PAYMENT_PROVIDER_CODES = ['mock', 'saaspay'] as const;
+
+/** Environnement de SasPay : « sandbox » (bac à sable, clé `sk_test_…`) ou « production » (vrais paiements, clé `sk_live_…`). */
+export const SAASPAY_ENVIRONMENTS = ['sandbox', 'production'] as const;
 
 /** Découpe une liste de codes déclarée en variable (séparateurs : virgule, point-virgule, espace). */
 export function parseCodeList(value: string | undefined): string[] {
@@ -165,6 +171,25 @@ const paymentSecret = z.preprocess(
     .min(32, { error: 'trop court (32 caractères au moins)' })
     .refine((value) => !/\s/.test(value), { error: 'ne doit contenir aucune espace' })
     .optional(),
+);
+
+/** Clé d'API facultative d'au moins 20 caractères, sans espace (exigée seulement si le prestataire correspondant est activé). */
+const optionalApiKey = z.preprocess(
+  emptyToUndefined,
+  text
+    .min(20, { error: 'trop courte (20 caractères au moins)' })
+    .refine((value) => !/\s/.test(value), { error: 'ne doit contenir aucune espace' })
+    .optional(),
+);
+
+/** Environnement de SasPay : « sandbox » par défaut, pour qu'un oubli ne puisse jamais toucher de l'argent réel. */
+const saaspayEnvironment = z.preprocess(
+  emptyToUndefined,
+  z
+    .enum(SAASPAY_ENVIRONMENTS, {
+      error: `valeurs possibles : ${SAASPAY_ENVIRONMENTS.join(', ')}`,
+    })
+    .default('sandbox'),
 );
 
 /**
@@ -217,6 +242,12 @@ export const serverEnvSchema = z.object({
   PAYMENT_PROVIDERS: paymentProviders,
   /** Secret partagé du prestataire simulé : exigé si « mock » est activé. SERVEUR UNIQUEMENT. */
   PAYMENT_MOCK_WEBHOOK_SECRET: paymentSecret,
+  /** SasPay : clé d'API (`sk_test_…` ou `sk_live_…`), exigée si « saaspay » est activé. SERVEUR UNIQUEMENT. */
+  SAASPAY_API_KEY: optionalApiKey,
+  /** SasPay : secret de signature des webhooks (affiché une seule fois à la création du webhook), exigé si « saaspay » est activé. */
+  SAASPAY_WEBHOOK_SECRET: paymentSecret,
+  /** SasPay : « sandbox » (défaut) ou « production ». La clé doit correspondre ; « production » exige APP_ENV=production. */
+  SAASPAY_ENVIRONMENT: saaspayEnvironment,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -232,6 +263,8 @@ const SERVER_SECRET_NAMES = [
   'SECURITY_HMAC_KEY',
   'TURNSTILE_SECRET_KEY',
   'PAYMENT_MOCK_WEBHOOK_SECRET',
+  'SAASPAY_API_KEY',
+  'SAASPAY_WEBHOOK_SECRET',
 ] as const;
 
 /**
@@ -292,6 +325,41 @@ export function validateEnvironment(
     if (server.data.PAYMENT_MOCK_WEBHOOK_SECRET === undefined) {
       issues.push(
         'PAYMENT_MOCK_WEBHOOK_SECRET : obligatoire quand PAYMENT_PROVIDERS contient « mock »',
+      );
+    }
+  }
+
+  // SasPay : trois variables ensemble, une clé qui correspond à l'environnement, et jamais de bac à sable (ni d'argent réel hors
+  // production) : un site de production qui accepterait des paiements simulés activerait des abonnements gratuits.
+  if (server.success && parseCodeList(server.data.PAYMENT_PROVIDERS).includes('saaspay')) {
+    const { SAASPAY_API_KEY, SAASPAY_WEBHOOK_SECRET, SAASPAY_ENVIRONMENT, APP_ENV } = server.data;
+    if (SAASPAY_API_KEY === undefined) {
+      issues.push('SAASPAY_API_KEY : obligatoire quand PAYMENT_PROVIDERS contient « saaspay »');
+    }
+    if (SAASPAY_WEBHOOK_SECRET === undefined) {
+      issues.push(
+        'SAASPAY_WEBHOOK_SECRET : obligatoire quand PAYMENT_PROVIDERS contient « saaspay »',
+      );
+    }
+    if (SAASPAY_API_KEY !== undefined) {
+      const expectedPrefix = SAASPAY_ENVIRONMENT === 'production' ? 'sk_live_' : 'sk_test_';
+      if (!SAASPAY_API_KEY.startsWith(expectedPrefix)) {
+        issues.push(
+          `SAASPAY_API_KEY : doit commencer par « ${expectedPrefix} » quand SAASPAY_ENVIRONMENT vaut « ${SAASPAY_ENVIRONMENT} »`,
+        );
+      }
+      if (SAASPAY_API_KEY === SAASPAY_WEBHOOK_SECRET) {
+        issues.push('SAASPAY_WEBHOOK_SECRET : ne doit pas être identique à SAASPAY_API_KEY');
+      }
+    }
+    if (SAASPAY_ENVIRONMENT === 'production' && APP_ENV !== 'production') {
+      issues.push(
+        'SAASPAY_ENVIRONMENT : « production » (argent réel) n’est permis que si APP_ENV=production',
+      );
+    }
+    if (SAASPAY_ENVIRONMENT === 'sandbox' && APP_ENV === 'production') {
+      issues.push(
+        'SAASPAY_ENVIRONMENT : le bac à sable « sandbox » est interdit en production (APP_ENV=production)',
       );
     }
   }

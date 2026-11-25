@@ -94,10 +94,12 @@ describe('prestataires de paiement : variables d’environnement', () => {
     ).toContain('PAYMENT_MOCK_WEBHOOK_SECRET');
   });
 
-  it('refuse un prestataire inconnu (« saaspay » n’existe pas tant qu’aucun adaptateur n’est livré)', () => {
-    const error = failure({ ...valid, PAYMENT_PROVIDERS: 'saaspay' });
+  it('refuse un prestataire inconnu', () => {
+    // Adaptation (phase 18, adaptateur SasPay) : « saaspay » est désormais livré ; le test garde sa propriété (un prestataire
+    // inconnu est refusé) avec un code qui n'existe pas, et la liste des codes connus suit l'ajout.
+    const error = failure({ ...valid, PAYMENT_PROVIDERS: 'inconnu' });
     expect(error.message).toContain('PAYMENT_PROVIDERS');
-    expect(PAYMENT_PROVIDER_CODES).toEqual(['mock']);
+    expect(PAYMENT_PROVIDER_CODES).toEqual(['mock', 'saaspay']);
   });
 
   it('un secret de paiement ne peut jamais porter le préfixe NEXT_PUBLIC_', () => {

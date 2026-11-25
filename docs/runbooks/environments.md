@@ -253,7 +253,10 @@ Sur accord du propriétaire (« Appliquée la migration 20261124120000 sur les b
 
 | Variable | Local | Préproduction | Production |
 | --- | --- | --- | --- |
-| `PAYMENT_PROVIDERS` | `mock` (facultatif : sans elle, aucun paiement) | vide, ou `mock` pour essayer l'interface | **vide** (`mock` est refusé au démarrage) tant qu'aucun adaptateur réel n'est livré |
+| `PAYMENT_PROVIDERS` | `mock` (facultatif : sans elle, aucun paiement) | vide, ou `mock` pour essayer l'interface | **vide** (`mock` est refusé au démarrage) tant que SasPay n'est pas ouvert (payments.md §1.3) ; puis `saaspay` |
 | `PAYMENT_MOCK_WEBHOOK_SECRET` | 32 caractères au moins, aléatoire | idem si `mock` | **jamais** |
+| `SAASPAY_API_KEY` | clé `sk_test_…` du compte **Sandbox** de SasPay | idem (sandbox) | clé `sk_live_…`, **seulement à l'ouverture** des paiements |
+| `SAASPAY_WEBHOOK_SECRET` | secret du webhook sandbox (affiché une seule fois) | idem, du webhook pointant vers l'aperçu | secret du webhook **de production** |
+| `SAASPAY_ENVIRONMENT` | `sandbox` (défaut) | `sandbox` | `production` (refusé ailleurs ; le bac à sable est refusé ici) |
 
 Pour essayer le paiement en local : ajouter les deux variables à `.env.local` (secret aléatoire de 32 caractères au moins), relancer l'application, payer un restaurant sur « Abonnements », puis jouer le prestataire : `npm run payments:mock-event -- PAY-… succeeded` (ou `failed`, `canceled`, `refund-succeeded`). Le script lit le montant dans la base locale et signe l'événement ; il refuse toute base non locale. Voir [payments.md](../payments.md), sections 11 et 12.

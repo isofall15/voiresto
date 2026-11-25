@@ -1,4 +1,5 @@
 import 'server-only';
+import { IgnoredEventError } from '@/lib/payments/provider';
 import { getRegistry } from '@/lib/payments/registry';
 import { paymentEventSchema } from '@/lib/payments/webhook-event';
 import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
@@ -115,7 +116,15 @@ export async function handlePaymentWebhook(
   let event;
   try {
     event = paymentEventSchema.parse(provider.interpretEvent(rawBody));
-  } catch {
+  } catch (error) {
+    // Événement authentique mais sans objet (retrait, transfert, test...) : le prestataire doit recevoir un 200, sinon il réessaie.
+    if (error instanceof IgnoredEventError) {
+      logger.info('payment_webhook_ignored', { provider: provider.code, requestId });
+      return Response.json(
+        { received: true, outcome: 'ignored', reason: 'not_a_payment_event' },
+        { status: 200, headers: NO_STORE },
+      );
+    }
     logger.warn('payment_webhook_malformed', { provider: provider.code, requestId });
     return empty(400);
   }

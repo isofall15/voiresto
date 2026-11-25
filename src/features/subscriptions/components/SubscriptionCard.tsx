@@ -72,6 +72,7 @@ export async function SubscriptionCard({
         action={card.action}
         methods={card.methods}
         priceLabel={priceLabel}
+        sharesIdentity={card.sharesIdentity === true}
       />
     );
   }

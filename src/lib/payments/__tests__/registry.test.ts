@@ -51,7 +51,57 @@ describe('registre des prestataires', () => {
   });
 
   it('refuse un prestataire inconnu ou un prestataire simulé sans secret (erreur de configuration)', () => {
-    expect(() => createRegistry({ enabled: ['saaspay'] })).toThrow(/inconnu/);
+    // Adaptation (phase 18, adaptateur SasPay) : « saaspay » est désormais connu ; le test garde sa propriété (un code inconnu est
+    // refusé) avec un code qui n'existe pas.
+    expect(() => createRegistry({ enabled: ['inconnu'] })).toThrow(/inconnu/);
     expect(() => createRegistry({ enabled: ['mock'] })).toThrow(/Secret/);
+  });
+
+  it('SasPay : refusé sans sa configuration complète, activé avec elle', () => {
+    expect(() => createRegistry({ enabled: ['saaspay'] })).toThrow(/SasPay/);
+    expect(() =>
+      createRegistry({
+        enabled: ['saaspay'],
+        saaspay: { apiKey: 'sk_test_essai0000000000000000000000' },
+      }),
+    ).toThrow(/SasPay/);
+    const registry = createRegistry({
+      enabled: ['saaspay'],
+      saaspay: {
+        apiKey: 'sk_test_essai0000000000000000000000',
+        webhookSecret: 'essai-secret-webhook-saaspay-0123456789abcdef',
+        environment: 'sandbox',
+      },
+    });
+    expect(registry.enabledCodes()).toEqual(['saaspay']);
+    expect(registry.get('saaspay')?.code).toBe('saaspay');
+    // Il ne propose que ce qu'il encaisse : Wave au Sénégal oui, Wave au Bénin ou la carte non, un pays non couvert non.
+    expect(
+      registry.availableMethods({
+        countryIso2: 'SN',
+        currencyCode: 'XOF',
+        methods: ['wave', 'orange_money', 'mtn_momo', 'card'],
+      }),
+    ).toEqual(['wave', 'orange_money']);
+    expect(registry.resolve({ method: 'wave', countryIso2: 'NE', currencyCode: 'XOF' })).toBeNull();
+  });
+
+  it('indique si un prestataire activé reçoit l’identité du restaurateur (information avant paiement)', () => {
+    const saaspay = createRegistry({
+      enabled: ['saaspay'],
+      saaspay: {
+        apiKey: 'sk_test_essai0000000000000000000000',
+        webhookSecret: 'essai-secret-webhook-saaspay-0123456789abcdef',
+        environment: 'sandbox',
+      },
+    });
+    const input = { countryIso2: 'SN', currencyCode: 'XOF', methods: ['wave'] as const };
+    expect(saaspay.collectsCustomerIdentity(input)).toBe(true);
+    // Un moyen qu'aucun prestataire n'encaisse dans ce pays ne transmet rien.
+    expect(saaspay.collectsCustomerIdentity({ ...input, methods: ['card'] })).toBe(false);
+    expect(
+      createRegistry({ enabled: ['mock'], mockSecret: SECRET }).collectsCustomerIdentity(input),
+    ).toBe(false);
+    expect(createRegistry({ enabled: [] }).collectsCustomerIdentity(input)).toBe(false);
   });
 });

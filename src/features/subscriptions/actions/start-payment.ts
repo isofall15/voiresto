@@ -23,6 +23,7 @@ export const startPaymentAction = safeAction({
       method: input.method,
       locale: input.locale,
       requestId,
+      userId: auth.userId,
     }),
   audit: {
     action: 'payment.start',

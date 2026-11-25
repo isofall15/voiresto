@@ -2,6 +2,11 @@ import 'server-only';
 import type { PaymentMethod } from './methods';
 import type { PaymentProvider, ProviderSupportInput } from './provider';
 import { MockProvider, MOCK_PROVIDER_CODE } from './providers/mock';
+import {
+  SaaSPayProvider,
+  SAASPAY_PROVIDER_CODE,
+  type SaaSPayEnvironment,
+} from './providers/saaspay';
 
 /**
  * Registre des prestataires de paiement : quels prestataires sont ACTIVÉS (variable PAYMENT_PROVIDERS) et lequel encaisse tel
@@ -15,15 +20,30 @@ export type RegistryConfig = {
   enabled: readonly string[];
   /** Secret du prestataire simulé (exigé s'il est activé). */
   mockSecret?: string | undefined;
+  /** Clé d'API, secret de webhook et environnement de SasPay (exigés s'il est activé). */
+  saaspay?:
+    | {
+        apiKey?: string | undefined;
+        webhookSecret?: string | undefined;
+        environment?: SaaSPayEnvironment | undefined;
+      }
+    | undefined;
 };
 
 type Factory = (config: RegistryConfig) => PaymentProvider;
 
-/** Un adaptateur par code connu. Il n'y a volontairement AUCUN adaptateur de production : voir docs/payments.md, section 1. */
+/** Un adaptateur par code connu (docs/payments.md, section 12). Un code absent d'ici est inconnu : la route du webhook répond 404. */
 const FACTORIES: Readonly<Record<string, Factory>> = {
   [MOCK_PROVIDER_CODE]: (config) => {
     if (!config.mockSecret) throw new Error('Secret du prestataire simulé absent');
     return new MockProvider(config.mockSecret);
+  },
+  [SAASPAY_PROVIDER_CODE]: (config) => {
+    const { apiKey, webhookSecret, environment } = config.saaspay ?? {};
+    if (!apiKey || !webhookSecret || !environment) {
+      throw new Error('Configuration SasPay incomplète (clé, secret de webhook ou environnement)');
+    }
+    return new SaaSPayProvider({ apiKey, webhookSecret, environment });
   },
 };
 
@@ -40,6 +60,12 @@ export type PaymentRegistry = {
     currencyCode: string;
     methods: readonly PaymentMethod[];
   }): PaymentMethod[];
+  /** Vrai si l'un des prestataires qui encaisserait l'un de ces moyens transmet l'identité du restaurateur (information avant paiement). */
+  collectsCustomerIdentity(input: {
+    countryIso2: string;
+    currencyCode: string;
+    methods: readonly PaymentMethod[];
+  }): boolean;
 };
 
 export function createRegistry(config: RegistryConfig): PaymentRegistry {
@@ -63,6 +89,11 @@ export function createRegistry(config: RegistryConfig): PaymentRegistry {
     resolve,
     availableMethods: ({ countryIso2, currencyCode, methods }) =>
       methods.filter((method) => resolve({ method, countryIso2, currencyCode }) !== null),
+    collectsCustomerIdentity: ({ countryIso2, currencyCode, methods }) =>
+      methods.some(
+        (method) =>
+          resolve({ method, countryIso2, currencyCode })?.collectsCustomerIdentity === true,
+      ),
   };
 }
 
@@ -78,6 +109,11 @@ export async function getRegistry(): Promise<PaymentRegistry> {
     defaultRegistry = createRegistry({
       enabled: serverEnv.PAYMENT_PROVIDERS,
       mockSecret: serverEnv.PAYMENT_MOCK_WEBHOOK_SECRET,
+      saaspay: {
+        apiKey: serverEnv.SAASPAY_API_KEY,
+        webhookSecret: serverEnv.SAASPAY_WEBHOOK_SECRET,
+        environment: serverEnv.SAASPAY_ENVIRONMENT,
+      },
     });
   }
   return defaultRegistry;

@@ -23,6 +23,8 @@ type PayPanelProps = {
   methods: PaymentMethod[];
   /** Prix d'un mois, déjà formaté par le serveur (lu dans `pricing_plans`) : le navigateur ne le calcule ni ne l'envoie. */
   priceLabel: string;
+  /** Vrai si le prestataire reçoit le nom et l'e-mail du restaurateur : il en est informé AVANT de choisir comment payer. */
+  sharesIdentity?: boolean;
 };
 
 /**
@@ -30,7 +32,14 @@ type PayPanelProps = {
  * payer. Le navigateur n'envoie QUE le restaurant, le moyen et la langue : le montant est calculé par le serveur. Le paiement
  * n'est jamais confirmé ici : l'action renvoie l'adresse du prestataire, où l'on va ; la confirmation arrive par le webhook.
  */
-export function PayPanel({ restaurantId, locale, action, methods, priceLabel }: PayPanelProps) {
+export function PayPanel({
+  restaurantId,
+  locale,
+  action,
+  methods,
+  priceLabel,
+  sharesIdentity = false,
+}: PayPanelProps) {
   const t = useTranslations('subscriptions');
   const router = useRouter();
   const hydrated = useIsHydrated();
@@ -84,6 +93,7 @@ export function PayPanel({ restaurantId, locale, action, methods, priceLabel }: 
         <div role="group" aria-label={t('choose')} className="flex flex-col gap-2">
           <Text className="font-bold">{t('choose')}</Text>
           <Text>{priceLabel}</Text>
+          {sharesIdentity ? <Alert tone="info">{t('identityNotice')}</Alert> : null}
           {methods.map((method) => (
             <Button
               key={method}

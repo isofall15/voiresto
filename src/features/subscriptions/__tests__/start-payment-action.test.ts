@@ -71,6 +71,8 @@ describe('startPaymentAction', () => {
       method: 'wave',
       locale: 'fr',
       requestId: 'req_essai',
+      // Le restaurateur connecté : sert à lire SON nom et SON e-mail si le prestataire les exige (phase 18, adaptateur SasPay).
+      userId: USER_ID,
     });
   });
 

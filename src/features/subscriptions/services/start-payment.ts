@@ -36,9 +36,11 @@ export async function startSubscriptionPayment(args: {
   method: PaymentMethod;
   locale: Locale;
   requestId: string;
+  /** Identifiant du restaurateur connecté : sert à lire SON nom et SON e-mail si le prestataire les exige (jamais ceux d'un autre). */
+  userId?: string;
   now?: Date;
 }): Promise<StartPaymentResult> {
-  const { supabase, restaurantId, method, locale, requestId } = args;
+  const { supabase, restaurantId, method, locale, requestId, userId } = args;
   const now = args.now ?? new Date();
 
   const restaurant = await supabase
@@ -97,6 +99,25 @@ export async function startSubscriptionPayment(args: {
   );
   if (!plan) return { outcome: 'unavailable', reason: 'no_price' };
 
+  // Un prestataire qui l'exige reçoit le nom et l'e-mail DU RESTAURATEUR (décision du propriétaire du 24/11/2026), lus dans son
+  // profil avec SON client (la RLS ne renvoie que le sien) AVANT de créer la tentative : sans identité, aucune tentative n'existe.
+  // Ces valeurs ne sont ni journalisées ni enregistrées dans les tables de paiement.
+  let customer: { name: string; email: string } | undefined;
+  if (provider.collectsCustomerIdentity) {
+    if (!userId) throw new Error('Identité du payeur indisponible');
+    const profile = await supabase
+      .from('profiles')
+      .select('full_name, email')
+      .eq('id', userId)
+      .maybeSingle();
+    if (profile.error || !profile.data) {
+      throw new Error(
+        `Lecture du profil impossible${profile.error ? ` (code ${profile.error.code})` : ''}`,
+      );
+    }
+    customer = { name: profile.data.full_name, email: profile.data.email };
+  }
+
   const begun = await beginSubscriptionPayment({
     restaurantId,
     providerCode: provider.code,
@@ -126,6 +147,7 @@ export async function startSubscriptionPayment(args: {
       countryIso2: country.iso2,
       description: PAYMENT_DESCRIPTION,
       returnUrl,
+      ...(customer ? { customer } : {}),
     });
   } catch {
     // Le détail de l'erreur du prestataire reste hors des journaux : il peut citer des données du payeur.

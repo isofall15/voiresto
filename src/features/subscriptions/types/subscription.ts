@@ -33,6 +33,11 @@ export type SubscriptionCardData = {
   pendingReference: string | null;
   /** Vrai si aucun prestataire de paiement n'est activé dans cet environnement. */
   paymentsClosed: boolean;
+  /**
+   * Vrai si le prestataire qui encaisserait ce restaurant reçoit le nom et l'e-mail du restaurateur : l'interface l'en informe avant
+   * de payer. Absent = faux.
+   */
+  sharesIdentity?: boolean;
 };
 
 /** Une ligne de l'historique des paiements, déjà préparée pour l'affichage. */

@@ -755,6 +755,7 @@
     "renew": "Renew",
     "choose": "Choose how to pay",
     "starting": "Preparing the payment…",
+    "identityNotice": "To pay, your name and email address are sent to our payment provider. They are used only for this payment.",
     "methods": {
       "wave": "Wave",
       "orange_money": "Orange Money",

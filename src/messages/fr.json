@@ -755,6 +755,7 @@
     "renew": "Renouveler",
     "choose": "Choisissez comment payer",
     "starting": "Préparation du paiement…",
+    "identityNotice": "Pour payer, votre nom et votre adresse e-mail sont transmis à notre prestataire de paiement. Ils ne servent qu’à ce paiement.",
     "methods": {
       "wave": "Wave",
       "orange_money": "Orange Money",

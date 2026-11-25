@@ -30,12 +30,18 @@ export const PATTERNS = [
   { name: 'clé d’accès AWS', re: /\bAKIA[0-9A-Z]{16}\b/ },
   { name: 'jeton GitHub', re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/ },
   { name: 'clé Stripe de production', re: /\bsk_live_[A-Za-z0-9]{16,}\b/ },
+  {
+    name: 'clé d’essai SasPay (sk_test_)',
+    re: /\b(sk_test_[A-Za-z0-9]{16,})\b/,
+    // Les valeurs d'essai des tests (« sk_test_essai… ») sont tolérées ; une vraie clé du bac à sable ne l'est jamais.
+    allowValue: /^sk_test_essai/i,
+  },
   { name: 'jeton Slack', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
   {
     name: 'valeur d’un secret du projet',
-    re: /\b(?:SUPABASE_SERVICE_ROLE_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|SECURITY_HMAC_KEY|PAYMENT_MOCK_WEBHOOK_SECRET)\s*[:=]\s*["']?([A-Za-z0-9+/_=-]{16,})/,
+    re: /\b(?:SUPABASE_SERVICE_ROLE_KEY|UPSTASH_REDIS_REST_TOKEN|CRON_SECRET|SECURITY_HMAC_KEY|PAYMENT_MOCK_WEBHOOK_SECRET|SAASPAY_API_KEY|SAASPAY_WEBHOOK_SECRET)\s*[:=]\s*["']?([A-Za-z0-9+/_=-]{16,})/,
     // Le groupe capturé est la valeur : les valeurs d'essai sont tolérées.
-    allowValue: /^(sb_secret_)?(essai|placeholder|ci-placeholder|exemple)/i,
+    allowValue: /^(sb_secret_|sk_test_)?(essai|placeholder|ci-placeholder|exemple)/i,
   },
 ];
 
