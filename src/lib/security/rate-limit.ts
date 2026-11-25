@@ -168,6 +168,12 @@ export const RATE_LIMIT_RULES = {
    * diffusion : seules les lectures qui l'atteignent comptent.
    */
   geographyRead: { name: 'public.geography', limit: 120, windowSeconds: 60, failureMode: 'open' },
+  /**
+   * Compteur de notifications non lues (prompt 19), par utilisateur : le navigateur interroge une fois par minute et à chaque retour
+   * sur l'onglet ; trente par minute laissent largement plusieurs onglets ouverts et bloquent une boucle. Mode ouvert : une panne
+   * du limiteur ne doit pas casser l'en-tête de l'espace restaurateur (le compteur est une commodité, pas une protection).
+   */
+  notificationsPoll: { name: 'notifications.poll', limit: 30, windowSeconds: 60, failureMode: 'open' },
 } as const satisfies Record<string, RateLimitRule>;
 
 // ---------------------------------------------------------------------------------------------------------

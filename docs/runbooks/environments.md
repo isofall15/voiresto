@@ -30,12 +30,15 @@ Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variab
 | `PRODUCTION_SUPABASE_URLS` | Serveur | Adresses des projets Supabase de **production**, séparées par des virgules, déclarées dans **tous** les environnements : c'est la base du garde-fou | Liste d'URL (peut être vide tant que la production n'existe pas) |
 | `UPSTASH_REDIS_REST_URL` | **Secret** | Service de limitation de débit | URL https |
 | `UPSTASH_REDIS_REST_TOKEN` | **Secret** | Jeton du service de limitation de débit | 20 caractères au moins |
-| `CRON_SECRET` | **Secret** | Authentifie les appels des tâches planifiées | 32 caractères au moins |
+| `CRON_SECRET` | **Secret** | Authentifie les appels de la tâche planifiée `/api/cron/expire-subscriptions` : Vercel l'envoie dans `Authorization: Bearer …` ([cron.md](cron.md)) | 32 caractères au moins |
 | `SECURITY_HMAC_KEY` | **Secret** | Clé de condensation des adresses IP et des clés de limitation | 32 caractères au moins |
 | `SESSION_MAX_AGE_DAYS` | Serveur | Durée absolue maximale d’une session, en jours : comptée depuis la connexion, jamais prolongée par l’activité (politique de [../security.md](../security.md), section 8) | Facultative : entier de 1 à 365 ; 30 par défaut |
 | `PASSWORD_RESET_MIN_INTERVAL_SECONDS` | Serveur | Délai minimal entre deux envois du code « mot de passe oublié » pour une même adresse e-mail, en secondes (politique de [../security.md](../security.md), section 6.3). Les tests de parcours le réduisent à 2 secondes (`playwright.config.ts`) | Facultative : entier de 1 à 3600 ; 60 par défaut |
 | `TURNSTILE_SITE_KEY` | Serveur | Clé du widget Cloudflare Turnstile. Publique par nature, mais transmise par le serveur au moment du défi (jamais écrite dans le code envoyé à tous) | Facultative, **avec** la suivante : 10 caractères au moins, sans espace |
 | `TURNSTILE_SECRET_KEY` | **Secret** | Clé secrète de validation des jetons du défi (appel de l’application à Cloudflare, jamais le navigateur) | Facultative, **avec** la précédente : 10 caractères au moins, sans espace ; refusée si une variable `NEXT_PUBLIC_` la reprend |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Serveur | E-mails de notification de l'application (rappels, expiration), par SMTP. Facultatifs, **ensemble** : sans eux, aucun e-mail ne part ([email.md](email.md), section 4) | Nom d'hôte sans schéma ni chemin ; port 1 à 65535 ; adresse d'expéditeur seule |
+| `SMTP_SECURE` | Serveur | `true` (TLS dès la connexion) ou `false` (STARTTLS) ; absente : `true` si le port est 465 | `true` ou `false` |
+| `SMTP_USER`, `SMTP_PASSWORD` | `SMTP_PASSWORD` : **Secret** | Compte du serveur SMTP, **ensemble** (un serveur de test local n'en demande pas) | Aucun caractère de contrôle ; 256 caractères au plus |
 
 Règles de sécurité appliquées par le code :
 
@@ -248,6 +251,37 @@ Sur accord du propriétaire (« Appliquée la migration 20261124120000 sur les b
 1. **Aucun paiement n'est possible en production** : aucun prestataire n'est activé (`PAYMENT_PROVIDERS` vide) et aucune ligne de `country_payment_methods` n'est active. Les fonctions de paiement existent, inutilisées, et fermées à tout rôle d'API.
 2. **Le code des phases 17 et 18 est désormais compatible avec les deux bases** (les vues publiques exposent `thumbnail_path`). Variables Vercel et déploiement : non vérifiés ici (voir la section 5).
 3. La lecture « base vide » n'a pas pu être contrôlée par `db query` (les tables à RLS forcée ne se lisent pas avec le rôle de la CLI) ; la base ne contenait aucun restaurant ni compte au dernier contrôle (23/11/2026).
+
+### 25/11/2026 : migration de la phase 19 (expiration automatique), préproduction et production
+
+Sur accord du propriétaire (« go » à la proposition d'appliquer la migration sur la préproduction puis sur la production, puis « Oui, production » à la question de confirmation posée avant d'écrire sur la production). **Préproduction (Oregon), puis production (Irlande) : faites le 25/11/2026.**
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 35 migrations appliquées (état du 24/11/2026) |
+| Identification des projets | `npx supabase projects list` : `nearesto` en `us-west-2` = **préproduction**, `nearesto` en `eu-west-1` = **production** (l'étiquette « production » de la CLI ne distingue pas les deux) ; le projet `somavox` n'est jamais touché |
+| Simulation (préproduction) | `db push --remote=<référence> --dry-run --skip-vault` : une seule migration en attente, `20261125100000_subscription_expiration` |
+| Application (préproduction) | `db push --remote=<référence> --skip-vault --yes` : sans erreur (36 migrations) |
+| Contrôles (lecture seule) | [scripts/cron/hosted-check.sql](../../scripts/cron/hosted-check.sql) (`db query --remote=<référence> --read-only --file ...`) : **12 contrôles sur 12 « ok »** (essayé d'abord sur la base locale : 12 sur 12) : migration enregistrée, six fonctions de la tâche exécutables par `service_role` seulement, `begin_subscription_payment` acceptant un restaurant désactivé par l'expiration, `scheduled_job_runs` avec RLS forcée et une seule politique de lecture, quatre colonnes d'envoi, déclencheur de réactivation, liste fermée des fonctions exposées, aucune fonction `SECURITY DEFINER` sans `search_path` vide, aucune table sans RLS |
+| Simulation (production) | Même résultat : une seule migration en attente, `20261125100000_subscription_expiration` (aucune écriture) |
+| Application (production) | `db push --remote=<référence> --skip-vault --yes` : sans erreur (36 migrations). Une première tentative a été refusée par le classificateur du mode automatique (écriture sur la production sans confirmation explicite du propriétaire) : **rien n'avait été exécuté** ; la commande a été relancée après le « Oui, production » du propriétaire |
+| Contrôles (production, lecture seule) | `scripts/cron/hosted-check.sql` : **12 contrôles sur 12 « ok »**, 0 échec |
+| Nettoyage | Fichier de liaison local de la CLI (`supabase/.temp/linked-project.json`, ignoré par Git) supprimé |
+
+**Constats :**
+
+1. **Aucun effet visible tant que la tâche ne tourne pas** : la tâche planifiée ne s'exécute que sur le déploiement de production (Vercel) et exige `CRON_SECRET` ([cron.md](cron.md), section 6). La base est compatible avec l'ancien code (colonnes et fonctions ajoutées, rien de retiré).
+2. **Ordre à respecter** : migration de la base **avant** le déploiement du nouveau code (le bandeau des notifications et la tâche s'appuient sur elle).
+
+## Tâche planifiée et e-mails (phase 19)
+
+| Variable | Local | Préproduction | Production |
+| --- | --- | --- | --- |
+| `CRON_SECRET` | aléatoire (`npm run db:env`) | propre à la préproduction ; **la tâche ne tourne pas** sur les aperçus (Vercel : production seulement) | **propre à la production**, 32 caractères au moins, redéployer après tout changement |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | facultatifs ; `127.0.0.1`, `54425` (courrier de test Mailpit, `smtp_port` de `supabase/config.toml`), n'importe quelle adresse | facultatifs, service d'envoi de test | **obligatoires avant l'ouverture** (service SMTP dédié, domaine d'expéditeur vérifié : SPF, DKIM) |
+| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE` | absents | selon le service | selon le service ; le chiffrement est exigé hors serveur local |
+
+Les parcours de test posent eux-mêmes `CRON_SECRET` (valeur d'essai) et le SMTP local dans `playwright.config.ts`. Ces variables sont **à configurer dans Vercel** (Production) par le propriétaire du projet : ne jamais les coller dans une conversation ni dans un fichier suivi.
 
 ## Paiements (phase 18)
 

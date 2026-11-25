@@ -276,7 +276,7 @@ Source de vérité : la fonction SQL `private.subscription_next_status(état, é
 
 Les événements `period_elapsed`, `suspend`, `reinstate` et `cancel` sont définis ici pour que la table soit complète ; leurs déclencheurs (tâche d'expiration, administration) sont livrés aux prompts 19 à 21. Un restaurateur ne peut démarrer un paiement que pour un abonnement `pending`, `payment_failed`, `active`, `expired` ou `canceled` (jamais `suspended`).
 
-**Visibilité** : un restaurant est visible si son statut est `active` ET son abonnement est `active` (déclencheurs de la phase 7, inchangés). Le premier paiement confirmé fait passer le restaurant `pending_payment` → `active` ; un restaurant `inactive`, `suspended` ou `archived` **ne change jamais de statut** à cause d'un paiement.
+**Visibilité** : un restaurant est visible si son statut est `active` ET son abonnement est `active` (déclencheurs de la phase 7, inchangés). Le premier paiement confirmé fait passer le restaurant `pending_payment` → `active` ; un restaurant `suspended` ou `archived` **ne change jamais de statut** à cause d'un paiement. **Renouvellement après expiration (phase 19) :** l'expiration automatique met le restaurant `active` à `inactive` ; un restaurant `inactive` dont l'abonnement est `expired` **peut se payer** (`begin_subscription_payment`, `canStartPayment`), et la confirmation du webhook (abonnement `expired` → `active`) le remet `active` par un déclencheur (`subscriptions_c_reactivate_restaurant`) : il redevient visible, son propriétaire est prévenu. Un restaurant `inactive` dont l'abonnement n'est pas expiré (désactivé volontairement) ne se paie pas.
 
 ### 9.2 Paiement (`payment_status`)
 

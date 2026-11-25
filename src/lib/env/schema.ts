@@ -192,6 +192,63 @@ const saaspayEnvironment = z.preprocess(
     .default('sandbox'),
 );
 
+/** Nom d'hôte du serveur SMTP : lettres, chiffres, points et tirets (jamais d'adresse avec schéma ni de chemin). */
+const smtpHost = z.preprocess(
+  emptyToUndefined,
+  text
+    .max(253, { error: 'trop long (253 caractères au plus)' })
+    .regex(/^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/, {
+      error: 'nom d’hôte invalide (par exemple smtp.exemple.com, sans « smtp:// » ni chemin)',
+    })
+    .optional(),
+);
+
+const smtpPort = z.preprocess(
+  emptyToUndefined,
+  z.coerce
+    .number({ error: 'numéro de port attendu' })
+    .int({ error: 'numéro de port attendu' })
+    .min(1, { error: 'port invalide (1 à 65535)' })
+    .max(65535, { error: 'port invalide (1 à 65535)' })
+    .optional(),
+);
+
+/** « true » : TLS dès la connexion (port 465) ; « false » : connexion puis STARTTLS. Absente : « true » si le port est 465. */
+const smtpSecure = z.preprocess(
+  emptyToUndefined,
+  z.enum(['true', 'false'], { error: 'valeurs possibles : true, false' }).optional(),
+);
+
+const smtpUser = z.preprocess(
+  emptyToUndefined,
+  text
+    .max(254, { error: 'trop long (254 caractères au plus)' })
+    .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), {
+      error: 'caractère de contrôle interdit',
+    })
+    .optional(),
+);
+
+/** Mot de passe SMTP : peut contenir des espaces (mots de passe d'application), jamais de caractère de contrôle. */
+const smtpPassword = z.preprocess(
+  emptyToUndefined,
+  text
+    .max(256, { error: 'trop long (256 caractères au plus)' })
+    .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), {
+      error: 'caractère de contrôle interdit',
+    })
+    .optional(),
+);
+
+/** Adresse d'expéditeur des e-mails de notification (adresse seule : le nom affiché est fixé par le code). */
+const smtpFrom = z.preprocess(
+  emptyToUndefined,
+  text
+    .max(254, { error: 'trop longue (254 caractères au plus)' })
+    .regex(/^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/, { error: 'adresse e-mail invalide' })
+    .optional(),
+);
+
 /**
  * Variables publiques (mêmes règles que le schéma léger de client-schema.ts, chargé par le navigateur), avec
  * le contrôle côté serveur supplémentaire : la variable publique ne doit jamais contenir une clé SECRÈTE
@@ -248,6 +305,17 @@ export const serverEnvSchema = z.object({
   SAASPAY_WEBHOOK_SECRET: paymentSecret,
   /** SasPay : « sandbox » (défaut) ou « production ». La clé doit correspondre ; « production » exige APP_ENV=production. */
   SAASPAY_ENVIRONMENT: saaspayEnvironment,
+  /**
+   * Envoi des e-mails de notification par SMTP (phase 19, docs/runbooks/cron.md). Facultatives : sans elles, aucun e-mail ne part
+   * (les notifications dans l'application fonctionnent toujours). SMTP_HOST, SMTP_PORT et SMTP_FROM vont ensemble ; SMTP_USER et
+   * SMTP_PASSWORD aussi (un serveur local de test n'en demande pas). SERVEUR UNIQUEMENT.
+   */
+  SMTP_HOST: smtpHost,
+  SMTP_PORT: smtpPort,
+  SMTP_SECURE: smtpSecure,
+  SMTP_USER: smtpUser,
+  SMTP_PASSWORD: smtpPassword,
+  SMTP_FROM: smtpFrom,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -265,6 +333,7 @@ const SERVER_SECRET_NAMES = [
   'PAYMENT_MOCK_WEBHOOK_SECRET',
   'SAASPAY_API_KEY',
   'SAASPAY_WEBHOOK_SECRET',
+  'SMTP_PASSWORD',
 ] as const;
 
 /**
@@ -361,6 +430,23 @@ export function validateEnvironment(
       issues.push(
         'SAASPAY_ENVIRONMENT : le bac à sable « sandbox » est interdit en production (APP_ENV=production)',
       );
+    }
+  }
+
+  // SMTP : l'hôte, le port et l'expéditeur vont ensemble (un message ne part pas sans l'un des trois), l'identifiant et le mot de
+  // passe aussi.
+  if (server.success) {
+    const { SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASSWORD } = server.data;
+    const connection = [SMTP_HOST, SMTP_PORT, SMTP_FROM].filter(
+      (value) => value !== undefined,
+    ).length;
+    if (connection !== 0 && connection !== 3) {
+      issues.push(
+        'SMTP_HOST, SMTP_PORT et SMTP_FROM : à renseigner ensemble (ou aucune des trois)',
+      );
+    }
+    if ((SMTP_USER === undefined) !== (SMTP_PASSWORD === undefined)) {
+      issues.push('SMTP_USER et SMTP_PASSWORD : à renseigner ensemble (ou aucune des deux)');
     }
   }
 

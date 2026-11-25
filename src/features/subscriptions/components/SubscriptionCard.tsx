@@ -92,6 +92,10 @@ export async function SubscriptionCard({
             : t('neverPaid')}
         </Text>
         {priceLabel ? <Text className="font-bold">{priceLabel}</Text> : null}
+        {/* Abonnement expiré : le restaurant n'est plus visible, mais le propriétaire garde l'accès et peut renouveler. */}
+        {card.subscriptionStatus === 'expired' ? (
+          <Alert tone="warning">{t('expiredNotice')}</Alert>
+        ) : null}
         {panel}
       </CardBody>
     </Card>

@@ -51,6 +51,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261123160000_proximity_search.sql` | Recherche géographique (phase 16) : extension `unaccent` ; `private.search_normalize` (minuscules et sans accents, immuable) ; index `restaurants_name_search_trgm_idx` (trigrammes du nom normalisé) et `restaurants_name_order_idx` (ordre alphabétique), partiels sur les restaurants visibles ; vues `private.searchable_restaurants` et `private.searchable_primary_photos` ; fonctions `search_nearby_restaurants` et `search_restaurants` (SECURITY INVOKER, `search_path` vide, exécutables par `anon` et `authenticated`) |
 | `20261123180000_drop_raw_name_index.sql` | Retrait de l'index trigramme sur le nom BRUT (`restaurants_name_trgm_idx`, phase 7) : plus aucune requête ne l'utilise depuis la recherche sur le nom normalisé (phase 16) ; 32 Mo par million de lignes et un coût d'écriture en moins. Réversible (recréation en quelques secondes) |
 | `20261124100000_public_pages_thumbnails.sql` | Pages publiques (phase 17) : les vues publiques `public_restaurant_photos` et `public_restaurant_menus` (et leurs vues du schéma `private`) exposent la **miniature** (`thumbnail_path`, colonne ajoutée **en dernier**) ; rien d'autre ne change (mêmes filtres d'éligibilité, mêmes droits, `security_invoker` conservé). Les colonnes EXACTES des quatre vues sont vérifiées par pgTAP (`31-public-pages-views`) |
+| `20261125100000_subscription_expiration.sql` | Expiration automatique (phase 19) : `scheduled_job_runs` ; colonnes d'envoi de `notifications` ; fonctions `expire_due_subscriptions`, `enqueue_expiry_reminders`, `claim_pending_emails`, `mark_email_delivery`, `start_scheduled_job_run`, `finish_scheduled_job_run` (service_role seulement) ; déclencheur de réactivation à la confirmation d'un renouvellement ; `begin_subscription_payment` accepte un restaurant `inactive` dont l'abonnement est `expired` |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -609,7 +610,7 @@ Chaque table ci-dessous n'est pas dans la liste du cahier ; elle est proposée 
 | `payment_providers` | Prestataires de paiement comme données : ajouter un prestataire ne modifie pas le schéma (partie 6.4, modularité) |
 | `payment_webhook_events` | Déduplication et rejeu des notifications de paiement, preuve de la vérification de signature (partie 6.4). Schéma non exposé |
 | `rate_limit_counters` | Compteurs de limitation de débit ([architecture.md](architecture.md), ADR-007). Table `UNLOGGED`, schéma non exposé |
-| `scheduled_job_runs` | Trace et reprise des tâches planifiées (partie 17, point 6 : reprise après échec). Schéma non exposé |
+| `scheduled_job_runs` | **Créée en phase 19.** Journal d'exécution des tâches planifiées : début, fin, statut, lignes traitées, erreurs, codes d'erreur par étape (reprise après échec, partie 17, point 6). Écrite par le serveur seulement ; lue par `audit:read` |
 | `platform_settings` | Paramètres généraux modifiables par l'administration (partie 7.3), avec indicateur de sensibilité |
 
 Tables envisagées mais **volontairement différées** :
@@ -675,6 +676,11 @@ Migration `20261124120000_payments_processing.sql`. Deux fonctions du schéma `p
 | --- | --- |
 | `begin_subscription_payment(restaurant, prestataire, moyen, version de prix, durée de validité, requête)` | Crée la tentative `pending`. **Relit le prix** (version en vigueur, devise du pays, `restaurant_base`) : aucun montant en paramètre. Verrouille l'abonnement. Refuse un restaurant autre que `pending_payment` ou `active`, un abonnement `suspended`, une tentative récente en cours ; abandonne une tentative de plus de 30 minutes. Retourne un objet JSON `{ ok, ... }`. |
 | `process_payment_webhook(prestataire, événement, type, référence interne, charge expurgée, [référence prestataire, montant, devise, code d'échec, requête])` | Applique UN événement déjà authentifié, dans une transaction : idempotence par `webhook_events`, rapprochement référence + devise + montant attendu, paiement, `payment_transactions`, abonnement, restaurant (`pending_payment` → `active`), remboursements, `audit_logs`. Retourne `{ outcome, reason?, ... }`. |
+| `expire_due_subscriptions(taille de lot, identifiants exclus, requête)` | Phase 19. Traite UN lot d'abonnements `active` dont l'échéance est dépassée (horloge de la base) : `expired`, restaurant `active` → `inactive` (visibilité recalculée), audit, notifications. `FOR UPDATE SKIP LOCKED` ; point de sauvegarde par ligne (une ligne en échec est annulée seule et reprise ensuite) ; idempotente. Retourne `{ scanned, processed, failed, failed_ids, error_codes, slugs }`. `service_role` seulement |
+| `enqueue_expiry_reminders(taille de lot)` | Phase 19. Crée les rappels J-7, J-3 et J-1 (notification dans l'application et e-mail), UN par abonnement, échéance, seuil et canal (clé d'unicité). Retourne `{ candidates, created }`. `service_role` seulement |
+| `claim_pending_emails(taille de lot, bail en minutes, tentatives maximales)` | Phase 19. Réserve les e-mails à envoyer (canal `email`, non envoyés, de moins de 3 jours, sous la limite de tentatives) avec un bail, `SKIP LOCKED`, et retourne de quoi les composer (type, paramètres, langue, adresse, nom du restaurant). `service_role` seulement |
+| `mark_email_delivery(message, envoyé, code d'erreur)` | Phase 19. Consigne la date d'envoi, ou un CODE d'erreur et une attente de 30 minutes par tentative. `service_role` seulement |
+| `start_scheduled_job_run(tâche, requête)` et `finish_scheduled_job_run(exécution, statut, lignes, erreurs, détail)` | Phase 19. Ouvrent et closent une ligne de `scheduled_job_runs` ; l'ouverture marque « interrompue » une exécution restée en cours plus d'une heure et purge les lignes de plus de 90 jours. `service_role` seulement |
 | `private.subscription_next_status(état, événement)` | Table des transitions de l'abonnement (19 lignes) ; `NULL` si interdit. Copie dans `src/lib/payments/state-machine.ts`, comparée par un test. |
 | `private.payment_next_status(état, événement)` | Table des transitions du paiement (9 lignes). |
 
@@ -1133,6 +1139,28 @@ Notifications adressées à un utilisateur (dans l'application ou par e-mail).
 | `dedupe_key` | `text` | non |  | Clé unique contre l'envoi en double lorsqu'une tâche est rejouée. |
 | `read_at` | `timestamptz` | non |  | Date de lecture ; nulle si non lue. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `sent_at` | `timestamptz` | non |  | Date d'envoi du message (canal e-mail) ; nulle tant qu'il n'est pas parti. Prompt 19. |
+| `delivery_attempts` | `smallint` | oui | `0` | Nombre de tentatives d'envoi (canal e-mail), de 0 à 20. Prompt 19. |
+| `next_attempt_at` | `timestamptz` | non |  | Prochaine tentative d'envoi permise : bail pendant l'envoi, attente croissante après un échec (canal e-mail). Prompt 19. |
+| `delivery_error` | `text` | non |  | CODE de la dernière erreur d'envoi (minuscules, chiffres, tiret bas), jamais un message libre ni une donnée personnelle. Prompt 19. |
+
+Pour le canal « e-mail », la ligne EST la file d'envoi (docs/runbooks/cron.md). Les quatre colonnes d'envoi restent vides pour le canal « in_app » (contrainte `notifications_delivery_channel_check`) ; elles sont réservées au serveur (privilège de colonne et déclencheur `notifications_b_guard_update`).
+
+#### `scheduled_job_runs`
+
+Journal d'exécution des tâches planifiées (prompt 19) : début, fin, nombre de lignes, codes d'erreur. Écrit par le serveur seulement (fonctions `start_scheduled_job_run` et `finish_scheduled_job_run`) ; lu par la permission `audit:read`. Les lignes de plus de 90 jours sont purgées à l'ouverture d'une exécution.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
+| `job_name` | `text` | oui |  | Nom de la tâche (`expire-subscriptions`) : minuscules, chiffres, tirets. |
+| `request_id` | `text` | non |  | Identifiant de requête, pour rapprocher la ligne des journaux du serveur. |
+| `status` | `text` | oui | `'running'` | `running` (en cours), `succeeded`, `partial` (des lignes à reprendre) ou `failed`. |
+| `started_at` | `timestamptz` | oui | `now()` | Début de l'exécution (UTC). |
+| `finished_at` | `timestamptz` | non |  | Fin de l'exécution ; nulle tant qu'elle est en cours. |
+| `processed_count` | `integer` | oui | `0` | Lignes traitées (abonnements expirés, rappels créés, e-mails envoyés). |
+| `error_count` | `integer` | oui | `0` | Erreurs rencontrées (lignes en échec, étapes en panne). |
+| `details` | `jsonb` | oui | `'{}'` | Compteurs et codes d'erreur par étape, jamais de message libre ni de donnée personnelle (8 Ko au plus). |
 
 #### `audit_logs`
 

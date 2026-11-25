@@ -8,13 +8,19 @@ describe('cardAction : le bouton proposé suit la règle de la base', () => {
     ['active', 'canceled', 'pay'],
     ['active', 'active', 'renew'],
     ['active', 'expired', 'renew'],
+    // Phase 19 : l'expiration désactive le restaurant ; son propriétaire garde l'accès et peut renouveler à tout moment.
+    ['inactive', 'expired', 'renew'],
   ] as const)('restaurant « %s », abonnement « %s » : %s', (restaurant, subscription, expected) => {
     expect(cardAction(restaurant, subscription)).toBe(expected);
   });
 
   it.each([
     ['draft', 'pending'],
-    ['inactive', 'expired'],
+    // Désactivé volontairement (l'abonnement n'est pas expiré) : aucun bouton, comme avant la phase 19.
+    ['inactive', 'active'],
+    ['inactive', 'pending'],
+    ['inactive', 'suspended'],
+    ['suspended', 'expired'],
     ['suspended', 'suspended'],
     ['archived', 'active'],
     ['active', 'suspended'],

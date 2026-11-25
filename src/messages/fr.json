@@ -801,6 +801,42 @@
       "seeRestaurant": "Voir mon restaurant",
       "retry": "Réessayer",
       "reference": "Référence : {reference}"
-    }
+    },
+    "expiredNotice": "Cet abonnement a expiré. Votre restaurant n’est plus visible dans la recherche, mais vous gardez l’accès à votre espace. Renouvelez-le à tout moment."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Aucune notification pour le moment.",
+    "error": "Action impossible pour le moment. Réessayez.",
+    "markRead": "Marquer comme lue",
+    "markAllRead": "Tout marquer comme lu",
+    "unread": "Non lue",
+    "viewSubscriptions": "Voir mes abonnements",
+    "thisRestaurant": "votre restaurant",
+    "expiresOn": "Échéance : {date}",
+    "bell": {
+      "label": "Notifications",
+      "labelUnread": "Notifications, {count, plural, one {# non lue} other {# non lues}}"
+    },
+    "item": {
+      "subscription_expiring": "L’abonnement de {restaurant} expire {days, plural, one {dans # jour} other {dans # jours}}. Renouvelez-le pour que le restaurant reste visible.",
+      "subscription_expired": "L’abonnement de {restaurant} a expiré. Le restaurant n’apparaît plus dans la recherche. Vous pouvez le renouveler à tout moment.",
+      "restaurant_reactivated": "Merci ! {restaurant} est de nouveau visible.",
+      "other": "Nouvelle notification."
+    },
+    "email": {
+      "greeting": "Bonjour,",
+      "signature": "L’équipe Nearesto",
+      "reason": "Vous recevez ce message parce que vous gérez ce restaurant sur Nearesto.",
+      "subscription_expiring": {
+        "subject": "Nearesto : votre abonnement expire {days, plural, one {dans # jour} other {dans # jours}}",
+        "body": "L’abonnement de {restaurant} expire {days, plural, one {dans # jour} other {dans # jours}}, le {date}.\n\nPour que votre restaurant reste visible dans la recherche, renouvelez-le avant cette date :\n{link}"
+      },
+      "subscription_expired": {
+        "subject": "Nearesto : l’abonnement de {restaurant} a expiré",
+        "body": "L’abonnement de {restaurant} a expiré le {date}. Le restaurant n’apparaît plus dans la recherche, mais vous gardez l’accès à votre espace.\n\nVous pouvez le renouveler à tout moment ; il redevient visible dès que le paiement est confirmé :\n{link}"
+      }
+    },
+    "back": "Retour à l’accueil"
   }
 }

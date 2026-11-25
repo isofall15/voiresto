@@ -86,15 +86,20 @@ export const PAYABLE_RESTAURANT_STATUSES = [
 ] as const satisfies readonly RestaurantStatus[];
 
 /**
- * Peut-on démarrer un paiement ? Même règle que `begin_subscription_payment` : restaurant en attente de paiement ou actif, et
- * abonnement autre que « suspended » (la levée d'une suspension est une décision de l'administration).
+ * Peut-on démarrer un paiement ? Même règle que `begin_subscription_payment` : restaurant en attente de paiement ou actif, ou
+ * restaurant « inactif » dont l'abonnement est « expiré » (désactivé par l'expiration : le propriétaire garde l'accès à son espace et
+ * peut renouveler à tout moment, cahier 6.3, phase 19) ; et abonnement autre que « suspended » (la levée d'une suspension est une
+ * décision de l'administration). Un restaurant « inactif » dont l'abonnement n'est pas expiré (désactivé volontairement) ne se paie pas.
  */
 export function canStartPayment(
   restaurant: RestaurantStatus,
   subscription: SubscriptionStatus,
 ): boolean {
+  const payableRestaurant =
+    (PAYABLE_RESTAURANT_STATUSES as readonly RestaurantStatus[]).includes(restaurant) ||
+    (restaurant === 'inactive' && subscription === 'expired');
   return (
-    (PAYABLE_RESTAURANT_STATUSES as readonly RestaurantStatus[]).includes(restaurant) &&
+    payableRestaurant &&
     subscription !== 'suspended' &&
     nextSubscriptionStatus(subscription, 'payment_succeeded') !== null
   );

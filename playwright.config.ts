@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_CRON_SECRET, localSmtpPort } from './tests/e2e/helpers/cron-secret';
 import { MOCK_WEBHOOK_SECRET as PAYMENT_SECRET } from './tests/e2e/helpers/payment-secret';
 
 // Tests de parcours (Playwright). Deux serveurs sont lancés :
@@ -69,6 +70,13 @@ export default defineConfig({
         // valeur d'essai que les tests connaissent pour signer leurs événements (tests/e2e/helpers/payment-secret.ts).
         PAYMENT_PROVIDERS: 'mock',
         PAYMENT_MOCK_WEBHOOK_SECRET: PAYMENT_SECRET,
+        // Tâche planifiée (prompt 19) : secret d'essai connu des tests (tests/e2e/helpers/cron-secret.ts), qui appellent la vraie route
+        // comme Vercel Cron. Les e-mails de notification partent par SMTP vers le courrier de test local (Mailpit, port SMTP de
+        // supabase/config.toml) : lisibles par son API web, jamais envoyés à l'extérieur.
+        CRON_SECRET: E2E_CRON_SECRET,
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: String(localSmtpPort()),
+        SMTP_FROM: 'notifications@nearesto.test',
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

@@ -1,0 +1,10 @@
+Notifications des restaurateurs (prompt 19) : centre de notifications dans l'application (cloche et compteur), rappels avant l'expiration d'un abonnement, envoi des e-mails. Exploitation de la tâche : `docs/runbooks/cron.md` ; sécurité : `docs/security.md`, section 28.
+
+- `types/notification.ts` : types affichés, limite de la liste (50), intervalle d'interrogation du compteur (60 secondes).
+- `schemas/notification.ts` : schémas STRICTS des actions (un identifiant, ou rien).
+- `queries/notifications.ts` : `listNotifications` et `countUnreadNotifications`, avec le client DE L'UTILISATEUR (la RLS ne lui renvoie que ses lignes) ; seul le canal `in_app` est affiché (la ligne `email` est la file d'envoi du serveur).
+- `actions/notifications.ts` : `markNotificationReadAction`, `markAllNotificationsReadAction` (écriture ordinaire, 60 par minute) et `unreadCountAction` (30 par minute, mode ouvert) ; seule la colonne `read_at` est modifiable (privilège de colonne + déclencheur).
+- `services/` : `reminders.ts` (boucle sur la fonction SQL `enqueue_expiry_reminders`), `email-delivery.ts` (réservation avec bail, envoi, consignation d'un CODE d'erreur, arrêt après trois échecs de suite), `email-templates.ts` (texte seul, langue du destinataire, textes dans `notifications.email.*` des fichiers de traduction), `smtp-transport.ts` (nodemailer ; chiffrement exigé hors serveur local ; `getMailer()` vaut `null` sans SMTP configuré).
+- `components/` : `NotificationsBar` (bandeau de l'espace restaurateur, compteur initial lu côté serveur), `NotificationBell` (cloche, interrogation toutes les minutes et au retour sur l'onglet, pause hors ligne), `NotificationsScreen` (liste), `MarkReadButtons` (îles interactives : « Marquer comme lue », « Tout marquer comme lu »).
+
+Pas de Realtime (ADR-006) : repli par interrogation, seul mode prévu. Les services d'envoi sont appelés par la tâche planifiée de la fonctionnalité `subscriptions` (`services/expiration-job.ts`) ; cette fonctionnalité ne dépend d'aucune autre (pas de cercle).

@@ -164,4 +164,21 @@ describe('canStartPayment', () => {
   it('refuse un abonnement suspendu', () => {
     expect(canStartPayment('active', 'suspended')).toBe(false);
   });
+
+  // Phase 19 (cahier 6.3, points 4 et 5) : l'expiration désactive le restaurant, dont le propriétaire peut renouveler à tout moment.
+  it('autorise le renouvellement d’un restaurant désactivé PAR l’expiration (inactif, abonnement expiré)', () => {
+    expect(canStartPayment('inactive', 'expired')).toBe(true);
+  });
+
+  it('refuse un restaurant inactif dont l’abonnement n’est pas expiré (désactivé volontairement)', () => {
+    for (const subscription of ['pending', 'active', 'payment_failed', 'canceled', 'suspended'] as const) {
+      expect(canStartPayment('inactive', subscription), subscription).toBe(false);
+    }
+  });
+
+  it('refuse un restaurant suspendu, archivé ou brouillon même avec un abonnement expiré', () => {
+    for (const restaurant of ['suspended', 'archived', 'draft'] as const) {
+      expect(canStartPayment(restaurant, 'expired'), restaurant).toBe(false);
+    }
+  });
 });

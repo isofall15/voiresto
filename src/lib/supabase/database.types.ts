@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"dedupe_key": string | null,"id": string,"locale": string | null,"payload": NonNullable<Json>,"read_at": string | null,"restaurant_id": string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                    "channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"dedupe_key": string | null,"delivery_attempts": number,"delivery_error": string | null,"id": string,"locale": string | null,"next_attempt_at": string | null,"payload": NonNullable<Json>,"read_at": string | null,"restaurant_id": string | null,"sent_at": string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"locale"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
+                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"delivery_attempts"?: number,"delivery_error"?: string | null,"id"?: string,"locale"?: string | null,"next_attempt_at"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"sent_at"?: string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
                   }
                   Update: {
-                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"id"?: string,"locale"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"type"?: Database["public"]['Enums']["notification_type"],"user_id"?: string
+                    "channel"?: Database["public"]['Enums']["notification_channel"],"created_at"?: string,"dedupe_key"?: string | null,"delivery_attempts"?: number,"delivery_error"?: string | null,"id"?: string,"locale"?: string | null,"next_attempt_at"?: string | null,"payload"?: NonNullable<Json>,"read_at"?: string | null,"restaurant_id"?: string | null,"sent_at"?: string | null,"type"?: Database["public"]['Enums']["notification_type"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -511,6 +511,20 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"scheduled_job_runs": {
+                  Row: {
+                    "details": NonNullable<Json>,"error_count": number,"finished_at": string | null,"id": string,"job_name": string,"processed_count": number,"request_id": string | null,"started_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "details"?: NonNullable<Json>,"error_count"?: number,"finished_at"?: string | null,"id"?: string,"job_name": string,"processed_count"?: number,"request_id"?: string | null,"started_at"?: string,"status"?: string
+                  }
+                  Update: {
+                    "details"?: NonNullable<Json>,"error_count"?: number,"finished_at"?: string | null,"id"?: string,"job_name"?: string,"processed_count"?: number,"request_id"?: string | null,"started_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"sponsored_restaurants": {
                   Row: {
                     "created_at": string,"ends_at": string,"id": string,"payment_id": string | null,"priority": number,"restaurant_id": string,"starts_at": string,"status": Database["public"]['Enums']["sponsorship_status"],"updated_at": string
@@ -688,6 +702,21 @@ isOneToOne: false
             "begin_subscription_payment":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_pending_ttl_minutes"?: number,"p_pricing_plan_id": string,"p_provider_code": string,"p_request_id"?: string,"p_restaurant_id": string }; Returns: Json
                            },
+"claim_pending_emails":
+{ Args: { "p_batch_size"?: number,"p_lease_minutes"?: number,"p_max_attempts"?: number }; Returns: Json
+                           },
+"enqueue_expiry_reminders":
+{ Args: { "p_limit"?: number }; Returns: Json
+                           },
+"expire_due_subscriptions":
+{ Args: { "p_batch_size"?: number,"p_exclude"?: (string)[],"p_request_id"?: string }; Returns: Json
+                           },
+"finish_scheduled_job_run":
+{ Args: { "p_details"?: Json,"p_errors": number,"p_processed": number,"p_run_id": string,"p_status": string }; Returns: undefined
+                           },
+"mark_email_delivery":
+{ Args: { "p_error_code"?: string,"p_id": string,"p_sent": boolean }; Returns: undefined
+                           },
 "process_payment_webhook":
 { Args: { "p_amount_minor"?: number,"p_currency_code"?: string,"p_event_id": string,"p_event_type": string,"p_failure_code"?: string,"p_internal_reference": string,"p_payload": Json,"p_provider_code": string,"p_provider_reference"?: string,"p_request_id"?: string }; Returns: Json
                            },
@@ -700,6 +729,9 @@ isOneToOne: false
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_after_name"?: string,"p_area_id"?: string,"p_country_id"?: string,"p_latitude"?: number,"p_limit"?: number,"p_longitude"?: number,"p_neighborhood"?: string,"p_query"?: string }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
             }[]
+                           },
+"start_scheduled_job_run":
+{ Args: { "p_job_name": string,"p_request_id"?: string }; Returns: string
                            }
           }
           Enums: {

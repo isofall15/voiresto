@@ -65,6 +65,8 @@ const ICONS = {
   // Abonnements et paiements (prompt 18) : payer, et attendre la confirmation.
   creditCard: { source: 'lucide', file: 'credit-card' },
   hourglass: { source: 'lucide', file: 'hourglass' },
+  // Notifications (prompt 19) : la cloche du centre de notifications.
+  bell: { source: 'lucide', file: 'bell' },
 };
 
 function parseShapes(svg) {

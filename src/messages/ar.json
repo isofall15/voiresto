@@ -787,6 +787,42 @@
       "seeRestaurant": "عرض مطعمي",
       "retry": "حاول مجددًا",
       "reference": "المرجع: {reference}"
-    }
+    },
+    "expiredNotice": "انتهى هذا الاشتراك. لم يعد مطعمك يظهر في نتائج البحث، لكنك تحتفظ بإمكانية الدخول إلى فضائك. جدّده في أي وقت."
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "empty": "لا توجد إشعارات حتى الآن.",
+    "error": "تعذّر تنفيذ ذلك الآن. أعد المحاولة.",
+    "markRead": "تحديد كمقروء",
+    "markAllRead": "تحديد الكل كمقروء",
+    "unread": "غير مقروء",
+    "viewSubscriptions": "عرض اشتراكاتي",
+    "thisRestaurant": "مطعمك",
+    "expiresOn": "تاريخ الانتهاء: {date}",
+    "bell": {
+      "label": "الإشعارات",
+      "labelUnread": "الإشعارات، {count, plural, one {إشعار واحد غير مقروء} two {إشعاران غير مقروءين} few {# إشعارات غير مقروءة} many {# إشعارًا غير مقروء} other {# إشعار غير مقروء}}"
+    },
+    "item": {
+      "subscription_expiring": "ينتهي اشتراك {restaurant} {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}. جدّده ليبقى المطعم ظاهرًا.",
+      "subscription_expired": "انتهى اشتراك {restaurant}. لم يعد المطعم يظهر في نتائج البحث. يمكنك تجديده في أي وقت.",
+      "restaurant_reactivated": "شكرًا لك! أصبح {restaurant} ظاهرًا من جديد.",
+      "other": "إشعار جديد."
+    },
+    "email": {
+      "greeting": "مرحبًا،",
+      "signature": "فريق Nearesto",
+      "reason": "تصلك هذه الرسالة لأنك تدير هذا المطعم على Nearesto.",
+      "subscription_expiring": {
+        "subject": "Nearesto: ينتهي اشتراكك {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
+        "body": "ينتهي اشتراك {restaurant} {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}، بتاريخ {date}.\n\nليبقى مطعمك ظاهرًا في نتائج البحث، جدّد الاشتراك قبل هذا التاريخ:\n{link}"
+      },
+      "subscription_expired": {
+        "subject": "Nearesto: انتهى اشتراك {restaurant}",
+        "body": "انتهى اشتراك {restaurant} بتاريخ {date}. لم يعد المطعم يظهر في نتائج البحث، لكنك تحتفظ بإمكانية الدخول إلى فضائك.\n\nيمكنك تجديده في أي وقت؛ ويعود المطعم ظاهرًا بمجرد تأكيد الدفع:\n{link}"
+      }
+    },
+    "back": "العودة إلى الرئيسية"
   }
 }

@@ -787,6 +787,42 @@
       "seeRestaurant": "Ver meu restaurante",
       "retry": "Tentar de novo",
       "reference": "Referência: {reference}"
-    }
+    },
+    "expiredNotice": "Esta assinatura expirou. O seu restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço. Renove-a a qualquer momento."
+  },
+  "notifications": {
+    "title": "Notificações",
+    "empty": "Ainda não há notificações.",
+    "error": "Não é possível neste momento. Tente novamente.",
+    "markRead": "Marcar como lida",
+    "markAllRead": "Marcar todas como lidas",
+    "unread": "Não lida",
+    "viewSubscriptions": "Ver as minhas assinaturas",
+    "thisRestaurant": "o seu restaurante",
+    "expiresOn": "Data de expiração: {date}",
+    "bell": {
+      "label": "Notificações",
+      "labelUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}"
+    },
+    "item": {
+      "subscription_expiring": "A assinatura de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}. Renove-a para que o restaurante continue visível.",
+      "subscription_expired": "A assinatura de {restaurant} expirou. O restaurante já não aparece nas pesquisas. Pode renová-la a qualquer momento.",
+      "restaurant_reactivated": "Obrigado! {restaurant} voltou a estar visível.",
+      "other": "Nova notificação."
+    },
+    "email": {
+      "greeting": "Olá,",
+      "signature": "A equipa Nearesto",
+      "reason": "Recebe esta mensagem porque gere este restaurante no Nearesto.",
+      "subscription_expiring": {
+        "subject": "Nearesto: a sua assinatura expira {days, plural, one {em # dia} other {em # dias}}",
+        "body": "A assinatura de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}, a {date}.\n\nPara que o seu restaurante continue visível nas pesquisas, renove-a antes dessa data:\n{link}"
+      },
+      "subscription_expired": {
+        "subject": "Nearesto: a assinatura de {restaurant} expirou",
+        "body": "A assinatura de {restaurant} expirou a {date}. O restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço.\n\nPode renová-la a qualquer momento; o restaurante volta a ficar visível assim que o pagamento for confirmado:\n{link}"
+      }
+    },
+    "back": "Voltar ao início"
   }
 }

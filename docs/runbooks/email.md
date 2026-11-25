@@ -37,7 +37,7 @@ curl http://127.0.0.1:54424/api/v1/messages
 
 Les tests de `tests/supabase/connection.test.ts` font ce parcours entier : inscription, lecture du message dans Mailpit, vérification que l'e-mail contient un code à six chiffres et **aucun lien**, refus d'un mauvais code, acceptation du bon, jeton d'accès d'une heure, rotation des jetons de rafraîchissement. L'utilisateur d'essai est supprimé à la fin.
 
-Pour tester l'envoi par un serveur SMTP depuis une application locale (hors Supabase Auth), décommenter `smtp_port` dans `[local_smtp]` : le port `54425` accepte alors des messages, lisibles de la même façon.
+Le port SMTP du courrier de test (`smtp_port = 54425`, section `[local_smtp]` de `supabase/config.toml`) est **ouvert** depuis la phase 19 : l'application y envoie ses e-mails de notification (rappels avant l'expiration, expiration), lisibles de la même façon dans Mailpit (`http://127.0.0.1:54424`) et par son API. Après avoir changé `config.toml`, **redémarrer la pile** (`supabase stop` puis `supabase start`) : les ports ne se publient qu'à la création des conteneurs.
 
 ## 3. Préproduction et production : SMTP personnalisé obligatoire
 
@@ -113,3 +113,21 @@ Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config p
 | Le message arrive en courrier indésirable | SPF, DKIM ou DMARC manquants ou invalides sur le domaine |
 | « Code invalide ou expiré » | Plus de dix minutes écoulées, ou un renvoi a invalidé l'ancien code : demander un nouveau code |
 | Aucun message dans Mailpit (local) | La pile locale n'est pas démarrée (`npm run db:start`), ou le service `[local_smtp]` est désactivé dans `supabase/config.toml` |
+
+
+## 4. E-mails de notification de l’application (phase 19)
+
+Deux circuits d'envoi **distincts** :
+
+| Circuit | Messages | Où se règle le SMTP |
+| --- | --- | --- |
+| **Supabase Auth** | Codes de vérification, réinitialisation du mot de passe, notification de changement de mot de passe | Tableau de bord Supabase (section 3 ci-dessus) |
+| **L'application** | Rappels J-7, J-3 et J-1 avant l'expiration d'un abonnement, expiration ([cron.md](cron.md)) | Variables d'environnement `SMTP_*` du projet Vercel (ci-dessous) |
+
+Le même **service d'envoi** peut servir aux deux (mêmes identifiants SMTP saisis aux deux endroits). Le prestataire reste à choisir (question ouverte 22 : coût, délivrabilité dans les pays visés, conformité) ; tout service transactionnel avec authentification SMTP convient, aucun code n'en dépend.
+
+Variables (voir [environments.md](environments.md)) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (**ensemble**), `SMTP_USER` et `SMTP_PASSWORD` (**ensemble**), `SMTP_SECURE` (facultative : `true` si le port est 465). Hors serveur local, le **chiffrement est exigé** (TLS dès la connexion, ou STARTTLS obligatoire, TLS 1.2 au moins).
+
+- **Texte seul**, dans la langue du restaurateur (`profiles.preferred_locale`), sujet sur une ligne, lien vers la page « Abonnements » ; l'adresse du destinataire n'est jamais écrite dans un journal.
+- **Sans SMTP**, aucun e-mail ne part et la tâche le dit (`emailsSkipped: "smtp_not_configured"`) ; les notifications dans l'application fonctionnent. Les e-mails restent en attente et partent dès que le SMTP est configuré, **s'ils ont moins de trois jours**.
+- **Avant l'ouverture au public** : domaine d'expéditeur vérifié chez le prestataire (SPF, DKIM, DMARC), adresse `SMTP_FROM` sur ce domaine, essai réel vers une vraie boîte (spams compris), limites d'envoi du compte adaptées.

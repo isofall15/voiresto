@@ -787,6 +787,42 @@
       "seeRestaurant": "Ver mi restaurante",
       "retry": "Intentar de nuevo",
       "reference": "Referencia: {reference}"
-    }
+    },
+    "expiredNotice": "Esta suscripción ha vencido. Su restaurante ya no aparece en las búsquedas, pero conserva el acceso a su espacio. Renuévela en cualquier momento."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "empty": "Todavía no hay notificaciones.",
+    "error": "No es posible en este momento. Inténtelo de nuevo.",
+    "markRead": "Marcar como leída",
+    "markAllRead": "Marcar todas como leídas",
+    "unread": "Sin leer",
+    "viewSubscriptions": "Ver mis suscripciones",
+    "thisRestaurant": "su restaurante",
+    "expiresOn": "Fecha de vencimiento: {date}",
+    "bell": {
+      "label": "Notificaciones",
+      "labelUnread": "Notificaciones, {count, plural, one {# sin leer} other {# sin leer}}"
+    },
+    "item": {
+      "subscription_expiring": "La suscripción de {restaurant} vence {days, plural, one {en # día} other {en # días}}. Renuévela para que el restaurante siga visible.",
+      "subscription_expired": "La suscripción de {restaurant} ha vencido. El restaurante ya no aparece en las búsquedas. Puede renovarla en cualquier momento.",
+      "restaurant_reactivated": "¡Gracias! {restaurant} vuelve a ser visible.",
+      "other": "Nueva notificación."
+    },
+    "email": {
+      "greeting": "Hola,",
+      "signature": "El equipo de Nearesto",
+      "reason": "Recibe este mensaje porque gestiona este restaurante en Nearesto.",
+      "subscription_expiring": {
+        "subject": "Nearesto: su suscripción vence {days, plural, one {en # día} other {en # días}}",
+        "body": "La suscripción de {restaurant} vence {days, plural, one {en # día} other {en # días}}, el {date}.\n\nPara que su restaurante siga visible en las búsquedas, renuévela antes de esa fecha:\n{link}"
+      },
+      "subscription_expired": {
+        "subject": "Nearesto: la suscripción de {restaurant} ha vencido",
+        "body": "La suscripción de {restaurant} venció el {date}. El restaurante ya no aparece en las búsquedas, pero usted conserva el acceso a su espacio.\n\nPuede renovarla en cualquier momento; el restaurante vuelve a ser visible en cuanto se confirma el pago:\n{link}"
+      }
+    },
+    "back": "Volver al inicio"
   }
 }

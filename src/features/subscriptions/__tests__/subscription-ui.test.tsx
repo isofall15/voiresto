@@ -314,6 +314,25 @@ describe('SubscriptionCard', () => {
     expect(screen.getByRole('button', { name: 'Renouveler' })).toBeTruthy();
   });
 
+  it('abonnement expiré (phase 19) : un avis dit que le restaurant n’est plus visible, et le bouton « Renouveler » reste proposé', async () => {
+    await renderCard({
+      restaurantStatus: 'inactive',
+      subscriptionStatus: 'expired',
+      action: 'renew',
+      expiresAt: '2026-11-20T10:00:00.000Z',
+    });
+    expect(
+      screen.getByText(/Cet abonnement a expiré\. Votre restaurant n’est plus visible/),
+    ).toBeTruthy();
+    expect(screen.getByText(/vous gardez l’accès à votre espace/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Renouveler' })).toBeTruthy();
+  });
+
+  it('un abonnement actif ne montre pas l’avis d’expiration', async () => {
+    await renderCard({ restaurantStatus: 'active', subscriptionStatus: 'active', action: 'renew' });
+    expect(screen.queryByText(/Cet abonnement a expiré/)).toBeNull();
+  });
+
   it('restaurant qui ne peut pas se payer : explication, aucun bouton', async () => {
     await renderCard({
       restaurantStatus: 'suspended',

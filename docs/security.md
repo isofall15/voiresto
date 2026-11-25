@@ -296,6 +296,7 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `advertisements` | Modifier | authenticated | `ads:manage` | `advertisements_update_manager` |
 | `advertisements` | Supprimer | authenticated | `ads:manage` | `advertisements_delete_manager` |
 | `audit_logs` | Lire | authenticated | `audit:read` | `audit_logs_select_auditor` |
+| `scheduled_job_runs` | Lire | authenticated | `audit:read` | `scheduled_job_runs_select_auditor` |
 | `countries` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `countries_select_public` |
 | `countries` | Créer | authenticated | `geography:manage` | `countries_insert_geography` |
 | `countries` | Modifier | authenticated | `geography:manage` | `countries_update_geography` |
@@ -497,7 +498,7 @@ Parcours : `/{langue}/forgot-password` (action `requestPasswordResetAction`), p
 | `CRON_SECRET` | Authentifier les appels des tâches planifiées | Serveur uniquement |
 | Secret(s) de webhook du prestataire de paiement | Vérifier les signatures | Serveur uniquement |
 | Clés privées d'API de paiement | Créer des sessions de paiement | Serveur uniquement |
-| Identifiants SMTP | Envoi des codes et notifications | Serveur et Supabase Auth |
+| Identifiants SMTP | Envoi des codes de vérification (Supabase Auth, réglés dans le tableau de bord Supabase) **et** des e-mails de notification de l’application (`SMTP_USER` et `SMTP_PASSWORD`, phase 19) | Serveur et Supabase Auth |
 | Clé de condensation (HMAC) | Condensés d'IP et clés de limitation | Serveur uniquement |
 | Mot de passe de base de données | Migrations, outils | Poste du développeur et CI, jamais dans l'application |
 | URL de Supabase et clé publique (`anon` ou clé publiable) | Appels depuis le serveur et, si nécessaire, le navigateur | Publique par conception ; sa sécurité repose sur la RLS |
@@ -1020,3 +1021,31 @@ Limites connues :
 - **Un paiement reçu pendant une suspension** prolonge la période mais **laisse l'abonnement suspendu** (alerte d'audit `needs_review`) : l'administration décide (prompts 20 et 21).
 - **Un remboursement ne raccourcit pas l'abonnement** : décision de gestion à confirmer (payments.md, section 14).
 - **Journal financier immuable** : les essais automatiques laissent des lignes de paiement en base locale jusqu'au prochain `supabase db reset`.
+
+
+## 28. Tâches planifiées et notifications (phase 19)
+
+Mesures pour l'expiration automatique des abonnements, la route `GET /api/cron/expire-subscriptions`, le centre de notifications et l'envoi d'e-mails. Exploitation : [runbooks/cron.md](runbooks/cron.md).
+
+| Mesure | Détail | Preuve |
+| --- | --- | --- |
+| Authentification de la tâche | `Authorization: Bearer <CRON_SECRET>` (32 caractères au moins), comparé **à temps constant** (empreintes SHA-256 + `timingSafeEqual`) **avant** tout accès à la base. Absent, mal formé, faux, secret dans l'adresse ou dans un autre en-tête : `401` **sans corps**. Secret attendu absent ou trop court : tout est refusé (fermé par défaut) | `cron-auth.test.ts`, `cron-route.test.ts`, `expiration.spec.ts` |
+| Méthodes | Seul `GET` est accepté ; `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` **et `HEAD`** répondent `405` (`HEAD` est déclarée : sans cela Next.js la ferait répondre par `GET` et exécuterait la tâche), même avec le bon secret | `cron-route.test.ts`, `expiration.spec.ts` |
+| Clé de service limitée | Le client `service_role` n'est créé qu'**après** la vérification du secret ; les six fonctions SQL de la tâche sont exécutables par `service_role` **seulement** (ni `anon`, ni `authenticated`, ni `PUBLIC`) | pgTAP 33 |
+| Réponse et journaux | La réponse ne porte que des **compteurs** (jamais d'identifiant, d'adresse, de nom, de secret ni de message d'erreur), `Cache-Control: no-store`. Les journaux : événement, compteurs, **codes** SQLSTATE ; jamais le secret, l'en-tête reçu, une adresse e-mail ou un nom. Un appel refusé n'écrit rien en base (pas d'amplification d'écriture par un attaquant) | `cron-route.test.ts`, `email-delivery.test.ts` |
+| Horloge de confiance | L'échéance est comparée à l'**horloge de la base** (`clock_timestamp()`), jamais à une valeur envoyée par un navigateur. **Filet de sécurité** : la recherche et les pages publiques comparent aussi l'échéance à chaque lecture (`expires_at > now()`) : un restaurant échu n'apparaît jamais, même si la tâche a du retard ou a échoué | pgTAP 33 ; `expiration-flow.test.ts` ; `expiration.spec.ts` |
+| Concurrence | `FOR UPDATE SKIP LOCKED` (abonnements) et bail de 15 minutes (e-mails) : des exécutions simultanées ne traitent jamais la même ligne ; clés d'unicité sur les notifications ; point de sauvegarde par ligne | pgTAP 33 ; `expiration-flow.test.ts` (4 exécutions simultanées) |
+| Notifications : lecture | Un utilisateur ne lit que **les siennes** (RLS `notifications_select_own`) et ne modifie que `read_at` (privilège de colonne + déclencheur `notifications_b_guard_update`, qui protège aussi les quatre colonnes d'envoi) ; le serveur seul les crée et les supprime | pgTAP 33, 21 ; `expiration-flow.test.ts` |
+| Notifications : contenu | La charge utile (`payload`) ne porte que des jours et une échéance, **aucune donnée personnelle** ; le nom du restaurant est relu sous la RLS à l'affichage. L'adresse e-mail n'est lue par le serveur que pour l'envoi (fonction `claim_pending_emails`, `service_role`) : jamais copiée dans `notifications`, ni dans un journal, ni dans un code d'erreur | `email-delivery.test.ts`, pgTAP 33 |
+| E-mails | Texte seul (aucune balise, aucun risque d'injection) ; sujet sur une ligne (sauts de ligne remplacés, y compris Unicode) ; expéditeur fixé par le code (adresse de `SMTP_FROM`, nom « Nearesto ») ; en-tête `Auto-Submitted`. Hors serveur local, **le chiffrement est exigé** (TLS dès la connexion, ou STARTTLS obligatoire, TLS 1.2 au moins) : sans lui l'envoi échoue plutôt que d'exposer le mot de passe SMTP. Délais de 10 à 20 secondes | `smtp-transport.test.ts`, `email-templates.test.ts`, `email-smtp.test.ts` |
+| Variables SMTP | Facultatives ; `SMTP_HOST`, `SMTP_PORT` et `SMTP_FROM` ensemble, `SMTP_USER` et `SMTP_PASSWORD` ensemble ; hôte sans schéma ni chemin ; adresse d'expéditeur seule ; aucun caractère de contrôle dans l'identifiant et le mot de passe (injection de commande SMTP) ; `SMTP_PASSWORD` dans la liste des secrets connus (jamais `NEXT_PUBLIC_`) et dans le scanner de secrets | `smtp-env.test.ts`, `scan-secrets.mjs` |
+| Compteur de la cloche | Action serveur `unreadCountAction` : authentifiée, schéma strict (aucun champ), limitée à 30 par minute et par utilisateur (mode ouvert : une panne du limiteur ne casse pas l'en-tête) ; interrogation toutes les minutes, en pause hors ligne et onglet masqué, arrêtée après 5 échecs de suite | `notification-actions.test.ts`, `notification-ui.test.tsx` |
+| Audit | `subscription.expire`, `restaurant.deactivate` (acteur : le système, motif `subscription_expired`) et `restaurant.activate` (motif `subscription_renewed`), écrits **dans la même transaction** que le changement | pgTAP 33 ; `expiration-flow.test.ts` |
+
+Limites connues :
+
+- **Détection quotidienne** sur le plan gratuit de Vercel (précision de ±59 minutes) : le retard de passage est couvert par le filet de sécurité à la lecture, mais les **pages en cache** d'un restaurant échu peuvent être servies jusqu'à 10 minutes (invalidées dès le passage de la tâche).
+- **Aucune relance de Vercel** après un échec : la reprise est celle du lendemain (ou d'un appel manuel avec le secret, ou du plan Pro).
+- **E-mails « au moins une fois »** : si le serveur s'arrête entre l'envoi et la consignation, le message repart à la fin du bail (15 minutes).
+- **Un restaurant désactivé volontairement** puis laissé expirer est réactivé par le paiement (le paiement exprime le souhait d'être visible).
+- **Pas de Realtime** : le compteur de la cloche est interrogé (ADR-006). La session du navigateur est dans un cookie `httpOnly` que le client temps réel ne verrait pas.

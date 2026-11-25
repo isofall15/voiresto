@@ -188,8 +188,11 @@ select throws_ok(
 -- ---------------------------------------------------------------------------------------------------------
 select columns_are(
   'public', 'notifications',
-  array['id', 'user_id', 'restaurant_id', 'type', 'channel', 'payload', 'locale', 'dedupe_key', 'read_at', 'created_at'],
-  'notifications : colonnes exactes (utilisateur, type, charge utile, lu ou non)'
+  array[
+    'id', 'user_id', 'restaurant_id', 'type', 'channel', 'payload', 'locale', 'dedupe_key', 'read_at', 'created_at',
+    'sent_at', 'delivery_attempts', 'next_attempt_at', 'delivery_error'
+  ],
+  'notifications : colonnes exactes (utilisateur, type, charge utile, lu ou non, suivi de l''envoi par e-mail)'
 );
 select lives_ok(
   $$ insert into public.notifications (id, user_id, restaurant_id, type, payload, dedupe_key)

@@ -119,8 +119,9 @@ api_url = "http://127.0.0.1"
 enabled = true
 # Port de l'interface web et de l'API du courrier de test.
 port = 54424
-# Uncomment to expose additional ports for testing user applications that send emails.
-# smtp_port = 54425
+# Port SMTP du courrier de test : l'APPLICATION y envoie ses e-mails de notification (rappels d'expiration, prompt 19) ; ils restent
+# lisibles dans l'interface web et par l'API ci-dessus. Les e-mails d'authentification de Supabase passent, eux, par le service interne.
+smtp_port = 54425
 # pop3_port = 54426
 # admin_email = "admin@email.com"
 # sender_name = "Admin"

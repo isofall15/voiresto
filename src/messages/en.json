@@ -801,6 +801,42 @@
       "seeRestaurant": "See my restaurant",
       "retry": "Try again",
       "reference": "Reference: {reference}"
-    }
+    },
+    "expiredNotice": "This subscription has expired. Your restaurant no longer appears in search results, but you keep access to your account area. Renew it at any time."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications yet.",
+    "error": "This is not possible right now. Please try again.",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "viewSubscriptions": "View my subscriptions",
+    "thisRestaurant": "your restaurant",
+    "expiresOn": "Expiry date: {date}",
+    "bell": {
+      "label": "Notifications",
+      "labelUnread": "Notifications, {count, plural, one {# unread} other {# unread}}"
+    },
+    "item": {
+      "subscription_expiring": "The subscription for {restaurant} expires {days, plural, one {in # day} other {in # days}}. Renew it to keep the restaurant visible.",
+      "subscription_expired": "The subscription for {restaurant} has expired. The restaurant no longer appears in search results. You can renew it at any time.",
+      "restaurant_reactivated": "Thank you! {restaurant} is visible again.",
+      "other": "New notification."
+    },
+    "email": {
+      "greeting": "Hello,",
+      "signature": "The Nearesto team",
+      "reason": "You are receiving this message because you manage this restaurant on Nearesto.",
+      "subscription_expiring": {
+        "subject": "Nearesto: your subscription expires {days, plural, one {in # day} other {in # days}}",
+        "body": "The subscription for {restaurant} expires {days, plural, one {in # day} other {in # days}}, on {date}.\n\nTo keep your restaurant visible in search results, renew it before that date:\n{link}"
+      },
+      "subscription_expired": {
+        "subject": "Nearesto: the subscription for {restaurant} has expired",
+        "body": "The subscription for {restaurant} expired on {date}. The restaurant no longer appears in search results, but you keep access to your account area.\n\nYou can renew it at any time; it becomes visible again as soon as the payment is confirmed:\n{link}"
+      }
+    },
+    "back": "Back to home"
   }
 }
