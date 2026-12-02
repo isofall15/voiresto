@@ -124,7 +124,24 @@ Deux circuits d'envoi **distincts** :
 | **Supabase Auth** | Codes de vérification, réinitialisation du mot de passe, notification de changement de mot de passe | Tableau de bord Supabase (section 3 ci-dessus) |
 | **L'application** | Rappels J-7, J-3 et J-1 avant l'expiration d'un abonnement, expiration ([cron.md](cron.md)) | Variables d'environnement `SMTP_*` du projet Vercel (ci-dessous) |
 
-Le même **service d'envoi** peut servir aux deux (mêmes identifiants SMTP saisis aux deux endroits). Le prestataire reste à choisir (question ouverte 22 : coût, délivrabilité dans les pays visés, conformité) ; tout service transactionnel avec authentification SMTP convient, aucun code n'en dépend.
+Le même **service d'envoi** peut servir aux deux (mêmes identifiants SMTP saisis aux deux endroits). Tout service transactionnel avec authentification SMTP convient, aucun code n'en dépend : le prestataire se change en modifiant les variables `SMTP_*`.
+
+### Prestataire retenu : Brevo (25/11/2026)
+
+Choix fait par l'assistant, décision déléguée par le propriétaire (question ouverte 22 de [../architecture.md](../architecture.md)), d'après une comparaison des offres relevées le 25/11/2026 (chiffres à reconfirmer sur la page des tarifs au moment de l'inscription) :
+
+| Offre | Gratuit | Limite | SMTP | Remarques |
+| --- | --- | --- | --- | --- |
+| **Brevo** (retenu) | Sans limite de durée | **300 e-mails par jour** | Oui, relais SMTP inclus | Société française, serveurs dans l'Union européenne (France, Allemagne, Belgique) ; guide d'intégration avec Supabase ; payant dès environ 9 $ par mois, sans plafond quotidien |
+| Mailjet | Sans limite de durée | 6 000 par mois, **200 par jour** | Oui | Société française ; payant dès environ 9 $ (8 000 par mois) ; plafond quotidien plus bas |
+| Resend | Oui | **100 par jour** (environ 3 000 par mois) | Oui | Plafond bas, payant à 20 $ par mois pour 50 000 ; plus orienté interface de programmation |
+| Amazon SES | Pas de quota gratuit fixe | 0,10 $ les 1 000 (tarification à la carte) | Oui | Le moins cher à grande échelle, mais compte AWS, **bac à sable au départ** (200 messages par 24 heures, destinataires vérifiés) et demande d'accès à la production (24 à 96 heures) : plus technique |
+
+**Pourquoi Brevo :** le plafond gratuit le plus haut (300 par jour) suffit largement au départ (rappels, expiration, codes de vérification), l'offre payante d'entrée est peu chère et sans plafond quotidien, hébergement et société dans l'Union européenne (comme la base de production), interface et assistance en français, et un guide officiel pour Supabase. **Solution de repli :** Mailjet (même principe) ou Amazon SES (plus tard, à fort volume). **Points à vérifier à l'inscription** (non confirmés par une page officielle lue pendant la comparaison) : validation éventuelle du compte avant le premier envoi, présence ou non d'un pied de page Brevo sur les e-mails transactionnels du plan gratuit. **Limite à surveiller :** les 300 e-mails par jour sont **partagés** entre les codes de vérification de Supabase et les e-mails de l'application ; au-delà, passer au plan payant ou séparer les deux circuits (deux comptes ou deux prestataires).
+
+**Réglages Brevo** (relevés dans la documentation officielle de Brevo) : relais `smtp-relay.brevo.com`, port **587** (ou 2525) en STARTTLS ou **465** en TLS dès la connexion ; identifiant = l'**identifiant SMTP** affiché dans « SMTP et API » (onglet SMTP), jamais le nom du relais ; mot de passe = une **clé SMTP** (pas une clé d'API), **affichée une seule fois** à sa création. Variables : `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (adresse du domaine authentifié). **Authentification du domaine** (page « Domaines » de Brevo) : un enregistrement TXT « code Brevo » sur la racine, la clé **DKIM** (deux enregistrements CNAME `brevo1._domainkey` et `brevo2._domainkey`, ou un TXT, selon l'écran) et un enregistrement **DMARC** TXT sur `_dmarc` (un seul par domaine : si le domaine en a déjà un, ne pas le remplacer automatiquement). Brevo ne demande pas d'ajouter un SPF pour l'authentification du domaine. Les valeurs exactes sont affichées dans votre compte.
+
+**Supabase Auth** (codes de vérification) : Authentication, **SMTP Settings** : mêmes hôte, port, identifiant et clé, adresse d'expéditeur et nom. **Dès que le SMTP personnalisé est activé, Supabase limite l'envoi à 30 messages par heure** : relever la valeur dans la page **Rate Limits** du projet. Supabase recommande de séparer les domaines d'envoi d'authentification et de marketing, et de configurer SPF, DKIM et DMARC.
 
 Variables (voir [environments.md](environments.md)) : `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (**ensemble**), `SMTP_USER` et `SMTP_PASSWORD` (**ensemble**), `SMTP_SECURE` (facultative : `true` si le port est 465). Hors serveur local, le **chiffrement est exigé** (TLS dès la connexion, ou STARTTLS obligatoire, TLS 1.2 au moins).
 
