@@ -4,3 +4,6 @@ docs/
 prompts/
 tests/
 .github/
+# Configuration des tests de parcours : elle importe des fichiers de tests/ (retirés ci-dessus). Si elle restait, « tsc » du
+# build Vercel échouerait (« Cannot find module ./tests/… ») : voir tests/security/vercel-ignore.test.ts.
+playwright.config.ts
