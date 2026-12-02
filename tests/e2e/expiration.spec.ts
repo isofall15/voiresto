@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { createAccount, deleteCreatedAccounts, logIn, type TestAccount } from './helpers/accounts';
+import { acquireFileLock, CRON_LOCK_DIR } from './helpers/cron-lock';
 import { CRON_PATH, E2E_CRON_SECRET } from './helpers/cron-secret';
-import { expect, test } from './helpers/fixtures';
+import { expect, test as baseTest } from './helpers/fixtures';
 import { adminClient, mailpitUrl } from './helpers/local-stack';
 import {
   archiveRestaurantsOf,
@@ -21,6 +22,23 @@ import {
 // propriétaire garde l'accès à son espace et est prévenu (cloche, centre de notifications, e-mail), il renouvelle, le webhook signé
 // confirme, le restaurant réapparaît. Sécurité de la route : sans secret, mauvais secret, mauvaise méthode = refusés, rien ne change.
 // Le journal financier est immuable : les restaurants d'essai sont ARCHIVÉS (invisibles) et les comptes qui ont payé restent.
+
+// Un seul test de ce fichier à la fois, tous processus confondus : la tâche traite TOUS les abonnements échus, donc aussi ceux
+// des autres tests (helpers/cron-lock.ts). Le verrou est libéré après le nettoyage (`afterEach`) ; son attente a son propre délai
+// et ne consomme pas celui du test.
+const test = baseTest.extend<{ cronLock: void }>({
+  cronLock: [
+    async ({}, provide) => {
+      const release = await acquireFileLock(CRON_LOCK_DIR);
+      try {
+        await provide();
+      } finally {
+        await release();
+      }
+    },
+    { auto: true, timeout: 600_000 },
+  ],
+});
 
 const admin = adminClient();
 const mine: TestAccount[] = [];
