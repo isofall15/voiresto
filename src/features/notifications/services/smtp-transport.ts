@@ -28,8 +28,12 @@ export type SmtpConfig = {
   from: string;
 };
 
-/** Nom affiché de l'expéditeur : fixé ici, jamais fourni par une donnée du navigateur. */
-const SENDER_NAME = 'Nearesto';
+/**
+ * Nom affiché de l'expéditeur : fixé ici, jamais fourni par une donnée du navigateur. « Voiresto », comme le domaine d'envoi
+ * (voiresto.com) et comme le réglage SMTP de Supabase Auth : décision du propriétaire du 02/12/2026. Ce n'est pas le nom de marque
+ * affiché dans l'interface (`BRAND_NAME`).
+ */
+const SENDER_NAME = 'Voiresto';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 

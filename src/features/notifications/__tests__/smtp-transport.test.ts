@@ -85,7 +85,7 @@ describe('createSmtpMailer : un message texte seul, expéditeur fixé par le cod
 
     expect(createTransport).toHaveBeenCalledTimes(1);
     expect(sendMail).toHaveBeenCalledWith({
-      from: { name: 'Nearesto', address: 'notifications@exemple.com' },
+      from: { name: 'Voiresto', address: 'notifications@exemple.com' },
       to: 'awa@exemple.test',
       subject: 'Sujet',
       text: 'Corps',

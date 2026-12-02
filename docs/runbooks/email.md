@@ -61,7 +61,7 @@ Dans le tableau de bord du projet Supabase de l'environnement (**Authentication*
 | --- | --- |
 | Activer le SMTP personnalisé | Oui |
 | Adresse de l'expéditeur | L'adresse du domaine vérifié |
-| Nom de l'expéditeur | `Nearesto` |
+| Nom de l'expéditeur | `Voiresto` (comme le domaine ; décision du 02/12/2026) |
 | Serveur (host) | Celui du fournisseur |
 | Port | 465 (TLS implicite) ou 587 (STARTTLS), selon le fournisseur |
 | Identifiant et mot de passe | Fournis par le fournisseur (voir ci-dessous) |
@@ -75,7 +75,7 @@ Puis :
 
 ### Où vivent les identifiants SMTP
 
-Les identifiants SMTP sont des **secrets**. Ils sont saisis **uniquement dans le tableau de bord Supabase** (ils servent à Supabase Auth, pas à l'application Next.js), ils ne sont **jamais** dans le dépôt, dans GitHub ni dans les variables Vercel (sauf si l'application envoie un jour elle-même des messages : ils entreront alors dans le schéma de `src/lib/env` et dans l'inventaire de [../security.md](../security.md), section 7.1). Un jeu d'identifiants **distinct par environnement** ; en cas de soupçon de fuite, les révoquer chez le fournisseur et en créer de nouveaux immédiatement.
+Les identifiants SMTP sont des **secrets**. Ils sont saisis à **deux endroits** : le tableau de bord Supabase (codes envoyés par Supabase Auth) et, depuis la phase 19, les variables `SMTP_*` du projet Vercel (e-mails envoyés par l’application, section « E-mails de notification » ci-dessous). Ils ne sont **jamais** dans le dépôt ni dans GitHub. Un jeu d’identifiants **distinct par environnement** ; en cas de soupçon de fuite, les révoquer chez le fournisseur et en créer de nouveaux immédiatement.
 
 Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config push`) : il contient des réglages locaux (adresses `localhost`, aucun SMTP) qui écraseraient ceux du projet hébergé. Les réglages distants se font dans le tableau de bord et sont consignés dans [environments.md](environments.md).
 
@@ -109,6 +109,10 @@ Ne pas pousser `supabase/config.toml` vers un projet distant (`supabase config p
 | Symptôme | Cause probable et remède |
 | --- | --- |
 | Aucun e-mail en préproduction ou en production | SMTP personnalisé non activé (limite de quelques messages par heure), identifiants invalides, ou domaine d'expéditeur non vérifié chez le fournisseur |
+| L'inscription affiche « Une erreur est survenue » | Lire le journal d'authentification : `npx supabase logs --remote=<référence du projet> --service auth --since 30m --search signup`, puis les trois lignes suivantes (toutes rencontrées en production le 02/12/2026) |
+| Journal Auth : `context deadline exceeded` (statut 504) après dix secondes | Port SMTP faux (584 saisi au lieu de 587) : le serveur ne répond pas |
+| Journal Auth : `535 5.7.8 Authentication failed` | Identifiant ou mot de passe faux. L'identifiant est le **Login SMTP** de Brevo (`…@smtp-brevo.com`), ni le nom d'expéditeur ni l'adresse du compte ; le mot de passe est une **clé SMTP** |
+| Journal Auth : `525 5.7.1 Unauthorized IP address` | Brevo bloque les adresses inconnues pour les clés SMTP. Les adresses d'envoi de Supabase et de Vercel changent : désactiver ce blocage **pour les clés SMTP seulement** (Brevo : Security, Authorized IPs). Conséquence : la clé SMTP est alors la seule protection ; en cas de fuite, la supprimer et en créer une autre |
 | Le message contient un lien et pas de code | Modèle d'e-mail non personnalisé dans le tableau de bord : coller le contenu de `supabase/templates/*.html` |
 | Le message arrive en courrier indésirable | SPF, DKIM ou DMARC manquants ou invalides sur le domaine |
 | « Code invalide ou expiré » | Plus de dix minutes écoulées, ou un renvoi a invalidé l'ancien code : demander un nouveau code |
