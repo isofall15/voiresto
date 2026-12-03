@@ -12,6 +12,8 @@ import { first, SEARCH_FLAG, type SearchParams } from '../schemas/list-params';
 const COOKIE_NAMES = {
   users: 'nearesto-admin-users-search',
   audit: 'nearesto-admin-audit-search',
+  restaurants: 'nearesto-admin-restaurants-search',
+  payments: 'nearesto-admin-payments-search',
 } as const;
 
 export type SearchScope = keyof typeof COOKIE_NAMES;

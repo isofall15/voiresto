@@ -5,6 +5,8 @@ export type PhotoView = {
   isPrimary: boolean;
   position: number;
   url: string;
+  /** Présent si la modération a masqué la photo au public. */
+  hidden?: boolean;
 };
 
 /** Emplacement d'envoi rendu par le serveur : chemins fixés par lui, jetons d'envoi à usage unique et emplacement signé. */

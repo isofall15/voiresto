@@ -38,6 +38,8 @@ export type SubscriptionCardData = {
    * de payer. Absent = faux.
    */
   sharesIdentity?: boolean;
+  /** Présent si l'administration a désactivé le restaurant : aucun paiement n'est alors accepté. */
+  adminHold?: boolean;
 };
 
 /** Une ligne de l'historique des paiements, déjà préparée pour l'affichage. */

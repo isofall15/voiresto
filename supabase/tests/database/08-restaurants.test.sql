@@ -36,7 +36,8 @@ select columns_are(
     'arrondissement_id', 'commune_id', 'locality_id', 'neighborhood', 'manual_locality',
     'manual_locality_flagged_at', 'manual_locality_reviewed_at', 'phone_country_code', 'phone_number',
     'latitude', 'longitude', 'location', 'status', 'is_publicly_visible', 'timezone', 'published_at',
-    'archived_at', 'created_at', 'updated_at'
+    'archived_at', 'created_at', 'updated_at',
+    'deactivated_by_admin_at', 'reviewed_at', 'description_reviewed_at', 'description_hidden_at'
   ],
   'restaurants : colonnes exactes'
 );

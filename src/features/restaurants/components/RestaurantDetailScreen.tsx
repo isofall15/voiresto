@@ -64,6 +64,7 @@ export async function RestaurantDetailScreen({
           {restaurant.status === 'suspended' ? (
             <Alert tone="error">{t('detail.suspendedHint')}</Alert>
           ) : null}
+          {restaurant.adminHold ? <Alert tone="error">{t('adminHold')}</Alert> : null}
           {restaurant.status === 'archived' ? (
             <Alert tone="info">{t('detail.archivedHint')}</Alert>
           ) : null}

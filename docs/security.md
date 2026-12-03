@@ -1079,5 +1079,34 @@ Limites connues :
 - **Première configuration de confiance** : tant qu'aucune application n'est configurée, qui connaît le mot de passe d'un compte d'administration peut configurer la sienne. La configurer juste après l'attribution du rôle.
 - **Mot de passe oublié** : un compte à deux facteurs ne peut pas le changer avec le seul code reçu par e-mail (`insufficient_aal`) ; il faut d'abord réinitialiser le second facteur par le script.
 - **Pas de notification** aux autres superadministrateurs lors d'un changement de droits ([roles-permissions.md](roles-permissions.md), section 6) : le journal en garde la trace.
-- **Restaurants d'un compte suspendu** : ils restent visibles du public tant que leur abonnement court. La règle « invisibles pendant la suspension » reste à confirmer.
+- **Restaurants d'un compte suspendu** : réglé en phase 21 (section 30), ils sont masqués pendant la suspension.
 - **Durée absolue** d'une session d'administration : celle de tous les comptes (`SESSION_MAX_AGE_DAYS`, 30 jours par défaut) ; une durée plus courte pour l'administration reste possible.
+
+## 30. Gestion par l'administration (phase 21)
+
+Principe : **toute écriture d'administration passe par une fonction de la base** (migration `20261204100000_admin_management.sql`) qui vérifie la permission, exige le motif et écrit le journal **dans la même transaction**. L'application vérifie la permission avant de l'appeler, la base la revérifie.
+
+| Mesure | Détail | Preuve |
+| --- | --- | --- |
+| Garde de chaque page | Restaurants, modération, abonnements, paiements, statistiques : la permission précise est vérifiée avant toute lecture ; sinon « introuvable » | `management-access.test.ts`, `admin-management.spec.ts` |
+| Garde de chaque action | `safeAction` avec la permission précise, schémas stricts, limite de débit `admin`, audit y compris des refus | `management-access.test.ts`, tests de chaque dossier de `src/features/admin` |
+| Garde de la base | Fonctions `admin_*` : porte publique en SECURITY INVOKER, corps privé en SECURITY DEFINER ; `anon` n'a aucun droit d'exécution ; une session à un seul facteur n'a aucune permission | pgTAP 35, 06 et 22 |
+| Écritures directes fermées | Le statut d'un restaurant (sauf archivage) et les abonnements ne se modifient plus par une écriture directe, même par un superadministrateur : pas de changement sans motif ni trace | pgTAP 15, 17 et 35 |
+| Motif | Obligatoire (5 à 500 caractères, texte simple) pour toute sanction et toute action sur un abonnement ou un paiement ; non demandé pour une approbation | pgTAP 35, `csv-export.test.ts`, `management-controls.test.tsx` |
+| Double confirmation | Suspension et désactivation d'un restaurant, rejet d'une fiche, désactivation d'un menu ou d'une catégorie, actions sur un abonnement, remboursement | `management-controls.test.tsx`, `admin-management.spec.ts` |
+| Visibilité publique | Recalculée par la base après chaque action ; visible = restaurant actif, abonnement actif **et compte du propriétaire actif**. Les pages publiques sont régénérées aussitôt | pgTAP 35, `user-status-pages.test.ts`, `admin-management.spec.ts` |
+| Désactivation administrative | Ni un renouvellement ni un paiement ne la défait ; un restaurant désactivé par l'administration ne se paie pas | pgTAP 35 |
+| Modération après publication | Nouveaux restaurants, photos et descriptions sont visibles tout de suite puis vérifiés (décision du 03/12/2026). Un contenu rejeté disparaît du public, fichiers compris ; une description modifiée repasse en vérification | pgTAP 35, `moderation.test.ts`, `admin-management.spec.ts` |
+| Remboursement | Permission réservée `payments:refund`. La demande est enregistrée **avant** l'appel au prestataire : jamais deux demandes en cours. Montant calculé par la base (reste dû). Réponse incertaine : la demande reste en attente. La confirmation vient du webhook | `payments.test.ts`, pgTAP 35 |
+| Statistiques | Agrégats calculés en base (`admin_statistics`), jamais ligne à ligne ; gardés 60 secondes côté serveur ; un refus n'est jamais gardé | pgTAP 35, `statistics.test.ts` |
+| Export CSV | Permission `exports:create` **et** permission de lecture de la liste ; 5 000 lignes au plus ; colonnes limitées ; formules de tableur neutralisées ; trace écrite avant la remise du fichier, sans le texte cherché. Pas d'export des comptes | `csv-export.test.ts`, `actions.test.ts`, pgTAP 35 |
+| Données affichées | Pagination de 20 ; aucune charge utile du prestataire ni coordonnée du payeur dans la fiche d'un paiement | `payments.test.ts` |
+| Clé de service | Les lectures passent par la RLS et les écritures par les fonctions `admin_*`. Seul usage ajouté : après une action autorisée et appliquée par la base, lire l'identifiant d'adresse du restaurant pour régénérer ses pages publiques | `moderation.test.ts`, revue du code (`services/revalidate.ts`) |
+| Contexte restaurateur | Aucune action d'administration n'est réalisable par un restaurateur, même en rejouant la vraie requête | `management-access.test.ts`, `admin-management.spec.ts`, pgTAP 35 |
+
+Limites connues :
+
+- **Remboursement** : seulement si le prestataire le permet (SasPay ne le permet pas), et seulement la totalité du reste dû. Une confirmation arrivée avant l'enregistrement de la référence du remboursement serait ignorée : la demande resterait « en attente ».
+- **Adresses de photos déjà signées** : une photo rejetée reste lisible par une adresse signée émise avant le rejet, jusqu'à son échéance.
+- **Propriétaire** : il voit qu'un contenu est masqué ou son restaurant bloqué, sans le motif, et ne reçoit pas de notification.
+- **Refus au journal** : une action refusée faute de permission est tracée sans auteur ni identifiant de la cible (comportement de `safeAction` depuis la phase 9, non modifié).

@@ -30,6 +30,7 @@ export async function SubscriptionCard({
   locale: Locale;
 }) {
   const t = await getTranslations('subscriptions');
+  const restaurants = await getTranslations('manageRestaurants');
   const priceLabel = card.price
     ? t('price', {
         amount: formatMinorAmount(
@@ -42,7 +43,9 @@ export async function SubscriptionCard({
     : null;
 
   let panel: ReactNode;
-  if (card.action === null) {
+  if (card.adminHold) {
+    panel = <Alert tone="error">{restaurants('adminHold')}</Alert>;
+  } else if (card.action === null) {
     panel = <Alert tone="info">{t('notPayable')}</Alert>;
   } else if (card.paymentsClosed) {
     // L'avis « paiement bientôt disponible » est affiché une seule fois, en haut de la page.

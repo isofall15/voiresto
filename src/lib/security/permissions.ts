@@ -34,6 +34,7 @@ export const PERMISSION_CODES = [
   'stats:read',
   'audit:read',
   'webhooks:read',
+  'exports:create',
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

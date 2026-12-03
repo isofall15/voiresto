@@ -21,17 +21,17 @@ where c.iso2 = 'SN';
 -- ---------------------------------------------------------------------------------------------------------
 select columns_are(
   'public', 'restaurant_photos',
-  array['id', 'restaurant_id', 'storage_path', 'position', 'is_primary', 'alt_text', 'content_type', 'width', 'height', 'byte_size', 'created_at', 'thumbnail_path'],
+  array['id', 'restaurant_id', 'storage_path', 'position', 'is_primary', 'alt_text', 'content_type', 'width', 'height', 'byte_size', 'created_at', 'thumbnail_path', 'reviewed_at', 'hidden_at'],
   'restaurant_photos : colonnes exactes'
 );
 select columns_are(
   'public', 'menu_categories',
-  array['id', 'restaurant_id', 'kind', 'start_time', 'end_time', 'is_active', 'created_at', 'updated_at'],
+  array['id', 'restaurant_id', 'kind', 'start_time', 'end_time', 'is_active', 'created_at', 'updated_at', 'blocked_at'],
   'menu_categories : colonnes exactes'
 );
 select columns_are(
   'public', 'restaurant_menus',
-  array['id', 'restaurant_id', 'category_id', 'name', 'description', 'photo_path', 'is_active', 'position', 'created_at', 'updated_at', 'thumbnail_path'],
+  array['id', 'restaurant_id', 'category_id', 'name', 'description', 'photo_path', 'is_active', 'position', 'created_at', 'updated_at', 'thumbnail_path', 'blocked_at'],
   'restaurant_menus : colonnes exactes'
 );
 select col_type_is('public', 'menu_categories', 'kind', 'public', 'meal_service', 'kind est de type meal_service');

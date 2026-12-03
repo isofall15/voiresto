@@ -37,7 +37,7 @@ export async function listSubscriptionCards(
   const restaurants = await auth.supabase
     .from('restaurants')
     .select(
-      'id, name, status, country_id, countries(iso2, currency_code, currencies(decimals)), subscriptions(status, expires_at)',
+      'id, name, status, country_id, deactivated_by_admin_at, countries(iso2, currency_code, currencies(decimals)), subscriptions(status, expires_at)',
     )
     .eq('owner_id', auth.userId)
     .in('status', [...LISTED_STATUSES])
@@ -129,7 +129,9 @@ export async function listSubscriptionCards(
       restaurantStatus: row.status,
       subscriptionStatus,
       expiresAt: subscription?.expires_at ?? null,
-      action: cardAction(row.status, subscriptionStatus),
+      // La base refuse le paiement d'un restaurant désactivé par l'administration : aucun bouton n'est proposé.
+      action: row.deactivated_by_admin_at ? null : cardAction(row.status, subscriptionStatus),
+      ...(row.deactivated_by_admin_at ? { adminHold: true } : {}),
       price:
         plan && country && currency
           ? {

@@ -206,8 +206,8 @@ select is(
 from (values
   ('subscriptions', 'select', 'son abonnement', 'subscriptions:read_all'::text, $q$select 1 from public.subscriptions where id = '{sub_r1}'$q$, 'E', '1', 'N', 'N', '1', '1', '1'),
   ('subscriptions', 'insert', 'créer', null::text, $q$insert into public.subscriptions (restaurant_id, status) values ('40000000-0000-0000-0000-0000000000e2', 'pending')$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
-  ('subscriptions', 'update', 'suspendre à la main', 'subscriptions:manage'::text, $q$update public.subscriptions set status = 'suspended' where id = '{sub_r1}'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
-  ('subscriptions', 'update', 'prolonger', 'subscriptions:manage'::text, $q$update public.subscriptions set expires_at = expires_at + interval '30 days' where id = '{sub_r1}'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
+  ('subscriptions', 'update', 'suspendre à la main', 'subscriptions:manage'::text, $q$update public.subscriptions set status = 'suspended' where id = '{sub_r1}'$q$, 'E', 'N', 'N', 'N', 'E', 'N', 'E'),
+  ('subscriptions', 'update', 'prolonger', 'subscriptions:manage'::text, $q$update public.subscriptions set expires_at = expires_at + interval '30 days' where id = '{sub_r1}'$q$, 'E', 'N', 'N', 'N', 'E', 'N', 'E'),
   ('subscriptions', 'update', 'statut réservé au serveur', 'subscriptions:manage'::text, $q$update public.subscriptions set status = 'payment_failed' where id = '{sub_r1}'$q$, 'E', 'N', 'N', 'N', 'E', 'N', 'E'),
   ('subscriptions', 'update', 'montant', null::text, $q$update public.subscriptions set amount_minor = 1 where id = '{sub_r1}'$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('subscriptions', 'update', 'restaurant', null::text, $q$update public.subscriptions set restaurant_id = '40000000-0000-0000-0000-0000000000e2' where id = '{sub_r1}'$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),

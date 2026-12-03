@@ -33,11 +33,11 @@ export async function loadRestaurantMenus(locale: Locale, restaurantId: string):
     auth.supabase.from('restaurants').select('id, name, status').eq('id', restaurantId).eq('owner_id', auth.userId).maybeSingle(),
     auth.supabase
       .from('menu_categories')
-      .select('id, kind, start_time, end_time, is_active')
+      .select('id, kind, start_time, end_time, is_active, blocked_at')
       .eq('restaurant_id', restaurantId),
     auth.supabase
       .from('restaurant_menus')
-      .select('id, category_id, name, description, is_active, position, photo_path, thumbnail_path, created_at')
+      .select('id, category_id, name, description, is_active, position, photo_path, thumbnail_path, created_at, blocked_at')
       .eq('restaurant_id', restaurantId)
       .order('position', { ascending: true })
       .order('created_at', { ascending: true }),
@@ -64,6 +64,7 @@ export async function loadRestaurantMenus(locale: Locale, restaurantId: string):
       position: menu.position,
       categoryId: menu.category_id,
       photo: signed ? { url: signed, alt: menu.name } : null,
+      ...(menu.blocked_at ? { blocked: true } : {}),
     };
     byCategory.set(menu.category_id, [...(byCategory.get(menu.category_id) ?? []), view]);
   }
@@ -85,6 +86,7 @@ export async function loadRestaurantMenus(locale: Locale, restaurantId: string):
       endTime: normalizeDbTime(category.end_time),
       isActive: category.is_active,
       menus: byCategory.get(category.id) ?? [],
+      ...(category.blocked_at ? { blocked: true } : {}),
     })),
   };
 }

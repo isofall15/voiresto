@@ -476,3 +476,18 @@ describe('PaymentHistory', () => {
     expect(screen.getByText('Aucun paiement pour le moment.')).toBeTruthy();
   });
 });
+
+describe('restaurant désactivé par l’administration (prompt 21)', () => {
+  it('aucun paiement n’est proposé et la raison est dite', async () => {
+    renderWithMessages(
+      await SubscriptionCard({
+        card: card({ restaurantStatus: 'inactive', subscriptionStatus: 'expired', action: null, adminHold: true }),
+        locale: 'fr',
+      }),
+    );
+
+    expect(screen.getByText(fr.manageRestaurants.adminHold.replace(/\s+/g, ' '))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Payer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Renouveler' })).toBeNull();
+  });
+});

@@ -27,7 +27,7 @@ export async function loadOwnerRestaurant(
   const { data, error } = await auth.supabase
     .from('restaurants')
     .select(
-      'id, name, description, status, phone_country_code, phone_number, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, manual_locality, neighborhood, latitude, longitude, subscriptions(status)',
+      'id, name, description, status, phone_country_code, phone_number, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, manual_locality, neighborhood, latitude, longitude, deactivated_by_admin_at, subscriptions(status)',
     )
     .eq('id', restaurantId)
     .eq('owner_id', auth.userId)
@@ -59,6 +59,7 @@ export async function loadOwnerRestaurant(
       neighborhood: data.neighborhood,
       latitude: Number(data.latitude),
       longitude: Number(data.longitude),
+      ...(data.deactivated_by_admin_at ? { adminHold: true } : {}),
     },
     photos,
   };

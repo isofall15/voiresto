@@ -175,6 +175,8 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
         </Alert>
       ) : null}
 
+      {category.blocked ? <Alert tone="error">{t('adminBlocked')}</Alert> : null}
+
       {canEdit ? (
         <div className="flex flex-col gap-3 rounded-lg bg-surface p-3">
           <Button
@@ -261,6 +263,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Heading level={3}>{menu.name}</Heading>
+                  {menu.blocked ? <Badge tone="error">{t('adminBlocked')}</Badge> : null}
                   {menu.isActive ? null : (
                     <Badge tone="info" icon="eyeOff">
                       {t('menu.hidden')}

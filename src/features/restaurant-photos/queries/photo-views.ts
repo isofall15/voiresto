@@ -51,7 +51,7 @@ export async function listRestaurantPhotos(
 ): Promise<PhotoView[]> {
   const { data, error } = await supabase
     .from('restaurant_photos')
-    .select('id, storage_path, thumbnail_path, alt_text, is_primary, position')
+    .select('id, storage_path, thumbnail_path, alt_text, is_primary, position, hidden_at')
     .eq('restaurant_id', restaurantId)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true });
@@ -65,7 +65,16 @@ export async function listRestaurantPhotos(
   return data.flatMap((photo) => {
     const url = urls.get(photo.thumbnail_path ?? photo.storage_path);
     return url
-      ? [{ id: photo.id, alt: photo.alt_text, isPrimary: photo.is_primary, position: photo.position, url }]
+      ? [
+          {
+            id: photo.id,
+            alt: photo.alt_text,
+            isPrimary: photo.is_primary,
+            position: photo.position,
+            url,
+            ...(photo.hidden_at ? { hidden: true } : {}),
+          },
+        ]
       : [];
   });
 }

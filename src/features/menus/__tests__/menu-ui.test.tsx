@@ -344,3 +344,14 @@ describe('MenuSection : composant public', () => {
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 });
+
+describe('contenu désactivé par l’administration (prompt 21)', () => {
+  it('le service et le menu visés le disent au restaurateur ; les autres non', () => {
+    const { unmount } = renderBlock(category([menu(1, { blocked: true }), menu(2)], { blocked: true }));
+    expect(screen.getAllByText(txt(t.adminBlocked))).toHaveLength(2);
+    unmount();
+
+    renderBlock(category([menu(1), menu(2)]));
+    expect(screen.queryByText(txt(t.adminBlocked))).toBeNull();
+  });
+});

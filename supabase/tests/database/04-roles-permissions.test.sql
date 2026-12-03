@@ -21,7 +21,7 @@ insert into public.profiles (id, full_name, email) values
   ('00000000-0000-0000-0000-0000000000b4', 'Root Deux', 'root2@exemple.test');
 
 -- Catalogue initial.
-select is((select count(*)::int from public.permissions), 25, 'le catalogue compte 25 permissions');
+select is((select count(*)::int from public.permissions), 26, 'le catalogue compte 26 permissions');
 select is(
   (select count(*)::int from public.permissions where is_reserved), 7, 'sept permissions sont réservées'
 );

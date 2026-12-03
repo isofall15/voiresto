@@ -82,6 +82,7 @@ Format d'un code : `ressource:opération`. Les permissions marquées « réser
 | `settings:manage` | Gérer les langues et les paramètres généraux non sensibles | Oui |
 | `settings:manage_sensitive` | Gérer les paramètres de sécurité et de paiement | Non (réservée) |
 | `stats:read` | Consulter les statistiques globales | Oui |
+| `exports:create` | Exporter des listes au format CSV (en plus du droit de lire la liste) — phase 21 | Oui |
 | `audit:read` | Consulter le journal d'audit | Oui |
 | `webhooks:read` | Consulter les charges brutes des webhooks | Non (réservée) |
 
@@ -187,6 +188,7 @@ Les référentiels géographiques ne contiennent aucune donnée personnelle : l
 | `platform_settings` | Modifier (non sensibles) | Non | Non | Perm. `settings:manage` | Oui |
 | `platform_settings` | Modifier (sécurité, paiement) | Non | Non | Non (réservée) | Perm. `settings:manage_sensitive` (implicite) |
 | Statistiques globales | Lire | Non | Non | Perm. `stats:read` | Oui |
+| Listes (restaurants, abonnements, paiements) | Exporter en CSV | Non | Non | Perm. `exports:create` et lecture de la liste | Oui |
 | `scheduled_job_runs` | Lire | Non | Non | Perm. `audit:read` | Oui |
 
 ### 5.6. Stockage de fichiers
@@ -206,7 +208,7 @@ Le serveur génère les noms de fichiers (identifiants aléatoires) ; le nom d'
 3. **Octroi ou retrait de permissions.** Réservé au superadministrateur, journalisé, notifié aux autres superadministrateurs.
 4. **Amorçage du premier superadministrateur.** Procédure manuelle documentée dans un guide d'exploitation (phase 3), exécutée une seule fois en dehors de l'interface, par un opérateur autorisé.
 5. **Continuité.** Il doit toujours rester au moins un superadministrateur ; la base empêche la suppression ou la rétrogradation du dernier. Il est recommandé d'en maintenir au moins deux.
-6. **Suspension d'un compte.** Le compte est bloqué dans Supabase Auth et marqué dans son profil ; ses restaurants restent en base mais deviennent invisibles tant que la suspension dure (règle à confirmer en phase 3).
+6. **Suspension d'un compte.** Le compte est bloqué dans Supabase Auth et marqué dans son profil ; ses restaurants restent en base mais deviennent invisibles tant que la suspension dure (règle confirmée le 03/12/2026, réalisée en phase 21).
 7. **Suppression d'un compte.** Anonymisation du profil et suppression logique des restaurants rattachés, avec conservation des données financières nécessaires à la traçabilité ; la durée de conservation est une question ouverte (question 24 de [architecture.md](architecture.md)).
 
 ## 7. Tests exigés
@@ -220,14 +222,14 @@ Les politiques sont décrites et testées dans [security.md](security.md), secti
 
 | Sujet | Matrice de la phase 1 | Réalisé | Raison |
 | --- | --- | --- | --- |
-| Statut d'un restaurant par le restaurateur | Retrait volontaire, réactivation, suppression logique | Jamais ; un administrateur avec la permission de la transition | Prompt 08 : le restaurateur ne modifie jamais le statut. Fonctions serveur dédiées à prévoir pour le retrait volontaire |
+| Statut d'un restaurant par le restaurateur | Retrait volontaire, réactivation, suppression logique | Jamais ; un administrateur avec la permission de la transition, et depuis la phase 21 par la seule fonction `admin_set_restaurant_status` (motif et journal) ; seul l'archivage reste une écriture directe | Prompt 08 : le restaurateur ne modifie jamais le statut. Fonctions serveur dédiées à prévoir pour le retrait volontaire |
 | Restaurant suspendu ou archivé | Non précisé | Lecture seule pour le propriétaire (fiche, photos, menus, fichiers) | La modération ne doit pas se contourner |
 | Compte suspendu | À confirmer | Plus aucun rôle ni aucune permission, immédiatement | Une suspension ne doit pas attendre l'expiration du jeton |
 | Permission individuelle | Accordée à un administrateur | Compte uniquement si l'utilisateur est administrateur | Une permission oubliée sur un compte sans rôle d'administrateur est sans effet |
 | `user_roles` : modifier | Créer, modifier, supprimer | Créer et supprimer seulement ; jamais `visitor` | Un changement de rôle = retirer puis attribuer (deux opérations tracées) |
 | `profiles` : correction par le superadministrateur | Oui | Serveur (clé de service) | Écriture sensible, journalisée par l'action serveur |
 | `profiles` : suspendre | `users:suspend` | `users:suspend`, jamais soi-même, et seul un superadministrateur suspend un superadministrateur | Éviter le verrouillage de l'administration |
-| `subscriptions` : gestion manuelle | `subscriptions:manage` | Statut (actif, suspendu, annulé, expiré) et échéance seulement ; le reste est réservé au serveur | Montants et références viennent des paiements |
+| `subscriptions` : gestion manuelle | `subscriptions:manage` | Depuis la phase 21, aucune écriture directe : la fonction `admin_manage_subscription` (prolonger, suspendre, rétablir, annuler ; motif et journal) ; le reste est réservé au serveur | Montants et références viennent des paiements ; aucun chemin n'évite le motif |
 | `sponsored_restaurants`, `refunds` : création | Administrateur autorisé | Serveur | Elles découlent d'un paiement confirmé |
 | `plans` et `plan_prices` | Prix validés lisibles | Table `pricing_plans` : versions actives lisibles, `pricing:manage` (réservée) crée et active, aucune suppression | Voir [database.md](database.md), section 0.2 |
 | `payment_webhook_events` | Lecture `webhooks:read` | Table `webhook_events`, lecture `webhooks:read` (réservée) | Même règle, nom réalisé |
@@ -237,6 +239,9 @@ Les politiques sont décrites et testées dans [security.md](security.md), secti
 | Stockage : lecture | Images des restaurants éligibles | Seaux privés, politique de lecture publique des restaurants éligibles | Un restaurant échu ou suspendu perd ses images publiques |
 | Second facteur | Recommandé | Exigé pour tout droit d'administration (phase 20) ; dispense possible sur un poste local seulement | Question ouverte 3 |
 | Entrée dans l'espace d'administration | Administrateur | `admin` **ou** `superadmin`, puis la permission précise de chaque page et de chaque action | Un superadministrateur ne porte pas forcément le rôle `admin` |
+| Restaurants d'un compte suspendu | À confirmer | Masqués au public tant que le compte est suspendu, visibles de nouveau à la réactivation | Décision du propriétaire (03/12/2026) |
+| Modération des nouveautés | Non précisé | Visibles tout de suite, vérifiées ensuite ; un rejet suspend la fiche, masque la description ou la photo, ou efface la localité saisie | Décision du propriétaire (03/12/2026) |
+| Désactivation décidée par l'administration | Non précisé | Ni un paiement ni un renouvellement ne réactive le restaurant ; le restaurateur ne peut pas payer tant qu'elle dure | Une sanction ne doit pas s'acheter |
 | Compte suspendu : service d'authentification | Bloqué dans Supabase Auth | Non « banni » : le profil est marqué inactif, la connexion est refusée et tout droit disparaît | Un compte banni se révélerait à qui connaît son adresse, même avec un mauvais mot de passe |
 | Notification des autres superadministrateurs (section 6, point 3) | Oui | Pas encore : le journal garde la trace | Non demandé par le prompt 20 |
 | Amorçage (section 6, point 4) | Guide d'exploitation | `scripts/create-superadmin.mjs` et [runbooks/admin-bootstrap.md](runbooks/admin-bootstrap.md) | Réalisé en phase 20 |

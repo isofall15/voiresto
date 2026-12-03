@@ -72,7 +72,8 @@ select is(
   0,
   'anon et authenticated n''ont aucun privilège sur les séquences du schéma public'
 );
--- Remplace « aucune fonction exécutable » : seules les deux fonctions de RECHERCHE (phase 16, SECURITY INVOKER) sont dans public ;
+-- Remplace « aucune fonction exécutable » : seules les fonctions de RECHERCHE (phase 16) et d'ADMINISTRATION (phase 21, refusées
+-- aux visiteurs : voir 35) sont dans public, toutes en SECURITY INVOKER ;
 -- les fonctions d'aide sont dans private. Liste FERMÉE : toute autre fonction exécutable par les rôles de l'API fait échouer le test.
 select is(
   (
@@ -83,8 +84,8 @@ select is(
     where n.nspname = 'public' and has_function_privilege(r.rolname, p.oid, 'EXECUTE')
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
   ),
-  'search_nearby_restaurants,search_restaurants',
-  'anon et authenticated ne peuvent exécuter que les deux fonctions de recherche du schéma public (liste fermée)'
+  'admin_attach_locality,admin_begin_refund,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,search_nearby_restaurants,search_restaurants',
+  'liste fermée des fonctions du schéma public exécutables : recherche publique, et administration pour les comptes connectés'
 );
 
 -- Les privilèges PAR DÉFAUT sont révoqués : un objet futur n'est pas exposé. On le prouve en créant un

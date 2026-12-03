@@ -1,6 +1,9 @@
 'use server';
 
+import { revalidateRestaurantPages } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, NotFoundError } from '@/lib/security/errors';
+import type { DbClient } from '@/lib/security/identity';
+import { logger } from '@/lib/security/logger';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { setUserActiveSchema } from '../schemas/user-actions';
@@ -13,8 +16,24 @@ import { setUserActiveSchema } from '../schemas/user-actions';
  *
  * Le compte n'est volontairement PAS « banni » auprès du service d'authentification : celui-ci répondrait « compte banni »
  * même avec un mauvais mot de passe, ce qui révélerait l'état d'un compte à qui connaît son adresse.
+ *
+ * La base masque les restaurants d'un compte suspendu (et les montre de nouveau à la réactivation) : leurs pages publiques
+ * sont alors régénérées.
  */
 export type SetUserActiveOutcome = { status: 'suspended' | 'reactivated' };
+
+/** Pages publiques des restaurants du compte. Ne fait jamais échouer l'action : le compte est déjà modifié. */
+async function revalidateOwnerPages(client: DbClient, userId: string): Promise<void> {
+  try {
+    const { data, error } = await client.rpc('admin_owner_restaurant_slugs', { p_user_id: userId });
+    if (error) throw new Error(error.code);
+    for (const slug of data ?? []) revalidateRestaurantPages(slug);
+  } catch (error) {
+    logger.warn('admin.owner_pages_revalidation_failed', {
+      error: error instanceof Error ? error.name : 'inconnue',
+    });
+  }
+}
 
 export const setUserActiveAction = safeAction({
   name: 'admin.user-status',
@@ -40,6 +59,7 @@ export const setUserActiveAction = safeAction({
       throw new Error(`Changement d'état du compte impossible (code ${error.code})`);
     }
     if (data.length === 0) throw new NotFoundError('Compte inexistant');
+    await revalidateOwnerPages(auth.supabase, input.userId);
 
     return { status: input.active ? 'reactivated' : 'suspended' };
   },

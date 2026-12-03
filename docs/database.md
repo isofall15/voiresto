@@ -53,6 +53,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261124100000_public_pages_thumbnails.sql` | Pages publiques (phase 17) : les vues publiques `public_restaurant_photos` et `public_restaurant_menus` (et leurs vues du schéma `private`) exposent la **miniature** (`thumbnail_path`, colonne ajoutée **en dernier**) ; rien d'autre ne change (mêmes filtres d'éligibilité, mêmes droits, `security_invoker` conservé). Les colonnes EXACTES des quatre vues sont vérifiées par pgTAP (`31-public-pages-views`) |
 | `20261125100000_subscription_expiration.sql` | Expiration automatique (phase 19) : `scheduled_job_runs` ; colonnes d'envoi de `notifications` ; fonctions `expire_due_subscriptions`, `enqueue_expiry_reminders`, `claim_pending_emails`, `mark_email_delivery`, `start_scheduled_job_run`, `finish_scheduled_job_run` (service_role seulement) ; déclencheur de réactivation à la confirmation d'un renouvellement ; `begin_subscription_payment` accepte un restaurant `inactive` dont l'abonnement est `expired` |
 | `20261203100000_admin_space.sql` | Espace d'administration (phase 20) : `private.admin_session_ok` (second facteur) et nouvelle définition de `private.has_role` et `private.has_permission` ; `private.audit_actor_role` ; journal des rôles, des permissions et de l'état des comptes par déclencheurs (`user_roles_z_audit`, `user_permissions_z_audit`, `profiles_z_audit_state`) ; index `profiles_created_at_idx` et `audit_logs_action_occurred_idx`. Aucune table, colonne ni politique nouvelle |
+| `20261204100000_admin_management.sql` | Gestion par l'administration (phase 21) : permission `exports:create` ; colonnes de modération (`restaurants`, `restaurant_photos`, `menu_categories`, `restaurant_menus`) ; un compte suspendu masque ses restaurants ; les contenus rejetés ou désactivés quittent les vues publiques et le stockage public ; plus aucune écriture directe d'un statut de restaurant (sauf archivage) ni d'abonnement ; un restaurant désactivé par l'administration n'est ni réactivé ni payé ; fonctions `admin_*` (permission, motif et journal dans la même transaction), statistiques agrégées et trace des exports |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -67,7 +68,7 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | État du compte | Énumération `account_status` | Booléen `is_active` | Prompt ; deux états suffisent aujourd'hui |
 | Langue du profil | Table `languages` | Colonne `preferred_locale` avec contrainte (`fr`, `en`, `es`, `pt`, `ar`) | Prompt ; la table `languages` n'est pas créée (la gestion des langues par l'administration relève d'une phase ultérieure) |
 | Rôles applicatifs | `app_role` : `owner`, `admin`, `superadmin` | `visitor`, `restaurateur`, `admin`, `superadmin` | Prompt. `visitor` désigne l'absence d'identité et n'est attribué à personne ; `restaurateur` remplace `owner` |
-| Modèle de permissions | `permissions` et `user_permissions` | Plus `role_permissions` (permissions détenues d'office par un rôle) | Prompt. Le superadministrateur détient d'office les 25 permissions ; un test vérifie que toute nouvelle permission lui est donnée |
+| Modèle de permissions | `permissions` et `user_permissions` | Plus `role_permissions` (permissions détenues d'office par un rôle) | Prompt. Le superadministrateur détient d'office les 26 permissions (25 en phase 6, plus `exports:create` en phase 21) ; un test vérifie que toute nouvelle permission lui est donnée |
 | Subdivisions | `administrative_units` avec `administrative_unit_names` et `geo_import_batches` | **`administrative_regions`**, noms traduits en `jsonb` (`translations`), provenance dans les colonnes `source` et `data_version` | Prompt (et prompts 07 et 13, qui citent `administrative_regions`). Moins de tables ; la traçabilité d'import détaillée (licence, empreinte) pourra être ajoutée par migration au prompt 13 si besoin |
 | Niveau d'une unité | `level_id` | `level_id` (clé étrangère composite avec le pays) | Identique au principe ; la clé composite garantit que le niveau est du même pays |
 | `country_admin_levels` | `slot` | `hierarchy_level` (énumération) | Même rôle, nom plus explicite |
@@ -905,6 +906,10 @@ Un restaurant : identité, localisation, contact, statut de cycle de vie et vis
 | `timezone` | `text` | oui |  | Fuseau horaire IANA du restaurant (celui du pays par défaut). |
 | `published_at` | `timestamptz` | non |  | Première activation. Posée par la base ; après cette date, le slug est figé. |
 | `archived_at` | `timestamptz` | non |  | Date d'archivage, renseignée si et seulement si le statut est « archived ». |
+| `deactivated_by_admin_at` | `timestamptz` | non |  | Désactivation décidée par l'administration (seulement avec le statut « inactive ») : ni un paiement ni un renouvellement ne réactive le restaurant (phase 21). |
+| `reviewed_at` | `timestamptz` | non |  | Fiche vérifiée par la modération (phase 21). |
+| `description_reviewed_at` | `timestamptz` | non |  | Description vérifiée ; remise à nul à chaque modification de la description (phase 21). |
+| `description_hidden_at` | `timestamptz` | non |  | Description rejetée : masquée au public ; remise à nul à chaque modification (phase 21). |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 | `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
 
@@ -925,6 +930,8 @@ Photos d'un restaurant ; une seule photo principale par restaurant.
 | `height` | `integer` | oui |  | Hauteur en pixels (1 à 10 000). |
 | `byte_size` | `integer` | oui |  | Poids du fichier en octets (20 Mio au plus). |
 | `thumbnail_path` | `text` | non |  | Chemin de la miniature (400 px de large) dans le seau de stockage : {restaurant_id}/{uuid}.{extension}, facultatif. |
+| `reviewed_at` | `timestamptz` | non |  | Photo vérifiée par la modération (phase 21). |
+| `hidden_at` | `timestamptz` | non |  | Photo rejetée : masquée au public (phase 21). |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 
 #### `restaurant_drafts`
@@ -951,6 +958,7 @@ Services de repas d'un restaurant (petit déjeuner, déjeuner, goûter, dîner) 
 | `start_time` | `time` | non |  | Heure de début (heure locale du restaurant). |
 | `end_time` | `time` | non |  | Heure de fin. Si elle précède l'heure de début, le service se termine le lendemain (par exemple 22:00 à 02:00). Début et fin ne sont jamais égaux. |
 | `is_active` | `boolean` | oui | `false` | Une catégorie active exige les deux horaires. |
+| `blocked_at` | `timestamptz` | non |  | Catégorie désactivée par l'administration ; le restaurateur ne peut pas la rétablir (phase 21). |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 | `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
 
@@ -968,6 +976,7 @@ Menus (propositions de plats ou de formules) d'une catégorie ; quinze au plus 
 | `photo_path` | `text` | non |  | Chemin de la photo du menu dans le seau de stockage, facultatif. |
 | `thumbnail_path` | `text` | non |  | Chemin de la miniature (400 px de large) de la photo du menu dans le seau « menu-photos », facultatif ; n'existe qu'avec photo_path. |
 | `is_active` | `boolean` | oui | `true` | Désactiver un menu ne le supprime pas. |
+| `blocked_at` | `timestamptz` | non |  | Menu désactivé par l'administration ; le restaurateur ne peut pas le rétablir (phase 21). |
 | `position` | `smallint` | oui | `0` | Ordre d'affichage dans la catégorie. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 | `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |

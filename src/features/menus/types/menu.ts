@@ -18,6 +18,8 @@ export type MenuView = {
   categoryId: string;
   /** Miniature carrée (ou, à défaut, la photo) ; nulle s'il n'y en a pas. */
   photo: MenuPhotoView | null;
+  /** Présent si l'administration a désactivé le menu. */
+  blocked?: boolean;
 };
 
 export type CategoryView = {
@@ -28,6 +30,8 @@ export type CategoryView = {
   endTime: string | null;
   isActive: boolean;
   menus: MenuView[];
+  /** Présent si l'administration a désactivé le service. */
+  blocked?: boolean;
 };
 
 /** Valeurs de départ du formulaire d'un menu (texte saisi). */

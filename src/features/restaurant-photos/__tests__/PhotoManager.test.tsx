@@ -323,3 +323,12 @@ describe('PhotoManager : principale, ordre, suppression', () => {
     expect(actions.refresh).not.toHaveBeenCalled();
   });
 });
+
+describe('photo masquée par la modération (prompt 21)', () => {
+  it('seule la photo masquée le signale', () => {
+    renderManager({ photos: [photo(1, { hidden: true }), photo(2)] });
+
+    // Testing Library remplace les espaces insécables du texte affiché : le texte cherché doit faire de même.
+    expect(screen.getAllByText(t.adminHidden.replace(/\s+/g, ' '))).toHaveLength(1);
+  });
+});

@@ -282,6 +282,7 @@ export function PhotoManager({
             >
               <AppImage src={photo.url} alt={photo.alt} ratio="dish" sizes="400px" unoptimized />
               {photo.isPrimary ? <Badge tone="success" icon="check">{t('primary')}</Badge> : null}
+              {photo.hidden ? <Badge tone="error">{t('adminHidden')}</Badge> : null}
               {canEdit ? (
                 <div className="flex flex-col gap-2">
                   {!photo.isPrimary ? (

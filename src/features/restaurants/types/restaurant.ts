@@ -54,6 +54,8 @@ export type RestaurantDetail = {
   neighborhood: string;
   latitude: number;
   longitude: number;
+  /** Présent si l'administration a désactivé le restaurant (ni paiement ni renouvellement ne le réactive). */
+  adminHold?: boolean;
 };
 
 /** Réponses de l'assistant, en TEXTE (ce que la personne a tapé ou choisi) : valeur de départ d'un brouillon ou d'une modification. */

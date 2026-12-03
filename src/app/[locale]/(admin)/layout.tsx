@@ -14,12 +14,18 @@ type AdminLayoutProps = LocaleParams & { children: ReactNode };
 export default async function AdminLayout({ children, params }: AdminLayoutProps) {
   const locale = await requireLocale(params);
   await requireUserOrRedirect(locale);
-  const { admin, auth, errors } = await getMessages();
+  const { admin, auth, errors, geography } = await getMessages();
 
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{ admin, errors: { codes: errors.codes }, auth: { signOut: auth.signOut, errors: auth.errors } }}
+      messages={{
+        admin,
+        errors: { codes: errors.codes },
+        auth: { signOut: auth.signOut, errors: auth.errors },
+        // Listes en cascade : filtre des restaurants et rattachement d'une localité.
+        geography: { select: geography.select },
+      }}
     >
       <Header />
       {children}

@@ -290,6 +290,21 @@ Sur accord du propriétaire (« Oui, production » à la question précise posé
 
 La base reste compatible avec le code précédent. Aucun superadministrateur n'est créé par la migration : voir [admin-bootstrap.md](admin-bootstrap.md).
 
+### 03/12/2026 : migration de la phase 21 (gestion par l'administration), production
+
+Sur accord du propriétaire (« Oui, en ligne » à la question précise posée avant d'écrire : base de production, commit, puis envoi). **Production (Irlande) seulement** : la préproduction est en pause et **n'a reçu ni la migration de la phase 20 ni celle de la phase 21**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 37 migrations appliquées |
+| Identification | La politique de sécurité (CSP) de `www.voiresto.com` désigne le projet visé |
+| Avant écriture (lecture seule) | Une seule migration en attente (`db push --dry-run`), `20261204100000_admin_management` ; 1 restaurant, 0 visible, 0 compte suspendu : la règle « un compte suspendu masque ses restaurants » ne masque rien à l'application |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (38 migrations) |
+| Contrôles (lecture seule) | [scripts/admin/hosted-check-management.sql](../../scripts/admin/hosted-check-management.sql) : **9 contrôles sur 9 « ok »** (essayé d'abord sur la base locale : 9 sur 9) ; 26 permissions |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+La migration a été appliquée **avant** l'envoi du code : elle n'efface aucune donnée, et le code précédent continuait de fonctionner avec elle.
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

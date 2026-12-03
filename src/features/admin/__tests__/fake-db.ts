@@ -1,7 +1,8 @@
 /**
  * Double du client Supabase des tests de l'administration : il enregistre chaque requête (table, opération, colonnes,
  * filtres, tranche) et rend les résultats prévus par le test, dans l'ordre, par clé « table.opération ». La RLS, elle, est
- * éprouvée sur la vraie base (supabase/tests/database/34-admin-space.test.sql).
+ * éprouvée sur la vraie base (supabase/tests/database/34-admin-space.test.sql et 35-admin-management.test.sql). Les appels de
+ * fonctions de la base (« rpc ») sont enregistrés à part et répondent par clé « rpc.nom ».
  */
 export type Call = {
   table: string;
@@ -21,12 +22,17 @@ export type Outcome = {
 export function fakeDb() {
   const calls: Call[] = [];
   const outcomes: Record<string, Outcome[]> = {};
+  const rpcs: { name: string; args: Record<string, unknown> | undefined }[] = [];
+
+  function next(key: string): Outcome | undefined {
+    const queue = outcomes[key] ?? [];
+    return queue.length > 1 ? queue.shift() : queue[0];
+  }
 
   // Une requête n'est enregistrée que lorsqu'elle PART (comme chez le vrai client, qui n'envoie rien avant « await »).
   function settle(call: Call) {
     calls.push(call);
-    const queue = outcomes[`${call.table}.${call.op}`] ?? [];
-    const outcome = queue.length > 1 ? queue.shift() : queue[0];
+    const outcome = next(`${call.table}.${call.op}`);
     return { data: [], count: 0, error: null, ...(outcome ?? {}) };
   }
 
@@ -43,6 +49,8 @@ export function fakeDb() {
       gte: filter('gte'),
       lt: filter('lt'),
       or: filter('or'),
+      is: filter('is'),
+      not: filter('not'),
       limit: filter('limit'),
       order: () => chain,
       select: (columns?: string) => {
@@ -61,6 +69,10 @@ export function fakeDb() {
   }
 
   const client = {
+    rpc: async (name: string, args?: Record<string, unknown>) => {
+      rpcs.push({ name, args });
+      return { data: null, error: null, ...(next(`rpc.${name}`) ?? {}) };
+    },
     from: (table: string) => ({
       select: (columns?: string) =>
         builder({ table, op: 'select', filters: [], ...(columns ? { columns } : {}) }),
@@ -73,6 +85,7 @@ export function fakeDb() {
   return {
     client,
     calls,
+    rpcs,
     /** Résultats rendus, dans l'ordre, aux requêtes « table.opération » (le dernier est répété). */
     answer(key: string, ...results: Outcome[]) {
       outcomes[key] = results;
