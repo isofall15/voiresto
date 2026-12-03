@@ -319,6 +319,11 @@ describe('mot de passe', () => {
     expect(codes(passwordSchema, 'AZERTYUIOP')).toContain('too_common');
   });
 
+  it('refuse le nom de la marque suivi de chiffres, ancien comme nouveau', () => {
+    expect(codes(passwordSchema, 'Voiresto123')).toContain('too_common');
+    expect(codes(passwordSchema, 'Nearesto123')).toContain('too_common');
+  });
+
   it.each([null, undefined, 12345678901, {}, ['x']])('refuse %j', (value) => {
     expect(passwordSchema.safeParse(value).success).toBe(false);
   });

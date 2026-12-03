@@ -86,7 +86,7 @@ export const radiusSamples = [
 ] as const;
 
 export const content = {
-  pageTitle: 'Design system Nearesto',
+  pageTitle: 'Design system Voiresto',
   pageIntro:
     'Page de démonstration réservée au développement : elle réunit la palette, la typographie, les rayons, les composants et le logo. En production, cette adresse renvoie une erreur 404.',
 

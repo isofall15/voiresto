@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Jetons du design system de Nearesto.
+ * Jetons du design system de Voiresto.
  * Source de vérité des valeurs : docs/brand/charte.md (un test vérifie que ce fichier et la charte
  * restent identiques). Aucune valeur arbitraire dans les composants : couleurs, tailles de texte,
  * rayons et ombres viennent uniquement d'ici. Pas de thème sombre dans cette version.
@@ -15,32 +15,32 @@
   --font-weight-*: initial;
   --font-*: initial;
 
-  /* Vert primaire. 600 = couleur de base du logo (contour et corps du repère, mesurée),
-     800 = logotype (mesuré), 500 = ton clair du dégradé du repère. */
-  --color-green-50: #ebf5f0;
-  --color-green-100: #d1e8dd;
-  --color-green-200: #a5d1bc;
-  --color-green-300: #74b598;
-  --color-green-400: #2a7f5e;
-  --color-green-500: #0f6b4a;
-  --color-green-600: #0b4d3b;
-  --color-green-700: #094435;
-  --color-green-800: #073c2f;
-  --color-green-900: #052f25;
-  --color-green-950: #03231a;
+  /* Vert primaire, mesuré dans le logo : 500 à 800 suivent ses dégradés, du plus clair au plus foncé
+     (700 = ton médian). */
+  --color-green-50: #e9f6f0;
+  --color-green-100: #ccebdd;
+  --color-green-200: #9dd6bd;
+  --color-green-300: #62b895;
+  --color-green-400: #15805c;
+  --color-green-500: #03664a;
+  --color-green-600: #02573f;
+  --color-green-700: #024935;
+  --color-green-800: #023d2d;
+  --color-green-900: #023025;
+  --color-green-950: #012219;
 
-  /* Or secondaire. 500 = anneau du repère (mesuré), 300 = or clair (reflets), 600 = signature (mesurée).
+  /* Or secondaire, mesuré dans le logo : 400 à 700 suivent les dégradés de l'anneau, du reflet à l'ombre.
      900 est la seule nuance autorisée pour du texte doré. */
-  --color-gold-50: #fbf7ea;
-  --color-gold-100: #f5ebc9;
-  --color-gold-200: #ebd998;
-  --color-gold-300: #e0c676;
-  --color-gold-400: #d8bf7a;
-  --color-gold-500: #d1b87d;
-  --color-gold-600: #a88d5a;
-  --color-gold-700: #9a7a2c;
-  --color-gold-800: #7a5b12;
-  --color-gold-900: #5c440d;
+  --color-gold-50: #fef8e8;
+  --color-gold-100: #fdedc2;
+  --color-gold-200: #fbdc87;
+  --color-gold-300: #f8ca55;
+  --color-gold-400: #f4bc38;
+  --color-gold-500: #eaa921;
+  --color-gold-600: #d18e13;
+  --color-gold-700: #b87408;
+  --color-gold-800: #875304;
+  --color-gold-900: #5a3903;
 
   /* Neutres à légère teinte verte. */
   --color-white: #ffffff;

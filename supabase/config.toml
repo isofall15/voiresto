@@ -264,11 +264,11 @@ otp_expiry = 600
 # Les e-mails contiennent le code (variable « {{ .Token }} »), jamais un lien : sans modèle, Supabase
 # enverrait un lien de confirmation et non le code. Modèles complétés dans la phase d'authentification.
 [auth.email.template.confirmation]
-subject = "Votre code de vérification Nearesto"
+subject = "Votre code de vérification Voiresto"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Votre code de réinitialisation Nearesto"
+subject = "Votre code de réinitialisation Voiresto"
 content_path = "./supabase/templates/recovery.html"
 
 # Notification de sécurité (prompt 12) : un e-mail prévient le titulaire à chaque changement de mot de passe, qu'il vienne de
@@ -276,7 +276,7 @@ content_path = "./supabase/templates/recovery.html"
 # l'application). À activer aussi dans le tableau de bord des projets hébergés (docs/runbooks/email.md).
 [auth.email.notification.password_changed]
 enabled = true
-subject = "Votre mot de passe Nearesto a été modifié"
+subject = "Votre mot de passe Voiresto a été modifié"
 content_path = "./supabase/templates/password_changed_notification.html"
 
 # Use a production-ready SMTP server

@@ -1,8 +1,8 @@
 {
   "common": {
-    "brandName": "Nearesto",
+    "brandName": "Voiresto",
     "language": "Idioma",
-    "copyright": "© {year} Nearesto. Todos los derechos reservados."
+    "copyright": "© {year} Voiresto. Todos los derechos reservados."
   },
   "nav": {
     "main": "Navegación principal",
@@ -15,7 +15,9 @@
     "quickSearch": "Ir a la búsqueda"
   },
   "home": {
-    "title": "Nearesto",
+    "title": "Voiresto",
+    "slogan": "Descubra • Saboree • Comparta",
+    "tagline": "Su guía culinaria en África",
     "description": "Encuentra los restaurantes más cercanos a ti."
   },
   "search": {
@@ -98,7 +100,7 @@
     }
   },
   "seo": {
-    "defaultTitle": "Nearesto",
+    "defaultTitle": "Voiresto",
     "defaultDescription": "Encuentra los restaurantes más cercanos a ti."
   },
   "auth": {
@@ -672,7 +674,7 @@
     "restaurant": {
       "backToSearch": "Volver a la búsqueda",
       "meta": {
-        "title": "{name} | Nearesto",
+        "title": "{name} | Voiresto",
         "description": "{name}: menús, horarios y contacto. Restaurante en {place}.",
         "descriptionNoPlace": "{name}: menús, horarios y contacto."
       },
@@ -711,7 +713,7 @@
         "noDish": "No hay platos para este servicio.",
         "notOffered": "Este servicio no está disponible.",
         "meta": {
-          "title": "Menús de {name} | Nearesto",
+          "title": "Menús de {name} | Voiresto",
           "description": "Desayuno, almuerzo, merienda y cena: los menús y los horarios de {name}."
         }
       }
@@ -812,14 +814,14 @@
     },
     "email": {
       "greeting": "Hola,",
-      "signature": "El equipo de Nearesto",
-      "reason": "Recibe este mensaje porque gestiona este restaurante en Nearesto.",
+      "signature": "El equipo de Voiresto",
+      "reason": "Recibe este mensaje porque gestiona este restaurante en Voiresto.",
       "subscription_expiring": {
-        "subject": "Nearesto: su suscripción vence {days, plural, one {en # día} other {en # días}}",
+        "subject": "Voiresto: su suscripción vence {days, plural, one {en # día} other {en # días}}",
         "body": "La suscripción de {restaurant} vence {days, plural, one {en # día} other {en # días}}, el {date}.\n\nPara que su restaurante siga visible en las búsquedas, renuévela antes de esa fecha:\n{link}"
       },
       "subscription_expired": {
-        "subject": "Nearesto: la suscripción de {restaurant} ha vencido",
+        "subject": "Voiresto: la suscripción de {restaurant} ha vencido",
         "body": "La suscripción de {restaurant} venció el {date}. El restaurante ya no aparece en las búsquedas, pero usted conserva el acceso a su espacio.\n\nPuede renovarla en cualquier momento; el restaurante vuelve a ser visible en cuanto se confirma el pago:\n{link}"
       }
     },

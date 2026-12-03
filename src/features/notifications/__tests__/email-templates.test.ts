@@ -66,15 +66,15 @@ describe('composeNotificationEmail : e-mails de notification, texte seul', () =>
     expect(
       compose('fr', 'subscription_expiring', { payload: { days: 1, expires_at: EXPIRES } })
         ?.subject,
-    ).toBe('Nearesto : votre abonnement expire dans 1 jour');
+    ).toBe('Voiresto : votre abonnement expire dans 1 jour');
     expect(
       compose('fr', 'subscription_expiring', { payload: { days: 7, expires_at: EXPIRES } })
         ?.subject,
-    ).toBe('Nearesto : votre abonnement expire dans 7 jours');
+    ).toBe('Voiresto : votre abonnement expire dans 7 jours');
     expect(
       compose('en', 'subscription_expiring', { payload: { days: 3, expires_at: EXPIRES } })
         ?.subject,
-    ).toBe('Nearesto: your subscription expires in 3 days');
+    ).toBe('Voiresto: your subscription expires in 3 days');
     for (const locale of locales) {
       const one = compose(locale, 'subscription_expiring', {
         payload: { days: 1, expires_at: EXPIRES },
@@ -88,7 +88,7 @@ describe('composeNotificationEmail : e-mails de notification, texte seul', () =>
 
   it('l’e-mail d’expiration ne parle pas de jours restants et dit que l’accès à l’espace est conservé', () => {
     const email = compose('fr', 'subscription_expired', { payload: { expires_at: EXPIRES } });
-    expect(email?.subject).toBe('Nearesto : l’abonnement de Chez Awa a expiré');
+    expect(email?.subject).toBe('Voiresto : l’abonnement de Chez Awa a expiré');
     expect(email?.text).toContain('vous gardez l’accès à votre espace');
     expect(email?.text).toContain('3 décembre 2026');
   });

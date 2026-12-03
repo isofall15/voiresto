@@ -1,8 +1,8 @@
 {
   "common": {
-    "brandName": "Nearesto",
+    "brandName": "Voiresto",
     "language": "اللغة",
-    "copyright": "© {year} Nearesto. جميع الحقوق محفوظة."
+    "copyright": "© {year} Voiresto. جميع الحقوق محفوظة."
   },
   "nav": {
     "main": "التنقل الرئيسي",
@@ -15,7 +15,9 @@
     "quickSearch": "الانتقال إلى البحث"
   },
   "home": {
-    "title": "Nearesto",
+    "title": "Voiresto",
+    "slogan": "اكتشف • تذوّق • شارك",
+    "tagline": "دليلك إلى المأكولات في أفريقيا",
     "description": "اعثر على أقرب المطاعم إليك."
   },
   "search": {
@@ -98,7 +100,7 @@
     }
   },
   "seo": {
-    "defaultTitle": "Nearesto",
+    "defaultTitle": "Voiresto",
     "defaultDescription": "اعثر على أقرب المطاعم إليك."
   },
   "auth": {
@@ -672,7 +674,7 @@
     "restaurant": {
       "backToSearch": "العودة إلى البحث",
       "meta": {
-        "title": "{name} | Nearesto",
+        "title": "{name} | Voiresto",
         "description": "{name}: قوائم الطعام ومواعيد العمل ووسائل التواصل. مطعم في {place}.",
         "descriptionNoPlace": "{name}: قوائم الطعام ومواعيد العمل ووسائل التواصل."
       },
@@ -711,7 +713,7 @@
         "noDish": "لا توجد أطباق لهذه الوجبة.",
         "notOffered": "هذه الوجبة غير متوفرة.",
         "meta": {
-          "title": "قوائم {name} | Nearesto",
+          "title": "قوائم {name} | Voiresto",
           "description": "الفطور والغداء والوجبة الخفيفة والعشاء: قوائم الطعام ومواعيد {name}."
         }
       }
@@ -812,14 +814,14 @@
     },
     "email": {
       "greeting": "مرحبًا،",
-      "signature": "فريق Nearesto",
-      "reason": "تصلك هذه الرسالة لأنك تدير هذا المطعم على Nearesto.",
+      "signature": "فريق Voiresto",
+      "reason": "تصلك هذه الرسالة لأنك تدير هذا المطعم على Voiresto.",
       "subscription_expiring": {
-        "subject": "Nearesto: ينتهي اشتراكك {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
+        "subject": "Voiresto: ينتهي اشتراكك {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
         "body": "ينتهي اشتراك {restaurant} {days, plural, one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}، بتاريخ {date}.\n\nليبقى مطعمك ظاهرًا في نتائج البحث، جدّد الاشتراك قبل هذا التاريخ:\n{link}"
       },
       "subscription_expired": {
-        "subject": "Nearesto: انتهى اشتراك {restaurant}",
+        "subject": "Voiresto: انتهى اشتراك {restaurant}",
         "body": "انتهى اشتراك {restaurant} بتاريخ {date}. لم يعد المطعم يظهر في نتائج البحث، لكنك تحتفظ بإمكانية الدخول إلى فضائك.\n\nيمكنك تجديده في أي وقت؛ ويعود المطعم ظاهرًا بمجرد تأكيد الدفع:\n{link}"
       }
     },

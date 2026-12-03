@@ -31,7 +31,7 @@ describe('Footer', () => {
   it('affiche le logo monochrome blanc', async () => {
     await renderFooter();
 
-    expect(screen.getByRole('img', { name: 'Nearesto' }).getAttribute('src')).toContain(
+    expect(screen.getByRole('img', { name: 'Voiresto' }).getAttribute('src')).toContain(
       'logo-white',
     );
   });
@@ -55,7 +55,7 @@ describe('Footer', () => {
     await renderFooter();
 
     expect(
-      screen.getByText(`© ${new Date().getFullYear()} Nearesto. Tous droits réservés.`),
+      screen.getByText(`© ${new Date().getFullYear()} Voiresto. Tous droits réservés.`),
     ).not.toBeNull();
   });
 

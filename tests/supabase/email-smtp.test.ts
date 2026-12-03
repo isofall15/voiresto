@@ -175,7 +175,7 @@ describe('envoi réel par SMTP vers le courrier de test local', () => {
 
     const found = await waitForMail(user.email);
     expect(found).toHaveLength(1);
-    expect(found[0]?.Subject).toBe(`Nearesto : l’abonnement de ${restaurant.name} a expiré`);
+    expect(found[0]?.Subject).toBe(`Voiresto : l’abonnement de ${restaurant.name} a expiré`);
 
     const message = await mailpitMessage(found[0]!.ID);
     expect(message.From).toMatchObject({ Address: FROM, Name: 'Voiresto' });

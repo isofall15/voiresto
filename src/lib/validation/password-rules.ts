@@ -25,6 +25,7 @@ export const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
   '1111111111',
   '0000000000',
   'nearesto123',
+  'voiresto123',
   'bienvenue1',
   'azerty123',
   'qwerty123',

@@ -49,6 +49,13 @@ export function isAuthPagePath(pathname: string): boolean {
 }
 
 /**
+ * Fichiers de public/ rangés dans un sous-dossier. Leur premier segment n'a pas de point : sans cette liste, la réécriture ci-dessous
+ * (évaluée avant les fichiers) les rendrait introuvables. La liste est EXACTE : toute adresse inventée sous « /icons » reste réécrite.
+ * Un test relit public/ : un nouveau fichier rangé dans un sous-dossier doit être ajouté ici.
+ */
+const NESTED_PUBLIC_FILES = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+
+/**
  * Premier segment d'une adresse qui n'est ni une langue, ni « api », ni « _next » (prompt 17). Depuis que le gabarit de langue ne ferme
  * plus ses paramètres (`dynamicParams`), une adresse comme « /zz/restaurants/x » serait produite à la demande puis MISE EN CACHE : n'importe
  * qui pourrait remplir le cache en inventant des premiers segments. Une RÉÉCRITURE de next.config.ts (évaluée par le routeur avant tout
@@ -59,7 +66,9 @@ export function isAuthPagePath(pathname: string): boolean {
  * (Ce n'est PAS le proxy : ajouter une entrée à son matcher changeait le traitement des requêtes d'action serveur rediffusées par
  * redirection — constaté par le test « sans session » de tests/e2e/profile.spec.ts.)
  */
-export const UNKNOWN_FIRST_SEGMENT_SOURCE = `/:segment((?!(?:${[...locales, 'api', '_next'].join('|')})(?:/|$))[^/.]+)/:path*`;
+export const UNKNOWN_FIRST_SEGMENT_SOURCE = `/:segment((?!(?:${[...locales, 'api', '_next'].join('|')})(?:/|$)|(?:${NESTED_PUBLIC_FILES.map(
+  (file) => file.replaceAll('.', '\\.'),
+).join('|')})$)[^/.]+)/:path*`;
 export const UNKNOWN_FIRST_SEGMENT_DESTINATION = `/${defaultLocale}/introuvable`;
 
 /**

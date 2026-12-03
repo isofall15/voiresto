@@ -6,6 +6,7 @@ import {
   deltaE2000Hex,
   parseColorTokens,
 } from '../../../../scripts/brand/lib/color.mjs';
+import { sampleColors } from '../../../../scripts/brand/sample-colors.mjs';
 import { contrastPairs, MINIMUM_RATIO } from './contrast-pairs';
 
 const root = process.cwd();
@@ -48,14 +49,25 @@ describe('jetons de couleur et charte (docs/brand/charte.md)', () => {
     }
   });
 
-  it('repose sur les couleurs mesurées du logo (vert du contour, logotype, anneau doré)', () => {
-    // Valeurs retenues dans docs/brand/charte.md, section 4.
-    expect(tokens['green-600']).toBe('#0B4D3B');
-    expect(tokens['green-800']).toBe('#073C2F');
-    expect(tokens['gold-500']).toBe('#D1B87D');
-    expect(tokens['gold-300']).toBe('#E0C676');
+  it('repose sur les couleurs mesurées du logo (verts et ors de ses dégradés)', () => {
+    // Valeurs retenues dans docs/brand/charte.md, section 4 (logo Voiresto).
+    expect(tokens['green-700']).toBe('#024935');
+    expect(tokens['green-800']).toBe('#023D2D');
+    expect(tokens['gold-500']).toBe('#EAA921');
+    expect(tokens['gold-400']).toBe('#F4BC38');
     expect(tokens['white']).toBe('#FFFFFF');
   });
+
+  it('reste identique à la mesure refaite sur la source du logo', async () => {
+    const { green, gold } = await sampleColors();
+    // Positions mesurées : 10, 25, 50, 75 et 90 % de l'échelle, du plus foncé au plus clair.
+    expect([tokens['green-800'], tokens['green-700'], tokens['green-600'], tokens['green-500']]).toEqual(
+      green.colors.slice(1),
+    );
+    expect([tokens['gold-700'], tokens['gold-600'], tokens['gold-500'], tokens['gold-400']]).toEqual(
+      gold.colors.slice(1),
+    );
+  }, 60_000);
 
   it('range les nuances du plus clair au plus foncé', () => {
     const lightness = (hex: string) => contrastRatio(hex, '#000000');

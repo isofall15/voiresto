@@ -44,12 +44,21 @@ async function renderHome() {
 }
 
 describe('page d’accueil (remplace la page provisoire du prompt 2)', () => {
-  it('affiche le titre principal « Nearesto » et la phrase d’accroche, sans la mention provisoire', async () => {
+  it('affiche le titre principal « Voiresto » et la phrase d’accroche, sans la mention provisoire', async () => {
     await renderHome();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Nearesto' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Voiresto' })).toBeTruthy();
     expect(screen.getByText(fr.home.description)).toBeTruthy();
     expect(screen.queryByText(/provisoire/i)).toBeNull();
+  });
+
+  it('écrit les deux slogans du logo en texte, sans en faire des titres', async () => {
+    await renderHome();
+
+    for (const sentence of ['Découvrez • Savourez • Partagez', 'Votre guide culinaire en Afrique']) {
+      expect(screen.getByText(sentence).tagName).toBe('P');
+    }
+    expect(screen.queryByText(/RESTAURANT MAPS/i)).toBeNull();
   });
 
   it('expose un seul repère principal et un seul titre de premier niveau', async () => {
@@ -70,7 +79,7 @@ describe('page d’accueil (remplace la page provisoire du prompt 2)', () => {
   it('le logo de l’accueil est décoratif (le titre porte déjà le nom) et jamais déformé', async () => {
     const { container } = await renderHome();
 
-    const logo = container.querySelector('img[alt="Nearesto"]')!;
+    const logo = container.querySelector('img[alt="Voiresto"]')!;
     expect(logo.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(logo.className).toContain('w-auto');
   });

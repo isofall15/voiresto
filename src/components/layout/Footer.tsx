@@ -14,7 +14,8 @@ export async function Footer() {
   return (
     <footer className="bg-green-900 text-white">
       <Container className="flex flex-col gap-4 py-8">
-        <Logo variant="white" size="md" />
+        {/* « self-start » : sans lui, la colonne étire l'image sur toute sa largeur et déforme le logo. */}
+        <Logo variant="white" size="md" className="self-start" />
         <nav aria-label={nav('footer')}>
           <ul className="flex flex-wrap gap-x-6">
             <li>

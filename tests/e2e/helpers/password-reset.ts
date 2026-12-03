@@ -15,8 +15,8 @@ import {
 
 export const SERVER_ORIGIN = 'http://localhost:3100';
 export const NEW_PASSWORD = 'Nouveau-Parcours-2026';
-export const RESET_SUBJECT = 'Votre code de réinitialisation Nearesto';
-export const NOTIFICATION_SUBJECT = 'Votre mot de passe Nearesto a été modifié';
+export const RESET_SUBJECT = 'Votre code de réinitialisation Voiresto';
+export const NOTIFICATION_SUBJECT = 'Votre mot de passe Voiresto a été modifié';
 
 /** Jeton factice accepté par le faux service (comme celui que Cloudflare publie pour ses clés de test) et jeton « déjà utilisé ». */
 export const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';

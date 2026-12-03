@@ -1,279 +1,88 @@
 #!/usr/bin/env node
 /**
- * Mesure par échantillonnage les couleurs de la charte (docs/brand/charte-graphique.jpg).
+ * Mesure par échantillonnage les couleurs du logo (docs/brand/source/logo-voiresto.webp).
  *
- * Les fichiers .ai, .pdf et .svg de docs/brand/source/ ne contiennent aucun tracé vectoriel (une seule
- * image raster intégrée) : cette mesure est donc la source des couleurs (voir docs/brand/charte.md).
+ * Le logo fourni ne contient aucun tracé vectoriel (une seule image raster) : cette mesure est la source
+ * des couleurs de l'interface (voir docs/brand/charte.md).
  *
- * Pour chaque zone, on retient la couleur médiane des pixels « plats » (hors anti-crénelage) :
- *  - zones unies (lettres, trait, fond) : médiane des pixels les plus francs ;
- *  - dégradés (repère vert, anneau doré, couverts) : trois zones, sombre (10e centile de luminance),
- *    moyenne (50e) et claire (90e).
- * Chaque mesure est comparée à la valeur de départ par la distance ΔE 2000 : sous 6, on conserve la
- * valeur de départ ; sinon on retient la valeur mesurée.
+ * Le logo est fait de dégradés : une seule valeur ne le résume pas. Pour chaque famille (vert, or), les
+ * pixels opaques et saturés sont rangés du plus foncé au plus clair, puis la couleur est relevée à cinq
+ * positions (10, 25, 50, 75 et 90 % de l'échelle), en moyenne sur une tranche de 6 % autour de chacune.
  *
- * Usage : node scripts/brand/sample-colors.mjs [--image <fichier>] [--overlay <sortie.png>] [--json]
+ * Usage : node scripts/brand/sample-colors.mjs [--image <fichier>] [--json]
  */
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { deltaE2000Hex, rgbToHex } from './lib/color.mjs';
+import { rgbToHex } from './lib/color.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const DEFAULT_IMAGE = join(root, 'docs', 'brand', 'charte-graphique.jpg');
+export const DEFAULT_IMAGE = join(root, 'docs', 'brand', 'source', 'logo-voiresto.webp');
 
-/** Écart maximal, par canal, entre un pixel et ses voisins pour le considérer comme « intérieur ». */
-const MAX_LOCAL_DIFFERENCE = 14;
-
-/** Seuil de décision de la charte : sous 6, la valeur de départ est conservée. */
-export const DELTA_E_THRESHOLD = 6;
-
-/** Valeurs de départ, estimées visuellement (prompt P04). */
-export const STARTING_VALUES = {
-  greenPrimary: '#0F6B4A', // contour de l'Afrique, corps du repère
-  greenLogotype: '#0B4D36', // lettres « nearesto »
-  goldMain: '#C9A24B', // anneau, couverts
-  goldLight: '#E0C676', // reflets
-  goldSignature: '#B8963F', // signature (non utilisée dans l'interface)
-  background: '#FFFFFF',
-};
+/** Positions relevées dans chaque famille, du plus foncé au plus clair. */
+export const POSITIONS = [0.1, 0.25, 0.5, 0.75, 0.9];
 
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const isGreen = ([r, g, b]) => g > r + 8 && g >= b;
-const isGold = ([r, g, b]) => r > g && g > b && r - b > 45;
 
-/**
- * Zones mesurées, en pixels de l'image 1 024 × 1 024 (repère choisi sur la charte).
- * `pixel` retient les pixels de la zone ; `stat` indique comment résumer (voir plus bas).
- */
-export const ZONES = [
-  {
-    id: 'wordmark',
-    label: 'Lettres du logotype « nearesto »',
-    box: [225, 705, 800, 795],
-    pixel: (p) => isGreen(p) && luminance(p) < 110,
-    stat: { kind: 'flat' },
-    compareTo: ['greenLogotype'],
-  },
-  {
-    id: 'africa',
-    label: "Trait du contour de l'Afrique",
-    box: [296, 200, 722, 685],
-    exclude: [[418, 238, 655, 575]],
-    pixel: (p) => isGreen(p) && luminance(p) < 120,
-    stat: { kind: 'flat' },
-    compareTo: ['greenPrimary'],
-  },
-  {
-    id: 'pin-green',
-    label: 'Corps du repère (vert)',
-    box: [440, 300, 640, 575],
-    pixel: (p) => isGreen(p),
-    stat: { kind: 'gradient' },
-    compareTo: { mid: 'greenPrimary' },
-  },
-  {
-    id: 'ring-gold',
-    label: 'Anneau doré',
-    box: [425, 238, 655, 420],
-    pixel: (p) => isGold(p),
-    stat: { kind: 'gradient' },
-    compareTo: { mid: 'goldMain', light: 'goldLight' },
-  },
-  {
-    id: 'cutlery',
-    label: 'Couverts dorés',
-    box: [495, 312, 575, 420],
-    pixel: (p) => isGold(p),
-    stat: { kind: 'gradient' },
-    compareTo: { mid: 'goldMain' },
-  },
-  {
-    id: 'signature',
-    label: 'Lettres de la signature (non utilisée dans l’interface)',
-    box: [225, 808, 800, 840],
-    pixel: (p) => isGold(p) && luminance(p) < 215,
-    stat: { kind: 'flat' },
-    compareTo: ['goldSignature'],
-  },
-  {
-    id: 'frame',
-    label: 'Trait du cadre (ne fait pas partie du logo)',
-    box: [200, 139, 820, 152],
-    pixel: (p) => isGold(p) && luminance(p) < 225,
-    stat: { kind: 'flat' },
-    compareTo: [],
-  },
-  {
-    id: 'background',
-    label: 'Fond à l’intérieur du cadre',
-    box: [180, 170, 290, 280],
-    pixel: () => true,
-    stat: { kind: 'flat' },
-    compareTo: ['background'],
-  },
-];
+/** Teinte (degrés), saturation et valeur (0 à 1). */
+function hsv([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  let hue = 0;
+  if (delta) {
+    if (max === r) hue = ((g - b) / delta) % 6;
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+    hue = (hue * 60 + 360) % 360;
+  }
+  return [hue, max ? delta / max : 0, max / 255];
+}
 
-const median = (values) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+const FAMILIES = {
+  green: ([h, s, v]) => h >= 130 && h <= 185 && s > 0.6 && v > 0.12 && v < 0.75,
+  gold: ([h, s, v]) => h >= 30 && h <= 52 && s > 0.65 && v > 0.45,
 };
-const medianColor = (pixels) => [0, 1, 2].map((channel) => median(pixels.map((p) => p[channel])));
 
-/** Lit l'image en RVB brut, sans gestion de couleur : les valeurs mesurées sont celles du fichier. */
-async function readPixels(imagePath) {
-  const { data, info } = await sharp(imagePath)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-}
-
-function collect(image, zone) {
-  const [x0, y0, x1, y1] = zone.box;
-  const inExcluded = (x, y) =>
-    (zone.exclude ?? []).some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
-  const at = (x, y) => {
-    const i = (y * image.width + x) * 3;
-    return [image.data[i], image.data[i + 1], image.data[i + 2]];
-  };
-  const selected = (x, y) =>
-    x >= x0 && x <= x1 && y >= y0 && y <= y1 && !inExcluded(x, y) && zone.pixel(at(x, y));
-  // Pixel « intérieur » : lui et ses 8 voisins appartiennent à la zone et ont une couleur voisine.
-  // Cela écarte les bords adoucis par l'anti-crénelage et le bruit de compression du JPEG.
-  const isInterior = (x, y) => {
-    const center = at(x, y);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!selected(x + dx, y + dy)) return false;
-        const p = at(x + dx, y + dy);
-        if (Math.max(...p.map((value, k) => Math.abs(value - center[k]))) > MAX_LOCAL_DIFFERENCE)
-          return false;
-      }
-    }
-    return true;
-  };
-  const pixels = [];
-  const positions = [];
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      if (selected(x, y) && isInterior(x, y)) {
-        pixels.push(at(x, y));
-        positions.push([x, y]);
-      }
-    }
-  }
-  return { pixels, positions };
-}
-
-/** Résume les pixels d'une zone : une couleur médiane, ou trois (sombre, moyenne, claire). */
-function summarize(zone, pixels) {
-  if (pixels.length < 30) return { count: pixels.length, error: 'trop peu de pixels dans la zone' };
-  const byLuminance = [...pixels].sort((a, b) => luminance(a) - luminance(b));
-  if (zone.stat.kind === 'flat') {
-    return { count: pixels.length, median: rgbToHex(medianColor(pixels)) };
-  }
-  const band = (from, to) => {
-    const slice = byLuminance.slice(
-      Math.floor(byLuminance.length * from),
-      Math.ceil(byLuminance.length * to),
-    );
-    return rgbToHex(medianColor(slice));
-  };
-  return {
-    count: pixels.length,
-    dark: band(0.05, 0.15),
-    mid: band(0.45, 0.55),
-    light: band(0.85, 0.95),
-  };
-}
-
-/** Mesure toutes les zones et compare chaque mesure à sa valeur de départ. */
+/** Couleurs relevées dans chaque famille : { green: { count, colors }, gold: { count, colors } }. */
 export async function sampleColors(imagePath = DEFAULT_IMAGE) {
-  const image = await readPixels(imagePath);
-  const results = ZONES.map((zone) => {
-    const { pixels, positions } = collect(image, zone);
-    const summary = summarize(zone, pixels);
-    const comparisons = [];
-    const targets = Array.isArray(zone.compareTo)
-      ? zone.compareTo.map((name) => ({ part: 'median', name }))
-      : Object.entries(zone.compareTo).map(([part, name]) => ({ part, name }));
-    for (const { part, name } of targets) {
-      const measured = summary[part];
-      if (!measured) continue;
-      const start = STARTING_VALUES[name];
-      const deltaE = deltaE2000Hex(measured, start);
-      comparisons.push({
-        part,
-        reference: name,
-        start,
-        measured,
-        deltaE: Number(deltaE.toFixed(2)),
-        decision: deltaE < DELTA_E_THRESHOLD ? 'départ conservé' : 'mesure retenue',
-      });
-    }
-    return { id: zone.id, label: zone.label, box: zone.box, ...summary, comparisons, positions };
-  });
-  return { image: imagePath, width: image.width, height: image.height, results };
-}
-
-/** Image de contrôle : cadres des zones et pixels retenus teintés en magenta. */
-async function writeOverlay(imagePath, report, outputPath) {
-  const { data, info } = await sharp(imagePath)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const pixels = Buffer.from(data);
-  const paint = (x, y, [r, g, b]) => {
-    const i = (y * info.width + x) * 3;
-    pixels[i] = r;
-    pixels[i + 1] = g;
-    pixels[i + 2] = b;
-  };
-  for (const result of report.results) {
-    for (const [x, y] of result.positions) paint(x, y, [255, 0, 200]);
-    const [x0, y0, x1, y1] = result.box;
-    for (let x = x0; x <= x1; x++) {
-      paint(x, y0, [0, 120, 255]);
-      paint(x, y1, [0, 120, 255]);
-    }
-    for (let y = y0; y <= y1; y++) {
-      paint(x0, y, [0, 120, 255]);
-      paint(x1, y, [0, 120, 255]);
-    }
+  const { data, info } = await sharp(imagePath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const pixels = { green: [], gold: [] };
+  for (let i = 0; i < info.width * info.height; i++) {
+    // Les bords adoucis (transparence partielle) ne sont pas mesurés.
+    if (data[i * 4 + 3] < 250) continue;
+    const pixel = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+    const color = hsv(pixel);
+    for (const [name, belongs] of Object.entries(FAMILIES)) if (belongs(color)) pixels[name].push(pixel);
   }
-  await sharp(pixels, { raw: { width: info.width, height: info.height, channels: 3 } })
-    .png()
-    .toFile(outputPath);
+  return Object.fromEntries(
+    Object.entries(pixels).map(([name, family]) => {
+      family.sort((a, b) => luminance(a) - luminance(b));
+      const colors = POSITIONS.map((position) => {
+        const slice = family.slice(
+          Math.floor(family.length * (position - 0.03)),
+          Math.floor(family.length * (position + 0.03)),
+        );
+        const mean = [0, 1, 2].map((channel) =>
+          Math.round(slice.reduce((sum, p) => sum + p[channel], 0) / slice.length),
+        );
+        return rgbToHex(mean);
+      });
+      return [name, { count: family.length, colors }];
+    }),
+  );
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-  const report = await sampleColors(option('--image') ?? DEFAULT_IMAGE);
-
-  const overlay = option('--overlay');
-  if (overlay) await writeOverlay(report.image, report, resolve(overlay));
-
-  const printable = report.results.map((result) =>
-    Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'positions')),
-  );
+  const image = args.includes('--image') ? args[args.indexOf('--image') + 1] : DEFAULT_IMAGE;
+  const report = await sampleColors(image);
   if (args.includes('--json')) {
-    console.log(JSON.stringify({ ...report, results: printable }, null, 2));
+    console.log(JSON.stringify(report, null, 2));
     return;
   }
-  console.log(`Image : ${report.image} (${report.width} × ${report.height})`);
-  for (const r of printable) {
-    console.log(`\n${r.label} [${r.id}] : ${r.count} pixels retenus`);
-    if (r.error) console.log(`  ${r.error}`);
-    else if (r.median) console.log(`  médiane : ${r.median}`);
-    else console.log(`  sombre ${r.dark} | moyenne ${r.mid} | claire ${r.light}`);
-    for (const c of r.comparisons) {
-      console.log(
-        `  ${c.reference} (${c.part}) : départ ${c.start}, mesure ${c.measured}, ΔE 2000 = ${c.deltaE} → ${c.decision}`,
-      );
-    }
+  for (const [name, { count, colors }] of Object.entries(report)) {
+    const values = colors.map((color, i) => `${POSITIONS[i] * 100} % ${color}`).join('  ');
+    console.log(`${name === 'green' ? 'Vert' : 'Or'} (${count} pixels) : ${values}`);
   }
 }
 

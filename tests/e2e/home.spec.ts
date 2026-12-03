@@ -12,9 +12,9 @@ test.describe("page d'accueil", () => {
 
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/fr$/);
-    await expect(page).toHaveTitle('Nearesto');
+    await expect(page).toHaveTitle('Voiresto');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.getByRole('heading', { level: 1, name: 'Nearesto' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Voiresto' })).toBeVisible();
   });
 
   test("envoie les en-têtes de sécurité et n'annonce pas la technologie du serveur", async ({
@@ -37,6 +37,34 @@ test.describe("page d'accueil", () => {
     const results = await new AxeBuilder({ page }).analyze();
 
     expect(results.violations).toEqual([]);
+  });
+
+  test('n’étire aucun logo : chacun garde les proportions de son fichier (en-tête, accueil, pied de page)', async ({
+    page,
+  }) => {
+    await page.goto('/fr');
+    const logos = page.locator('img[alt="Voiresto"]');
+    await expect(logos).toHaveCount(3);
+
+    for (let index = 0; index < 3; index += 1) {
+      const logo = logos.nth(index);
+      await logo.scrollIntoViewIfNeeded();
+      await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      const drift = await logo.evaluate((img: HTMLImageElement) => {
+        const shown = img.getBoundingClientRect();
+        return Math.abs(shown.width / shown.height / (img.naturalWidth / img.naturalHeight) - 1);
+      });
+      // 2 % de marge pour les arrondis de pixels.
+      expect(drift, `logo n° ${index + 1}`).toBeLessThan(0.02);
+    }
+  });
+
+  test('sert les icônes de la marque (dossier public/icons)', async ({ request }) => {
+    for (const path of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png']) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toBe('image/png');
+    }
   });
 
   test('renvoie une erreur 404 pour une langue inconnue', async ({ request }) => {

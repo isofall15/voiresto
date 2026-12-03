@@ -9,10 +9,10 @@ afterEach(cleanup);
 const variants: LogoVariant[] = ['full', 'horizontal', 'icon', 'white'];
 
 describe('Logo', () => {
-  it('a pour texte alternatif « Nearesto » dans toutes ses variantes', () => {
+  it('a pour texte alternatif « Voiresto » dans toutes ses variantes', () => {
     for (const variant of variants) {
       const { unmount } = render(<Logo variant={variant} />);
-      expect(screen.getByRole('img', { name: 'Nearesto' }), variant).not.toBeNull();
+      expect(screen.getByRole('img', { name: 'Voiresto' }), variant).not.toBeNull();
       unmount();
     }
   });

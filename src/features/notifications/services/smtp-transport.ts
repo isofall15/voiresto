@@ -1,5 +1,6 @@
 import 'server-only';
 import nodemailer from 'nodemailer';
+import { BRAND_NAME } from '@/components/brand/brand';
 import { serverEnv } from '@/lib/env/server';
 
 /**
@@ -27,13 +28,6 @@ export type SmtpConfig = {
   password?: string | undefined;
   from: string;
 };
-
-/**
- * Nom affiché de l'expéditeur : fixé ici, jamais fourni par une donnée du navigateur. « Voiresto », comme le domaine d'envoi
- * (voiresto.com) et comme le réglage SMTP de Supabase Auth : décision du propriétaire du 02/12/2026. Ce n'est pas le nom de marque
- * affiché dans l'interface (`BRAND_NAME`).
- */
-const SENDER_NAME = 'Voiresto';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
@@ -74,7 +68,8 @@ export function createSmtpMailer(
   return {
     async send(message) {
       await transport.sendMail({
-        from: { name: SENDER_NAME, address: config.from },
+        // Nom affiché de l’expéditeur : la marque, jamais une donnée venue du navigateur.
+        from: { name: BRAND_NAME, address: config.from },
         to: message.to,
         subject: message.subject,
         text: message.text,

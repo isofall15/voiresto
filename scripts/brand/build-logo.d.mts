@@ -1,8 +1,7 @@
-export type Box = { left: number; top: number; width: number; height: number };
 export type Rgba = { data: Buffer; width: number; height: number };
 export type Comparison = { sameSize: boolean; meanAbs: number; ratioOver: number };
 
-export const BOXES: { full: Box; wordmark: Box; pin: Box };
+export const LAYOUT: { wordmarkTop: number; sloganTop: number };
 export const SETTINGS: {
   full: { width: number; quality: number; maxBytes: number };
   icon: { height: number; quality: number; maxBytes: number };
@@ -20,5 +19,7 @@ export const SETTINGS: {
 export function buildAll(): Promise<Record<string, Buffer>>;
 export function decodeRgba(bufferOrPath: Buffer | string): Promise<Rgba>;
 export function compareImages(a: Rgba, b: Rgba, threshold?: number): Comparison;
+/** Le logo complet tel que la source le donne, à la taille de la variante, sans codage avec perte. */
+export function referenceFull(): Promise<Rgba>;
 export function fileSize(relativePath: string): number;
 export function readFile(relativePath: string): Buffer;

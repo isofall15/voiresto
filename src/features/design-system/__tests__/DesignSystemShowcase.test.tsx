@@ -76,7 +76,7 @@ describe('page de démonstration du design system', () => {
       expect(within(section).getByText(label, { normalizer: (text) => text })).not.toBeNull();
     }
     // Quatre variantes + quatre tailles de l'icône, toutes rendues par le composant Logo.
-    expect(within(section).getAllByAltText('Nearesto')).toHaveLength(8);
+    expect(within(section).getAllByAltText('Voiresto')).toHaveLength(8);
   });
 
   it('présente tous les pictogrammes', () => {

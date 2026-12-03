@@ -7,11 +7,11 @@ import iconLogo from './assets/logo-icon.webp';
 import whiteLogo from './assets/logo-white.webp';
 
 const assets = {
-  /** Logo complet : repère, contour de l'Afrique et logotype (sans la signature anglaise). */
+  /** Logo complet : dessin (Afrique, repère, cloche) et nom « Voiresto », sans les slogans. */
   full: fullLogo,
-  /** Icône seule : repère et couverts. */
+  /** Dessin seul : Afrique, repère et cloche. */
   icon: iconLogo,
-  /** Icône et logotype côte à côte (en-tête). */
+  /** Dessin et nom côte à côte (en-tête). */
   horizontal: horizontalLogo,
   /** Monochrome blanc, transparent, pour les fonds foncés (pied de page). */
   white: whiteLogo,
@@ -38,9 +38,9 @@ export type LogoProps = {
 };
 
 /**
- * Le logo de Nearesto est toujours rendu par ce composant. Il n'est jamais recoloré ni déformé, et il
- * n'est pas inversé en arabe (le logotype latin garde son sens). Les dimensions du fichier sont
- * réservées pour éviter tout décalage de mise en page.
+ * Le logo de Voiresto est toujours rendu par ce composant. Il n'est jamais recoloré ni déformé, et il
+ * n'est pas inversé en arabe (le nom, en caractères latins, garde son sens). Les dimensions du fichier
+ * sont réservées pour éviter tout décalage de mise en page.
  */
 export function Logo({
   variant = 'horizontal',

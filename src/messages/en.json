@@ -1,8 +1,8 @@
 {
   "common": {
-    "brandName": "Nearesto",
+    "brandName": "Voiresto",
     "language": "Language",
-    "copyright": "© {year} Nearesto. All rights reserved."
+    "copyright": "© {year} Voiresto. All rights reserved."
   },
   "nav": {
     "main": "Main navigation",
@@ -15,7 +15,9 @@
     "quickSearch": "Go to search"
   },
   "home": {
-    "title": "Nearesto",
+    "title": "Voiresto",
+    "slogan": "Discover • Savor • Share",
+    "tagline": "Your culinary guide in Africa",
     "description": "Find the restaurants closest to you."
   },
   "auth": {
@@ -318,7 +320,7 @@
     }
   },
   "seo": {
-    "defaultTitle": "Nearesto",
+    "defaultTitle": "Voiresto",
     "defaultDescription": "Find the restaurants closest to you."
   },
   "profile": {
@@ -686,7 +688,7 @@
     "restaurant": {
       "backToSearch": "Back to search",
       "meta": {
-        "title": "{name} | Nearesto",
+        "title": "{name} | Voiresto",
         "description": "{name}: menus, opening hours and contact. Restaurant in {place}.",
         "descriptionNoPlace": "{name}: menus, opening hours and contact."
       },
@@ -725,7 +727,7 @@
         "noDish": "No dish for this service.",
         "notOffered": "This service is not offered.",
         "meta": {
-          "title": "Menus of {name} | Nearesto",
+          "title": "Menus of {name} | Voiresto",
           "description": "Breakfast, lunch, snack and dinner: the menus and opening hours of {name}."
         }
       }
@@ -826,14 +828,14 @@
     },
     "email": {
       "greeting": "Hello,",
-      "signature": "The Nearesto team",
-      "reason": "You are receiving this message because you manage this restaurant on Nearesto.",
+      "signature": "The Voiresto team",
+      "reason": "You are receiving this message because you manage this restaurant on Voiresto.",
       "subscription_expiring": {
-        "subject": "Nearesto: your subscription expires {days, plural, one {in # day} other {in # days}}",
+        "subject": "Voiresto: your subscription expires {days, plural, one {in # day} other {in # days}}",
         "body": "The subscription for {restaurant} expires {days, plural, one {in # day} other {in # days}}, on {date}.\n\nTo keep your restaurant visible in search results, renew it before that date:\n{link}"
       },
       "subscription_expired": {
-        "subject": "Nearesto: the subscription for {restaurant} has expired",
+        "subject": "Voiresto: the subscription for {restaurant} has expired",
         "body": "The subscription for {restaurant} expired on {date}. The restaurant no longer appears in search results, but you keep access to your account area.\n\nYou can renew it at any time; it becomes visible again as soon as the payment is confirmed:\n{link}"
       }
     },

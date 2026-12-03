@@ -16,7 +16,7 @@ import {
 import { isAllowedRedirectUrl } from './redirect-url';
 
 /** Libellé montré au payeur chez le prestataire : le nom de la marque seulement (aucune donnée personnelle). */
-const PAYMENT_DESCRIPTION = 'Nearesto';
+const PAYMENT_DESCRIPTION = 'Voiresto';
 
 /**
  * Démarre le paiement de l'abonnement d'un restaurant. Appelée par l'action APRÈS `safeAction` (identité, propriété du restaurant,

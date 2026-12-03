@@ -12,7 +12,7 @@ test.describe('page /design-system en production', () => {
       expect(response.status()).toBe(404);
       // Aucun contenu de la page de démonstration ne doit fuiter dans la réponse.
       const body = await response.text();
-      expect(body).not.toContain('Design system Nearesto');
+      expect(body).not.toContain('Design system Voiresto');
       expect(body).not.toContain('ds-palette');
     });
   }

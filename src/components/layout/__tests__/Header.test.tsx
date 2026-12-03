@@ -25,7 +25,7 @@ describe('Header', () => {
   it('affiche le logo horizontal, qui ramène à l’accueil', async () => {
     await renderHeader();
 
-    const logoLink = screen.getByRole('link', { name: 'Nearesto' });
+    const logoLink = screen.getByRole('link', { name: 'Voiresto' });
     expect(logoLink.getAttribute('href')).toBe('/fr');
     expect(within(logoLink).getByRole('img').getAttribute('src')).toContain('logo-horizontal');
   });

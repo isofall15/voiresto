@@ -15,7 +15,8 @@ import { NearbyRestaurants } from './NearbyRestaurants';
 type HomePageProps = { locale: Locale };
 
 /**
- * Page d'accueil (STATIQUE, un pré-rendu par langue ; docs/rendering-strategy.md, section 2.1) : le logo, le service en trois phrases,
+ * Page d'accueil (STATIQUE, un pré-rendu par langue ; docs/rendering-strategy.md, section 2.1) : le logo, les deux slogans de la marque,
+ * le service en trois phrases,
  * l'accès aux restaurants proches (îlot client : bouton « Autour de moi » et liste), la barre de recherche (formulaire HTML), un lien
  * vers la recherche complète et l'accès à l'espace professionnel. L'en-tête (logo, navigation, choix de la langue) est celui du
  * gabarit public.
@@ -34,11 +35,16 @@ export async function HomePage({ locale }: HomePageProps) {
         <section aria-labelledby="home-title" className="flex flex-col items-start gap-4">
           {/* Le nom est déjà dans le titre : le logo est décoratif ici (le logo de l'en-tête reste le repère de navigation). */}
           <div aria-hidden="true">
-            <Logo variant="full" size="lg" />
+            <Logo variant="full" size="xl" />
           </div>
           <Heading level={1} id="home-title">
             {t('title')}
           </Heading>
+          {/* Les slogans du logo, écrits en texte (donc traduits et lisibles), jamais dans l'image. */}
+          <div className="flex flex-col gap-1 border-s-4 border-gold-500 ps-3">
+            <p className="text-lg font-bold text-green-800">{t('slogan')}</p>
+            <p className="text-base text-ink">{t('tagline')}</p>
+          </div>
           <Text className="text-lg font-bold text-ink">{t('description')}</Text>
           <Text>{tp('intro')}</Text>
         </section>

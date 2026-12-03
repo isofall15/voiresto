@@ -243,8 +243,8 @@ test.describe('accueil', () => {
     const response = await page.goto('/fr');
     expect(response?.status()).toBe(200);
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Nearesto' })).toBeVisible();
-    await expect(page.getByRole('banner').getByRole('img', { name: 'Nearesto' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Voiresto' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('img', { name: 'Voiresto' })).toBeVisible();
     await expect(page.getByText('Consultez les menus et les horaires')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
     await expect(page.getByRole('search').getByRole('searchbox', { name: 'Nom du restaurant' })).toBeVisible();

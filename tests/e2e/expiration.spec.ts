@@ -193,7 +193,7 @@ test.describe('expiration automatique', () => {
 
     // L'e-mail est parti, dans la langue du propriétaire, texte seul, avec le lien vers ses abonnements.
     const [mail] = await waitForMails(account.email, 1);
-    expect(mail?.Subject).toBe(`Nearesto : l’abonnement de ${restaurant.name} a expiré`);
+    expect(mail?.Subject).toBe(`Voiresto : l’abonnement de ${restaurant.name} a expiré`);
     const full = await (await fetch(`${mailpitUrl()}/api/v1/message/${mail!.ID}`)).json();
     expect(full.Text).toContain('/fr/dashboard/subscriptions');
     expect(full.HTML ?? '').toBe('');
@@ -270,7 +270,7 @@ test.describe('rappels avant l’expiration', () => {
     const first = await runCron(request);
     expect(first.remindersCreated).toBeGreaterThanOrEqual(2);
     const [mail] = await waitForMails(account.email, 1);
-    expect(mail?.Subject).toBe('Nearesto : votre abonnement expire dans 3 jours');
+    expect(mail?.Subject).toBe('Voiresto : votre abonnement expire dans 3 jours');
 
     await page.goto('/fr/dashboard');
     await expect(bell(page)).toHaveAccessibleName('Notifications, 1 non lue');

@@ -13,7 +13,7 @@ test.describe('page /design-system en développement', () => {
 
     expect(response?.status()).toBe(200);
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Design system Nearesto' }),
+      page.getByRole('heading', { level: 1, name: 'Design system Voiresto' }),
     ).toBeVisible();
     for (const section of [
       'Palette',
@@ -31,7 +31,7 @@ test.describe('page /design-system en développement', () => {
       await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
     }
     // Les quatre variantes du logo (et ses tailles) sont réellement chargées.
-    const logos = page.getByRole('region', { name: 'Logo' }).getByAltText('Nearesto');
+    const logos = page.getByRole('region', { name: 'Logo' }).getByAltText('Voiresto');
     await expect(logos).toHaveCount(8);
     // Les images sont chargées en différé : on les fait défiler à l'écran avant de les contrôler.
     for (let index = 0; index < 8; index++) await logos.nth(index).scrollIntoViewIfNeeded();

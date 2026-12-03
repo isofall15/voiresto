@@ -7,6 +7,7 @@ import {
   decodeRgba,
   fileSize,
   readFile,
+  referenceFull,
   SETTINGS,
 } from '../../../../scripts/brand/build-logo.mjs';
 
@@ -89,22 +90,33 @@ describe('non-régression visuelle du logo', () => {
 });
 
 describe('fidélité à la charte', () => {
-  it('le logo complet reste très proche du recadrage de docs/brand/charte-graphique.jpg', async () => {
+  it('le logo complet versionné est bien celui que la source redonne', async () => {
     const files = await buildAll();
     const generated = await decodeRgba(files[assets['logo-full'].path] as Buffer);
     const versioned = await decodeRgba(readFile(assets['logo-full'].path));
 
-    // Les fichiers versionnés sont reproductibles à partir de la charte (script scripts/brand/build-logo.mjs).
+    // Les fichiers versionnés sont reproductibles à partir de la source (script scripts/brand/build-logo.mjs).
     const difference = compareImages(generated, versioned);
     expect(difference.meanAbs).toBeLessThanOrEqual(MAX_MEAN_DIFFERENCE);
     expect(difference.ratioOver).toBeLessThanOrEqual(MAX_RATIO_OVER);
   }, 60_000);
 
-  it('aucune variante ne contient la signature anglaise (variantes sans signature : hauteur du logotype)', async () => {
-    // La signature se trouve sous le logotype dans la charte : le logo complet s'arrête au logotype.
+  it('le logo complet reste proche de la source, malgré le codage et le plafond de poids', async () => {
+    const versioned = await decodeRgba(readFile(assets['logo-full'].path));
+
+    const difference = compareImages(versioned, await referenceFull());
+
+    // Mesuré à 1,96 sur 255 et 1,38 % (arêtes des liserés) : docs/brand/charte.md, section 9.
+    expect(difference.sameSize).toBe(true);
+    expect(difference.meanAbs).toBeLessThanOrEqual(3);
+    expect(difference.ratioOver).toBeLessThanOrEqual(0.02);
+  }, 60_000);
+
+  it('aucune variante ne contient les slogans (le logo complet s’arrête au nom)', async () => {
+    // Les slogans sont sous le nom dans la source : avec eux, le logo complet serait presque carré.
     const meta = await sharp(readFile(assets['logo-full'].path)).metadata();
     expect(meta.width).toBe(SETTINGS.full.width);
-    // Recadrage de 598 px de haut pour 582 de large dans la charte : rapport hauteur/largeur proche de 1,03.
-    expect((meta.height ?? 0) / (meta.width ?? 1)).toBeCloseTo(598 / 582, 1);
+    // Dessin et nom occupent 939 px de haut pour 1 177 px de large dans la source : rapport proche de 0,80.
+    expect((meta.height ?? 0) / (meta.width ?? 1)).toBeCloseTo(939 / 1177, 2);
   });
 });
