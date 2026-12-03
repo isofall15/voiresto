@@ -216,7 +216,9 @@ test.describe('« Mon profil » : changer mon mot de passe', () => {
     await submitPasswordChange(page, { current: TEST_PASSWORD, password: NEW_PASSWORD });
 
     await expect(page.getByText('Votre mot de passe est changé.')).toHaveCount(0);
-    await expect(page.getByRole('alert')).toBeVisible();
+    // L'alerte de la section seulement : Next.js ajoute à la page son propre élément de rôle « alert » (annonce de
+    // navigation), vide, qui pouvait satisfaire la vérification avant même la réponse.
+    await expect(page.getByRole('region', { name: 'Mot de passe' }).getByRole('alert')).toBeVisible();
     expect(await auditRows(account.id, 'user.password_changed')).toHaveLength(0);
     const other = await newSessionContext(browser, clientIp);
     const otherPage = await other.newPage();
