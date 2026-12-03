@@ -32,7 +32,7 @@ Précisions :
 3. **Propriété vérifiée en base.** Un restaurateur n'accède à une ressource que si la relation de propriété enregistrée (`restaurants.owner_id` et ses dépendances) le désigne, à partir de l'identité authentifiée.
 4. **Moindre privilège.** Aucune permission par défaut ; les permissions réservées (section 4) ne sont jamais attribuables à un administrateur.
 5. **Double contrôle.** Chaque règle est appliquée deux fois : dans la couche applicative (garde de l'action serveur, de la route ou de la page) et dans la base (RLS). Le proxy (ou middleware) n'est qu'un complément.
-6. **Authentification forte pour l'administration.** Il est recommandé d'exiger un second facteur pour les administrateurs et superadministrateurs (question ouverte 3). Les politiques pourraient alors exiger un niveau d'assurance d'authentification de niveau deux.
+6. **Authentification forte pour l'administration.** Décidé en phase 20 (question ouverte 3) : un second facteur (application d'authentification) est exigé des administrateurs et superadministrateurs, par l'application **et** par la base (niveau d'assurance deux) ; voir [security.md](security.md), section 29.
 7. **Traçabilité.** Toute attribution ou révocation de rôle ou de permission, et toute opération d'administration, est écrite dans `audit_logs` ([security.md](security.md)).
 
 ## 3. Modèle de décision
@@ -235,3 +235,8 @@ Les politiques sont décrites et testées dans [security.md](security.md), secti
 | Lecture liée à l'écriture | Non précisé | `restaurants:moderate`, `menus:moderate`, `subscriptions:manage` et `users:suspend` ouvrent aussi la lecture des lignes concernées | PostgreSQL exige de voir une ligne pour la modifier par `WHERE` |
 | `platform_settings` | Perm. `settings:manage`, sensibles réservés | Idem : lecture, création, modification et suppression ; un paramètre sensible exige `settings:manage_sensitive` | Conforme |
 | Stockage : lecture | Images des restaurants éligibles | Seaux privés, politique de lecture publique des restaurants éligibles | Un restaurant échu ou suspendu perd ses images publiques |
+| Second facteur | Recommandé | Exigé pour tout droit d'administration (phase 20) ; dispense possible sur un poste local seulement | Question ouverte 3 |
+| Entrée dans l'espace d'administration | Administrateur | `admin` **ou** `superadmin`, puis la permission précise de chaque page et de chaque action | Un superadministrateur ne porte pas forcément le rôle `admin` |
+| Compte suspendu : service d'authentification | Bloqué dans Supabase Auth | Non « banni » : le profil est marqué inactif, la connexion est refusée et tout droit disparaît | Un compte banni se révélerait à qui connaît son adresse, même avec un mauvais mot de passe |
+| Notification des autres superadministrateurs (section 6, point 3) | Oui | Pas encore : le journal garde la trace | Non demandé par le prompt 20 |
+| Amorçage (section 6, point 4) | Guide d'exploitation | `scripts/create-superadmin.mjs` et [runbooks/admin-bootstrap.md](runbooks/admin-bootstrap.md) | Réalisé en phase 20 |

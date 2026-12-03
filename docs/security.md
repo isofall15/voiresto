@@ -270,6 +270,7 @@ Elles vivent dans le schéma `private` (non exposé par l'API), sont `SECURITY D
 | `can_edit_restaurant(restaurant_id)` | Propriétaire actif d'un restaurant ni suspendu ni archivé | `authenticated` |
 | `is_payment_owner(payment_id)` | Propriétaire du restaurant du paiement | `authenticated` |
 | `is_active_account()` | Profil actif | `authenticated` |
+| `admin_session_ok()` | La session peut exercer un rôle d'administration (second facteur, section 29) ; employée par `has_role` et `has_permission` | aucun (interne) |
 | `user_has_role(user_id, role)` | Rôle d'un autre compte (contrôle de la suspension d'un superadministrateur) | `authenticated` |
 | `is_restaurant_eligible(restaurant_id)` | Restaurant visible du public : actif, abonnement actif et non échu | `anon`, `authenticated` |
 | `storage_restaurant_id(chemin)` | Restaurant désigné par le premier dossier d'un chemin ; nul si le chemin est mal formé | `anon`, `authenticated` |
@@ -605,6 +606,7 @@ La stratégie complète, avec les valeurs initiales et le comportement en cas d'
 | --- | --- |
 | Identité | Inscription demandée (`user.signup_requested`), adresse e-mail vérifiée (`user.email_verified`), connexion réussie de tout compte (`user.signed_in`, le rôle le plus élevé est consigné), déconnexion (`user.signed_out`), échecs de connexion répétés (`user.login_failed_repeatedly`, le compte visé n’est désigné que par une empreinte), modification du profil (`profile.update`), demande de code de récupération (`user.password_reset_requested`, anonyme), mot de passe réinitialisé (`user.password_reset`), mot de passe changé depuis le profil (`user.password_changed`), changement refusé pour mot de passe actuel incorrect (`user.password_change_failed`, résultat `denied`), changement d’e-mail, suppression ou anonymisation d'un compte |
 | Droits | Attribution ou retrait d'un rôle, octroi ou retrait d'une permission, création d'un administrateur |
+| Administration (phase 20) | `role.grant`, `role.revoke`, `permission.grant`, `permission.revoke`, `user.suspend`, `user.reactivate` (par la base) ; `admin.user_status`, `admin.user_role`, `admin.user_permissions` (par l'action, refus compris) ; `user.mfa_enrolled`, `user.mfa_verified`, `user.mfa_refused`, `user.mfa_reset` |
 | Restaurants | Création (`restaurant.create`), modification (`restaurant.update`), archivage par le propriétaire (`restaurant.archive`), suppression définitive par le superadministrateur (`restaurant.delete`), suppression d'une photo (`restaurant_photo.delete`), changement de statut (activation, désactivation, suspension), modification des champs sensibles (téléphone, coordonnées, propriétaire : noms des champs seulement), modération |
 | Abonnements | Création, prolongation, suspension, annulation, modification manuelle |
 | Paiements | Initiation, confirmation, échec, divergence de montant ou de devise, signature invalide, remboursement |
@@ -1049,3 +1051,33 @@ Limites connues :
 - **E-mails « au moins une fois »** : si le serveur s'arrête entre l'envoi et la consignation, le message repart à la fin du bail (15 minutes).
 - **Un restaurant désactivé volontairement** puis laissé expirer est réactivé par le paiement (le paiement exprime le souhait d'être visible).
 - **Pas de Realtime** : le compteur de la cloche est interrogé (ADR-006). La session du navigateur est dans un cookie `httpOnly` que le client temps réel ne verrait pas.
+## 29. Espace d'administration (phase 20)
+
+Mesures de `/{langue}/admin` : gabarit et pages, actions serveur, politiques de la base et amorçage. Exploitation : [runbooks/admin-bootstrap.md](runbooks/admin-bootstrap.md). Migration : `20261203100000_admin_space.sql`.
+
+| Mesure | Détail | Preuve |
+| --- | --- | --- |
+| Garde de chaque page | `requireAdminOrRedirect(langue, permission)` dans le gabarit (sans permission) **et dans chaque page** (avec la sienne) : visiteur vers la connexion ; administrateur à un seul facteur vers `/admin/mfa` ; tout autre refus : « introuvable », sans détail. L'espace est ouvert au rôle `admin` **ou** `superadmin` (`requireAdmin`) : `requireRole`, qui exige un rôle exact, aurait fermé la porte au superadministrateur | `admin-guards.test.ts`, `admin-page-guard.test.ts`, `admin.spec.ts` |
+| Garde de chaque action | `safeAction` avec la permission précise : `users:suspend`, `roles:manage`, `permissions:grant`, `users:read` et `audit:read` (recherches). Schémas stricts, limite de débit `admin` (120 par minute, fermée en cas de panne), audit y compris des refus | `mutations.test.ts`, `search.test.ts`, `admin.spec.ts` (requêtes rejouées) |
+| Double authentification | Application d'authentification (TOTP) de Supabase Auth. L'application exige le niveau `aal2` pour tout droit d'administration, lu par `auth.getClaims()`. **La base l'exige aussi** : `private.has_role` et `private.has_permission` n'accordent un rôle d'administration que si `private.admin_session_ok()` ; un appel direct à l'API avec le seul mot de passe n'ouvre rien | pgTAP 34 ; `admin.spec.ts` |
+| Règle de la base hors hébergement | Sur un projet hébergé (émetteur de jeton en `https`), `aal2` est obligatoire. Sur une pile locale (`http`), un compte d'administration **sans aucune application configurée** garde ses droits (essais) ; dès qu'il en a une, `aal2` est exigé | pgTAP 34 |
+| Dispense locale | `ADMIN_MFA_DISABLED=true` n'a d'effet que si `APP_ENV=local` ; ailleurs le démarrage est refusé. Absente : second facteur exigé | `admin-mfa-env.test.ts` |
+| Essais du code | Cinq par dix minutes **et par compte** (`auth.second-factor`, fermé en cas de panne), en plus de la limite par adresse. Facteur choisi par le serveur ; le navigateur n'envoie que six chiffres. Journal : `user.mfa_enrolled`, `user.mfa_verified`, `user.mfa_refused`, jamais le code ni la clé | `second-factor.test.ts` |
+| Session | 30 minutes d'inactivité et durée absolue (section 8, inchangées) | `admin.spec.ts` (29 puis 31 minutes) |
+| Comptes | 20 par page, jamais la liste entière ; colonnes affichées seulement ; permissions individuelles lues pour qui peut les accorder seulement | `queries.test.ts` |
+| Recherche et adresse de page | Le texte tapé (nom ou adresse e-mail) **ne va jamais dans l'adresse**, qui finit dans l'historique et les journaux de l'hébergeur : formulaire envoyé au serveur, cookie `httpOnly` de 30 minutes, témoin `s=1` dans l'adresse | `search.test.ts`, `admin.spec.ts` |
+| Suspension | `profiles.is_active`, avec le client de l'administrateur (aucune clé de service) : effet dès la requête suivante, connexion refusée. Jamais son propre compte ; un superadministrateur n'est suspendu que par un superadministrateur. Le compte n'est **pas** « banni » dans Supabase Auth : le service répondrait « banni » même à un mauvais mot de passe | `mutations.test.ts`, pgTAP 34, `admin.spec.ts` |
+| Rôles et permissions | `roles:manage` et `permissions:grant` sont **réservées** au superadministrateur : nul ne peut s'attribuer un rôle supérieur au sien. La base refuse de retirer le dernier superadministrateur et d'accorder une permission réservée. Retirer le rôle `admin` retire d'abord ses permissions | pgTAP 34, `mutations.test.ts`, `admin.spec.ts` |
+| Audit des droits | Déclencheurs de la base : `role.grant`, `role.revoke`, `permission.grant`, `permission.revoke`, `user.suspend`, `user.reactivate`, avec l'état **avant et après**, même pour une écriture directe par l'API | pgTAP 34 |
+| Journal consultable | `audit:read`, lecture seule ; ni empreinte d'adresse IP ni identifiant de requête ; noms des auteurs seulement avec `users:read` | `queries.test.ts`, `admin.spec.ts` |
+| Clé de service | L'espace d'administration n'en ajoute aucun usage : lectures et écritures passent par la RLS. Seuls l'écriture du journal (`src/lib/security/audit.ts`) et le script local l'emploient | Revue du code |
+| Amorçage | `scripts/create-superadmin.mjs`, lancé à la main, jamais exposé par une route ; refus d'une base distante sans confirmation de son hôte ; ne crée aucun compte ; clé jamais affichée | `create-superadmin.test.ts` |
+| Journaux de développement | `logging.serverFunctions: false` : « next dev » affichait les arguments des actions serveur, dont le mot de passe et le code à six chiffres | `dev-logging.test.ts` |
+
+Limites connues :
+
+- **Première configuration de confiance** : tant qu'aucune application n'est configurée, qui connaît le mot de passe d'un compte d'administration peut configurer la sienne. La configurer juste après l'attribution du rôle.
+- **Mot de passe oublié** : un compte à deux facteurs ne peut pas le changer avec le seul code reçu par e-mail (`insufficient_aal`) ; il faut d'abord réinitialiser le second facteur par le script.
+- **Pas de notification** aux autres superadministrateurs lors d'un changement de droits ([roles-permissions.md](roles-permissions.md), section 6) : le journal en garde la trace.
+- **Restaurants d'un compte suspendu** : ils restent visibles du public tant que leur abonnement court. La règle « invisibles pendant la suspension » reste à confirmer.
+- **Durée absolue** d'une session d'administration : celle de tous les comptes (`SESSION_MAX_AGE_DAYS`, 30 jours par défaut) ; une durée plus courte pour l'administration reste possible.

@@ -1,8 +1,15 @@
 import 'server-only';
 import { cache } from 'react';
 import { z } from 'zod';
+import { isAdminSecondFactorRequired } from '@/lib/env/safety';
 import { createClient } from '@/lib/supabase/server';
-import { ForbiddenError, NotFoundError, SessionExpiredError, UnauthenticatedError } from './errors';
+import {
+  ForbiddenError,
+  NotFoundError,
+  SecondFactorRequiredError,
+  SessionExpiredError,
+  UnauthenticatedError,
+} from './errors';
 import {
   holdsPermission,
   loadIdentity,
@@ -61,16 +68,47 @@ export const requireUser = cache(async (): Promise<AuthContext> => {
   return { userId: data.user.id, roles: identity.roles, supabase };
 });
 
+/** Rôles qui exercent des droits d'administration : double authentification exigée (docs/security.md, section 29). */
+const ADMIN_ROLES: readonly AppRole[] = ['admin', 'superadmin'];
+
+export function isAdministrator(roles: readonly AppRole[]): boolean {
+  return roles.some((role) => ADMIN_ROLES.includes(role));
+}
+
+/**
+ * Exige une session à deux facteurs (niveau « aal2 » du jeton, lu et vérifié par `auth.getClaims()`), sauf dispense locale
+ * explicite (ADMIN_MFA_DISABLED). La base applique sa propre règle : ce contrôle-ci donne la redirection et le refus clair.
+ */
+async function assertSecondFactor(context: AuthContext): Promise<void> {
+  if (!isAdminSecondFactorRequired(process.env)) return;
+  const { data, error } = await context.supabase.auth.getClaims();
+  if (error || data?.claims.aal !== 'aal2') throw new SecondFactorRequiredError();
+}
+
 /** Exige un rôle précis (rôle exact : « superadmin » n'implique pas « admin »). */
 export async function requireRole(role: AppRole): Promise<AuthContext> {
   const context = await requireUser();
   if (!context.roles.includes(role)) throw new ForbiddenError(`Rôle « ${role} » requis`);
+  if (ADMIN_ROLES.includes(role)) await assertSecondFactor(context);
+  return context;
+}
+
+/**
+ * Exige un compte d'administration (« admin » OU « superadmin ») à deux facteurs, sans permission particulière : le gabarit
+ * de l'espace d'administration. Chaque page et chaque action exigent EN PLUS leur permission précise.
+ */
+export async function requireAdmin(): Promise<AuthContext> {
+  const context = await requireUser();
+  if (!isAdministrator(context.roles)) throw new ForbiddenError('Compte d’administration requis');
+  await assertSecondFactor(context);
   return context;
 }
 
 /** Exige une permission du catalogue (superadministrateur d'office, administrateur si elle lui est accordée). */
 export async function requirePermission(permission: PermissionCode): Promise<AuthContext> {
   const context = await requireUser();
+  // AVANT la lecture des permissions : sans second facteur, la base n'ouvre plus rien à un administrateur.
+  if (isAdministrator(context.roles)) await assertSecondFactor(context);
   const identity: Identity = { active: true, roles: context.roles };
   if (!(await holdsPermission(context.supabase, context.userId, identity, permission))) {
     throw new ForbiddenError(`Permission « ${permission} » requise`);

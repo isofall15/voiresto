@@ -61,6 +61,11 @@ export function toAuthFailure(error: AuthError): Error {
   if (code === 'weak_password') return new ValidationError({ password: ['too_weak'] });
   // Nouveau mot de passe identique à l'ancien (réinitialisation, « Mon profil ») : erreur de champ, le service répond 422.
   if (code === 'same_password') return new ValidationError({ password: ['same_as_current'] });
+  // Compte protégé par la double authentification et session à un seul facteur : le service refuse le changement (« Mon
+  // profil » avant la saisie du code, ou réinitialisation par e-mail, qui ne suffit pas à elle seule).
+  if (code === 'insufficient_aal') {
+    return new ValidationError({ password: ['second_factor_required'] });
+  }
   if (code === 'email_address_invalid' || code === 'validation_failed') {
     return new ValidationError({ email: ['invalid'] });
   }

@@ -49,6 +49,10 @@ const challengeContentSecurityPolicy = buildContentSecurityPolicy({
 const nextConfig: NextConfig = {
   // Ne divulgue pas la technologie du serveur.
   poweredByHeader: false,
+
+  // « next dev » affiche sinon chaque appel d'action serveur avec ses arguments (adresse, mot de passe, code de double
+  // authentification). Rien de tout cela ne va dans un journal, même sur un poste de développement.
+  logging: { serverFunctions: false },
   reactStrictMode: true,
 
   // « next dev » ne doit pas générer de fichier AGENTS.md : les règles de travail du projet

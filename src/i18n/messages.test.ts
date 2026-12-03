@@ -56,7 +56,7 @@ describe('loadMessages', () => {
 
     // es, pt et ar n'ont pas encore les titres des espaces : le français est servi à la place.
     expect((await loadMessages('es')).dashboard.title).toBe(fr.dashboard.title);
-    expect((await loadMessages('pt')).admin.title).toBe(fr.admin.title);
+    expect((await loadMessages('pt')).menu.title).toBe(fr.menu.title);
     expect((await loadMessages('ar')).auth.title).toBe(fr.auth.title);
   });
 });

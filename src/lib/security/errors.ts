@@ -73,6 +73,16 @@ export class ForbiddenError extends AppError {
 }
 
 /**
+ * Administrateur identifié, mais dont la session n'a qu'un seul facteur : un cas particulier de « droit insuffisant ». Les
+ * pages d'administration envoient alors vers la page de double authentification ; les actions refusent comme tout refus.
+ */
+export class SecondFactorRequiredError extends ForbiddenError {
+  constructor() {
+    super('Double authentification requise');
+  }
+}
+
+/**
  * Ressource inexistante OU appartenant à un autre utilisateur : les deux cas sont indiscernables pour le client
  * (docs/security.md, section 3), afin de ne pas révéler l'existence de la ressource d'autrui.
  */

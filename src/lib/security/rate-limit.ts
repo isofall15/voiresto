@@ -149,6 +149,11 @@ export const RATE_LIMIT_RULES = {
    * signature. Mode ouvert : une panne du limiteur ne doit jamais faire perdre un événement (la signature protège de toute façon).
    */
   paymentWebhook: { name: 'payments.webhook', limit: 600, windowSeconds: 60, failureMode: 'open' },
+  /**
+   * Double authentification des administrateurs (prompt 20) : cinq essais par dix minutes et PAR COMPTE (configuration et
+   * saisie du code). Un code à six chiffres ne se devine pas à cette cadence.
+   */
+  secondFactor: { name: 'auth.second-factor', limit: 5, windowSeconds: 10 * 60, failureMode: 'closed' },
   /** Action d'écriture ordinaire d'un utilisateur connecté. */
   write: { name: 'action.write', limit: 60, windowSeconds: 60, failureMode: 'closed' },
   /** Action d'administration. */

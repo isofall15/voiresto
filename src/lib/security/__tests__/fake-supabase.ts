@@ -15,6 +15,10 @@ export type FakeOptions = {
   user?: { id: string } | null;
   /** `auth.getUser()` renvoie une erreur (jeton invalide, service indisponible). */
   authError?: boolean;
+  /** Niveau d'authentification du jeton, renvoyé par `auth.getClaims()` (« aal2 » par défaut : deux facteurs). */
+  aal?: 'aal1' | 'aal2';
+  /** `auth.getClaims()` renvoie une erreur. */
+  claimsError?: boolean;
   /** Tables dont la lecture échoue (panne de base). */
   failingTables?: string[];
 };
@@ -58,6 +62,10 @@ export function fakeSupabase(options: FakeOptions = {}): DbClient & { reads: str
           return { data: { user: null }, error: { message: 'Auth session missing!' } };
         return { data: { user: options.user }, error: null };
       },
+      getClaims: async () =>
+        options.claimsError
+          ? { data: null, error: { message: 'revendications illisibles' } }
+          : { data: { claims: { aal: options.aal ?? 'aal2' } }, error: null },
     },
     reads,
   } as unknown as DbClient & { reads: string[] };

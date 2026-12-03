@@ -14,13 +14,15 @@ type DashboardHomeProps = {
   signOut: ReactNode;
   /** Restaurants du restaurateur (cartes, bouton d'ajout, état vide), fournis par la page (fonctionnalité `restaurants`). */
   restaurants?: ReactNode;
+  /** Accès à l'espace d'administration, fourni par la page aux seuls comptes d'administration. */
+  adminLink?: ReactNode;
 };
 
 /**
  * Accueil de l'espace restaurateur : le nom de l'utilisateur connecté, ses restaurants (fournis par la page), l'accès à « Mon
  * profil » et le bouton de déconnexion. Le reste de l'espace (menus) viendra avec ses fonctionnalités.
  */
-export async function DashboardHome({ name, signOut, restaurants }: DashboardHomeProps) {
+export async function DashboardHome({ name, signOut, restaurants, adminLink }: DashboardHomeProps) {
   const t = await getTranslations('dashboard');
 
   return (
@@ -46,6 +48,7 @@ export async function DashboardHome({ name, signOut, restaurants }: DashboardHom
             <Icon name="user" />
             {t('profileLink')}
           </Link>
+          {adminLink}
           {signOut}
         </div>
       </Container>

@@ -52,6 +52,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261123180000_drop_raw_name_index.sql` | Retrait de l'index trigramme sur le nom BRUT (`restaurants_name_trgm_idx`, phase 7) : plus aucune requête ne l'utilise depuis la recherche sur le nom normalisé (phase 16) ; 32 Mo par million de lignes et un coût d'écriture en moins. Réversible (recréation en quelques secondes) |
 | `20261124100000_public_pages_thumbnails.sql` | Pages publiques (phase 17) : les vues publiques `public_restaurant_photos` et `public_restaurant_menus` (et leurs vues du schéma `private`) exposent la **miniature** (`thumbnail_path`, colonne ajoutée **en dernier**) ; rien d'autre ne change (mêmes filtres d'éligibilité, mêmes droits, `security_invoker` conservé). Les colonnes EXACTES des quatre vues sont vérifiées par pgTAP (`31-public-pages-views`) |
 | `20261125100000_subscription_expiration.sql` | Expiration automatique (phase 19) : `scheduled_job_runs` ; colonnes d'envoi de `notifications` ; fonctions `expire_due_subscriptions`, `enqueue_expiry_reminders`, `claim_pending_emails`, `mark_email_delivery`, `start_scheduled_job_run`, `finish_scheduled_job_run` (service_role seulement) ; déclencheur de réactivation à la confirmation d'un renouvellement ; `begin_subscription_payment` accepte un restaurant `inactive` dont l'abonnement est `expired` |
+| `20261203100000_admin_space.sql` | Espace d'administration (phase 20) : `private.admin_session_ok` (second facteur) et nouvelle définition de `private.has_role` et `private.has_permission` ; `private.audit_actor_role` ; journal des rôles, des permissions et de l'état des comptes par déclencheurs (`user_roles_z_audit`, `user_permissions_z_audit`, `profiles_z_audit_state`) ; index `profiles_created_at_idx` et `audit_logs_action_occurred_idx`. Aucune table, colonne ni politique nouvelle |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -94,6 +95,8 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Statut d'un restaurant par le propriétaire | Retrait volontaire et réactivation par le restaurateur | Jamais par le restaurateur ; un administrateur autorisé par transition | Prompt 08 ; les opérations du propriétaire passeront par des fonctions serveur dédiées |
 | Écriture d'un administrateur | Selon la matrice de la phase 1 | Directe par l'API pour les restaurants (statut, contenu), photos, menus, suspension de compte, statut et échéance d'un abonnement, géographie, publicités, paramètres, rôles et permissions ; serveur pour le reste | Les permissions d'écriture ouvrent aussi la lecture des lignes concernées (une écriture ciblée exige de voir la ligne) |
 | Fichiers | Seaux publics ou signés, noms générés par le serveur | Seaux privés ; chemin `{restaurant_id}/{uuid}.{extension}` imposé par la politique d'envoi ; fichiers immuables | Phase 8 ; limites de 5 Mio et de types au niveau du seau |
+| Rôles d'administration et second facteur | Question ouverte 3 | La base n'accorde un rôle d'administration qu'à une session à deux facteurs (`aal2`) ; sur une pile locale seulement, un compte sans application configurée garde ses droits | Prompt 20 ; voir [security.md](security.md), section 29 |
+| Audit des droits | Écrit par l'action serveur | Écrit **par la base** (déclencheurs), avec l'état avant et après ; l'action serveur ajoute sa propre ligne (`admin.*`), refus compris | Une écriture directe par l'API reste tracée |
 
 ### 0.3. Garanties de la base
 
@@ -172,6 +175,8 @@ Ce diagramme est le **cycle visé**. La base garantit les **invariants** suivant
 | Paiements | Unicités sur `internal_reference` et (`provider_code`, `provider_reference`) ; une seule tentative `pending` par abonnement |
 | Sponsorisation | Contrainte d'exclusion GiST sur (`restaurant_id`, période) pour les sponsorisations en attente ou actives |
 | Notifications | Unicité de `dedupe_key` |
+| Liste des comptes (phase 20) | B-tree sur `profiles (created_at desc, id)` |
+| Journal filtré par action (phase 20) | B-tree sur `audit_logs (action, occurred_at)` |
 
 Chaque clé étrangère est couverte par un index dont la première colonne est la sienne ; la section 6 reste la liste des objectifs de performance de la conception.
 

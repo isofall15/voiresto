@@ -20,6 +20,7 @@ export type FieldMessageKey =
   | 'passwordCommon'
   | 'passwordWeak'
   | 'passwordSameAsCurrent'
+  | 'passwordSecondFactor'
   | 'passwordMismatch'
   | 'currentPasswordIncorrect'
   | 'invalid';
@@ -57,6 +58,8 @@ export function fieldMessageKey(field: string, code: string): FieldMessageKey {
           return 'passwordWeak';
         case 'same_as_current':
           return 'passwordSameAsCurrent';
+        case 'second_factor_required':
+          return 'passwordSecondFactor';
         default:
           return 'invalid';
       }

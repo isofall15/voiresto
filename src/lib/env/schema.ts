@@ -279,6 +279,11 @@ export const serverEnvSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: secret(20),
   CRON_SECRET: secret(32),
   SECURITY_HMAC_KEY: secret(32),
+  /** Dispense de double authentification pour les administrateurs : « true » n'est accepté que si APP_ENV=local. */
+  ADMIN_MFA_DISABLED: z.preprocess(
+    emptyToUndefined,
+    z.enum(['true', 'false'], { error: 'valeurs possibles : true, false' }).optional(),
+  ),
   /** Durée absolue maximale d'une session, en jours (facultative : 30 par défaut). */
   SESSION_MAX_AGE_DAYS: sessionMaxAgeDays,
   /** Délai minimal entre deux demandes de réinitialisation du mot de passe (facultative : 60 secondes par défaut). */
@@ -384,6 +389,15 @@ export function validateEnvironment(
     issues.push(
       'TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY : à renseigner ensemble (ou aucune des deux)',
     );
+  }
+
+  // La double authentification des administrateurs ne se désactive jamais hors d'un poste de développement ou de test.
+  if (
+    server.success &&
+    server.data.ADMIN_MFA_DISABLED === 'true' &&
+    server.data.APP_ENV !== 'local'
+  ) {
+    issues.push('ADMIN_MFA_DISABLED : « true » n’est permis qu’avec APP_ENV=local');
   }
 
   // Le prestataire simulé n'existe jamais en production et ne fonctionne pas sans son secret (docs/payments.md, section 11).

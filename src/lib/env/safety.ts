@@ -17,6 +17,15 @@ export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
 export type EnvSource = Readonly<Record<string, string | undefined>>;
 
 /**
+ * Vrai si un administrateur doit s'authentifier à deux facteurs. L'indicateur ADMIN_MFA_DISABLED ne dispense QUE sur un
+ * poste de développement ou de test (APP_ENV=local) : ailleurs il est refusé au démarrage (schema.ts) et sans effet ici.
+ * La base applique sa propre règle (fonction private.admin_session_ok), que cet indicateur ne change pas.
+ */
+export function isAdminSecondFactorRequired(env: EnvSource): boolean {
+  return !(env.ADMIN_MFA_DISABLED === 'true' && env.APP_ENV === 'local');
+}
+
+/**
  * Contexte de la vérification :
  * - « runtime » : démarrage de l'application (dev, build, start) ;
  * - « test » : exécution des tests (Vitest, Playwright, pgTAP) : la production est strictement interdite.
