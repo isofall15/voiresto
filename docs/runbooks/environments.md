@@ -275,6 +275,21 @@ Sur accord du propriétaire (« go » à la proposition d'appliquer la migration
 1. **Aucun effet visible tant que la tâche ne tourne pas** : la tâche planifiée ne s'exécute que sur le déploiement de production (Vercel) et exige `CRON_SECRET` ([cron.md](cron.md), section 6). La base est compatible avec l'ancien code (colonnes et fonctions ajoutées, rien de retiré).
 2. **Ordre à respecter** : migration de la base **avant** le déploiement du nouveau code (le bandeau des notifications et la tâche s'appuient sur elle).
 
+### 03/12/2026 : migration de la phase 20 (espace d'administration), production
+
+Sur accord du propriétaire (« Oui, production » à la question précise posée avant d'écrire). **Production (Irlande) seulement** : la préproduction est en pause et **n'a pas reçu cette migration** (à appliquer avant tout essai d'administration sur elle).
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 36 migrations appliquées |
+| Identification | `npx supabase projects list` : projet en `eu-west-1` (désormais nommé « voiresto »), actif ; la politique de sécurité (CSP) de `www.voiresto.com` désigne ce même projet |
+| Avant écriture (lecture seule) | Une seule migration en attente (`db push --dry-run`), `20261203100000_admin_space` ; le rôle propriétaire des fonctions lit `auth.mfa_factors` ; aucun des deux index n'existe |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (37 migrations) |
+| Contrôles (lecture seule) | [scripts/admin/hosted-check.sql](../../scripts/admin/hosted-check.sql) : **6 contrôles sur 6 « ok »** (essayé d'abord sur la base locale : 6 sur 6) |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+La base reste compatible avec le code précédent. Aucun superadministrateur n'est créé par la migration : voir [admin-bootstrap.md](admin-bootstrap.md).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |
