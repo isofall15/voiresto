@@ -1,7 +1,8 @@
-# CLAUDE.md — Règles permanentes du projet Nearesto
+# CLAUDE.md — Règles permanentes du projet Voiresto
 
 ## 1. Rôle et langue
 
+- Le produit s'appelle « Voiresto » (anciennement « Nearesto », depuis le 3 décembre 2026). Les prompts et documents qui disent encore « Nearesto » désignent le même produit. Les identifiants techniques internes gardent « nearesto » (dossier, paquet, projet Supabase, cookies, préfixes) : ne pas les renommer sans décision explicite.
 - Les identifiants du code (variables, fonctions, tables, colonnes) sont en anglais.
 - Les commentaires et la documentation sont en français.
 - Aucun texte d'interface n'est écrit en dur dans les composants : tout passe par les fichiers de traduction.
@@ -22,7 +23,7 @@ nearesto/
   .claude/agents/               agents d'audit de sécurité
   .github/workflows/            intégration continue
   docs/                         architecture, sécurité, base de données, runbooks, matrice de non-régression
-  docs/brand/                   charte (charte.md), image de référence, source/ (fichiers vectoriels du logo)
+  docs/brand/                   charte (charte.md), images de référence, source/ (image et PDF du logo)
   public/                       icônes et ressources statiques
   scripts/                      scripts d'outillage (vérification des dépendances, des traductions, de l'environnement, brand/)
   supabase/
@@ -85,13 +86,13 @@ Règles : aucune logique métier dans src/app (les pages ne font qu'assembler de
 ## 7. Interface et design
 
 - Mobile d'abord, puis tablette et ordinateur. Légèreté maximale (réseaux faibles). Interface compréhensible par une personne qui ne sait ni lire ni écrire : pictogrammes universels, grands boutons, peu de texte, couleurs porteuses de sens toujours doublées d'une icône.
-- Charte officielle : le vert (couleur primaire) et l'or (couleur secondaire) du logo Nearesto, sur fond blanc. Les valeurs exactes sont dans docs/brand/charte.md, qui fait foi. Le fichier vectoriel de docs/brand/source/ est la source du logo.
+- Charte officielle : le vert (couleur primaire) et l'or (couleur secondaire) du logo Voiresto, sur fond blanc. Les valeurs exactes sont dans docs/brand/charte.md, qui fait foi. La source du logo est l'image docs/brand/source/logo-voiresto.webp (il n'existe pas de fichier vectoriel) ; scripts/brand/build-logo.mjs en produit les variantes et les icônes.
 - Toutes les couleurs, tailles de texte et rayons de bordure viennent exclusivement des jetons du design system. Aucune valeur arbitraire (pas de valeur entre crochets, pas de code hexadécimal dans les composants).
 - Lisibilité renforcée (écrans en plein soleil) : contraste d'au moins 7:1 pour le texte courant, d'au moins 4,5:1 pour le grand texte et les éléments d'interface. Boutons principaux en vert 700 avec texte blanc.
 - L'or n'est jamais une couleur de texte courant. Il sert aux filets, pastilles, fonds d'accent et pictogrammes. Le seul texte doré autorisé est en nuance or 900. Le texte sur fond vert est blanc ; le texte sur fond or est vert très foncé.
 - Bouton WhatsApp : fond vert 700, texte blanc en gras, pictogramme WhatsApp blanc.
 - Pas de thème sombre dans cette version.
-- Le logo est toujours rendu par le composant Logo (src/components/brand/Logo.tsx). Il n'est jamais déformé, recoloré ni étiré. La signature anglaise « RESTAURANT MAPS & GEOLOCATION » n'apparaît jamais dans l'interface.
+- Le logo est toujours rendu par le composant Logo (src/components/brand/Logo.tsx). Il n'est jamais déformé, recoloré ni étiré. Les variantes en couleurs se posent sur fond blanc uniquement, la variante blanche sur fond vert 900. Les slogans « Découvrez • Savourez • Partagez » et « Votre guide culinaire en Afrique » ne figurent dans aucune image du logo : ils sont écrits en texte traduit à l'accueil.
 - Typographie française : espace insécable avant « : », « ; », « ? », « ! » et « » », guillemets « », points de suspension « … », aucune faute d'orthographe, de grammaire ou de syntaxe dans les textes d'interface.
 
 ## 8. Méthode de travail
