@@ -15,9 +15,10 @@ const admin = adminClient();
 const runId = Date.now().toString(36);
 const LANGUAGES = ['fr', 'en', 'es', 'pt', 'ar'];
 
+// Un point par groupe (playwright.config.ts : ces parcours tournent après la recherche, qu'ils fausseraient sinon).
 const ORIGINS: Record<string, { latitude: number; longitude: number }> = {
-  mobile: { latitude: -46, longitude: 60 },
-  desktop: { latitude: -48, longitude: 62 },
+  'seo-mobile': { latitude: -46, longitude: 60 },
+  'seo-desktop': { latitude: -48, longitude: 62 },
 };
 
 type Seed = { owner: TestAccount; slug: string; name: string; plainSlug: string; expiredSlug: string; latitude: number; longitude: number };
@@ -86,7 +87,7 @@ async function addPhoto(restaurantId: string) {
 }
 
 test.beforeAll(async ({}, info) => {
-  const { latitude, longitude } = ORIGINS[info.project.name] ?? ORIGINS.mobile!;
+  const { latitude, longitude } = ORIGINS[info.project.name] ?? ORIGINS['seo-mobile']!;
   const marker = `${info.project.name}-${runId}-${info.workerIndex}`;
   const owner = await createAccount(`seo-${info.project.name}`);
   const name = `Chez Awa & Fils ${marker}`;

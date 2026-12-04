@@ -354,6 +354,8 @@ Sur accord du propriétaire (« Oui, production » à la question précise posé
 
 La migration a été appliquée **avant** l’envoi du code : elle n’ajoute qu’une vue et une fonction. Après l’envoi, vérifier que l’adresse canonique et `/robots.txt` donnent « https://www.voiresto.com » (variable `NEXT_PUBLIC_SITE_URL` de Vercel), puis `/sitemap/0.xml`.
 
+**Vérifié en ligne le 04/12/2026** (commit `231bb54`) : adresse canonique et plan de site en « https://www.voiresto.com », `/robots.txt` qui cite `/sitemap/0.xml` (10 adresses : aucun restaurant visible), connexion en « noindex », image d’aperçu par défaut. La page et l’image d’aperçu d’un restaurant **n’ont pas été vues en ligne** (aucun restaurant visible).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

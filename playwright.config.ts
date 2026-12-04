@@ -14,6 +14,9 @@ const turnstilePort = 3199;
 const developmentSpec = /design-system-dev\.spec\.ts$/;
 // Tests qui changent un réglage commun à tout le site (langue, pays, tarif, publicité) : ils tournent SEULS, après les autres.
 const exclusiveSpec = /\.exclusive\.spec\.ts$/;
+// Parcours du référencement : il publie des restaurants visibles. La recherche « autour de moi » n'a pas de rayon et son
+// parcours compte les siens : il tourne donc APRÈS les groupes mobile et ordinateur (tests/security/e2e-search-isolation.test.ts).
+const seoSpec = /[\\/]seo\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -40,14 +43,27 @@ export default defineConfig({
   },
   // Mobile d'abord (CLAUDE.md, section 7), puis ordinateur.
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec] },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec] },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec] },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec] },
+    {
+      // Après les parcours de recherche (voir seoSpec). Pour ne lancer que ce groupe : --project=seo-mobile --no-deps.
+      name: 'seo-mobile',
+      testMatch: seoSpec,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['mobile', 'desktop', 'dev'],
+    },
+    {
+      name: 'seo-desktop',
+      testMatch: seoSpec,
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['mobile', 'desktop', 'dev'],
+    },
     {
       // Après tous les autres (dépendances). Pour ne lancer que ce projet : --project=exclusive --no-deps.
       name: 'exclusive',
       testMatch: exclusiveSpec,
       use: { ...devices['Pixel 7'] },
-      dependencies: ['mobile', 'desktop', 'dev'],
+      dependencies: ['mobile', 'desktop', 'dev', 'seo-mobile', 'seo-desktop'],
     },
     {
       // Le serveur de développement compile chaque page à la première visite : délais élargis.
