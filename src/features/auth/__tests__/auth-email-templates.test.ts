@@ -60,14 +60,41 @@ describe.each([
 });
 
 describe('objets des e-mails (supabase/config.toml)', () => {
-  const subjects = [...read('config.toml').matchAll(/^subject = '(\{\{ if [^']*)'$/gm)].map((match) => match[1] ?? '');
+  const subjects = [...read('config.toml').matchAll(/^subject = '(\{\{[^']*)'$/gm)].map((match) => match[1] ?? '');
+
+  // Le tableau de bord Supabase refuse un objet plus long (« Too big: expected string to have <=255 characters », constaté en
+  // production le 04/12/2026) alors que la pile locale l'accepte.
+  it('chaque objet tient dans les 255 caractères acceptés par le tableau de bord Supabase', () => {
+    expect(subjects).toHaveLength(3);
+    for (const subject of subjects) expect(subject.length, subject).toBeLessThanOrEqual(255);
+  });
+
+  /** Objet obtenu pour la métadonnée « locale » d'un compte : une branche par langue, le français pour toute autre valeur. */
+  function render(subject: string, locale: string | undefined): string {
+    const shape = /^\{\{\$l:=print \.Data\.locale\}\}(.*)\{\{else\}\}([^{}]+)\{\{end\}\}([^{}]*)$/.exec(subject);
+    expect(shape, subject).not.toBeNull();
+    const [, conditions = '', fallback = '', suffix = ''] = shape ?? [];
+    const branches = conditions.matchAll(/\{\{(?:else )?if eq \$l "(\w+)"\}\}([^{}]+)/g);
+    const byLocale = new Map([...branches].map((match) => [match[1], match[2]]));
+    expect([...byLocale.keys()].sort(), subject).toEqual([...OTHERS].sort());
+    return `${byLocale.get(locale) ?? fallback}${suffix}`;
+  }
 
   it('les trois objets choisissent la langue et retombent sur le français', () => {
-    expect(subjects).toHaveLength(3);
-    for (const subject of subjects) {
-      for (const locale of OTHERS) expect(subject).toContain(`eq (printf "%v" .Data.locale) "${locale}"`);
-      expect(subject).toMatch(/\{\{ else \}\}Votre [^{]+ Voiresto[^{]*\{\{ end \}\}$/);
-      expect(subject.match(/Voiresto/g)).toHaveLength(locales.length);
-    }
+    const rendered = [...locales, undefined, 'de'].map((locale) => subjects.map((subject) => render(subject, locale)));
+    const french = [
+      'Votre code de vérification Voiresto',
+      'Votre code de réinitialisation Voiresto',
+      'Votre mot de passe a changé sur Voiresto',
+    ];
+    expect(Object.fromEntries([...locales, 'aucune', 'inconnue'].map((locale, index) => [locale, rendered[index]]))).toEqual({
+      fr: french,
+      en: ['Your verification code for Voiresto', 'Your reset code for Voiresto', 'Password changed on Voiresto'],
+      es: ['Código de verificación de Voiresto', 'Código de recuperación de Voiresto', 'Contraseña cambiada en Voiresto'],
+      pt: ['Código de verificação do Voiresto', 'Código de redefinição do Voiresto', 'Palavra-passe alterada no Voiresto'],
+      ar: ['رمز التحقق من Voiresto', 'رمز إعادة التعيين من Voiresto', 'تغيّرت كلمة مرورك في Voiresto'],
+      aucune: french,
+      inconnue: french,
+    });
   });
 });

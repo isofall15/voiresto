@@ -20,6 +20,8 @@ Supabase Auth envoie, à l'inscription, **un code à six chiffres** que l'utilis
 
 **Les cinq langues (phase 23).** Chaque modèle contient les cinq langues et choisit la sienne d'après la métadonnée « locale » du compte (`{{ .Data.locale }}`) ; le français sert de repli (langue absente ou inconnue). L'objet suit la même règle, par une expression écrite dans `config.toml`. La métadonnée est posée à l'inscription (langue des écrans) puis recopiée à chaque enregistrement de « Mon profil » (langue préférée). **Un compte créé avant la phase 23 reçoit donc ses codes en français** tant que son profil n'a pas été enregistré. La valeur est modifiable par son titulaire : les modèles la comparent à une liste fermée et ne l'affichent jamais. Les rappels d'abonnement, eux, lisent `profiles.preferred_locale`. Vérifié en local le 04/12/2026 dans les cinq langues, objet et corps (Mailpit).
 
+**Longueur des objets : 255 caractères au plus.** Le tableau de bord Supabase refuse un objet plus long (« Failed to validate template: subject: Too big: expected string to have <=255 characters », rencontré en production le 04/12/2026) alors que la pile locale l'accepte. D'où la forme des trois objets : la langue lue une seule fois (`$l`) et « Voiresto » écrit une seule fois, à la fin de chaque phrase. Un test vérifie la longueur et les textes.
+
 ## 2. En local : Mailpit
 
 En local, **aucun e-mail ne part** : la pile Supabase locale embarque un serveur de courrier de test, **Mailpit** (nom de section `[local_smtp]` dans la CLI 3.x ; l'ancien nom `[inbucket]` n'est plus accepté).

@@ -336,6 +336,8 @@ Sur accord du propriétaire (« Oui, production » à la question précise pos
 
 La migration a été appliquée **avant** l'envoi du code : elle n'efface aucune donnée, et le code précédent continue de fonctionner avec elle. Les modèles et les objets d'e-mail restent à coller dans le tableau de bord après l'envoi du code ([email.md](email.md)).
 
+**E-mails d'authentification (même jour, après l'envoi du code).** Le propriétaire a collé les trois modèles et les trois objets dans le tableau de bord de production. Le premier essai a été refusé (objet de plus de 255 caractères) : les objets ont été raccourcis, puis enregistrés. Vérification par le propriétaire avec son compte, langue préférée réglée sur l'anglais : l'e-mail de réinitialisation du mot de passe est arrivé **en anglais**.
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |
