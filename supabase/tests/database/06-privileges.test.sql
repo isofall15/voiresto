@@ -85,7 +85,8 @@ select is(
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
   ),
   -- Phase 22 : + tarifs et mises en avant (administration), réglages publics et recherche avec la place sponsorisée.
-  'admin_attach_locality,admin_begin_refund,admin_create_price_version,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,platform_public_settings,search_nearby_restaurants,search_nearby_with_sponsored,search_restaurants',
+  -- Phase 24 : + la liste des restaurants du plan de site (voir 39 : restaurants éligibles seulement, deux données publiques).
+  'admin_attach_locality,admin_begin_refund,admin_create_price_version,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,platform_public_settings,public_sitemap_restaurants,search_nearby_restaurants,search_nearby_with_sponsored,search_restaurants',
   'liste fermée des fonctions du schéma public exécutables : recherche publique, et administration pour les comptes connectés'
 );
 

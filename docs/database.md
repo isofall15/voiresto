@@ -57,6 +57,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261204120000_platform_administration.sql` | Administration de la plateforme (phase 22) : journal par déclencheurs de chaque écriture d'un compte sur les référentiels, tarifs, publicités et paramètres ; valeurs des paramètres contrôlées ; réglages publics (`platform_public_settings`) ; limite de photos et jours de rappel lus dans les paramètres ; moyens de paiement réservés à `pricing:manage` ; `admin_create_price_version` ; seau privé `ad-images` |
 | `20261204130000_sponsored_restaurants.sql` | Restaurants sponsorisés (phase 22) : colonnes `offered_by` et `offered_at` ; paiement (`begin_sponsorship_payment`, webhook aiguillé selon le motif du paiement, remboursement total), offre et arrêt par l'administration, liste et recherche des candidats, expiration (`expire_due_sponsorships`), recherche avec la place sponsorisée (`search_nearby_with_sponsored`) |
 | `20261204150000_multilingual.sql` | Multilinguisme (phase 23) : `restaurants.primary_locale` (français par défaut), ajoutée aussi en dernière colonne de `public_restaurants` ; tables `restaurant_translations` et `menu_translations` (lecture au propriétaire et à l'administration, aucune écriture pour un client) ; `handle_new_user` enregistre la langue des écrans dans `profiles.preferred_locale` |
+| `20261204170000_seo_sitemap.sql` | Référencement (phase 24) : vue `private.sitemap_restaurants` (identifiant d'URL et date de dernière modification des restaurants éligibles) et fonction `public_sitemap_restaurants`. Aucune table, colonne ni politique nouvelle |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -696,6 +697,17 @@ Migration `20261124120000_payments_processing.sql`. Deux fonctions du schéma `p
 | `private.payment_next_status(état, événement)` | Table des transitions du paiement (9 lignes). |
 
 Voir [payments.md](payments.md), sections 7 à 10, pour les résultats et les codes de réponse. Tests : `supabase/tests/database/32-payments-processing.test.sql`.
+
+### 7.3. Plan de site (phase 24)
+
+Migration `20261204170000_seo_sitemap.sql`. Une vue privée et une fonction ; aucune table de plus.
+
+| Objet | Rôle | Sécurité |
+| --- | --- | --- |
+| `private.sitemap_restaurants` (vue) | Identifiant d'URL et date de dernière modification (fiche, services, plats, photos) des seuls restaurants éligibles | Propriétaire des migrations ; deux colonnes ; lecture accordée à `anon` et `authenticated`, aucune écriture |
+| `public_sitemap_restaurants(décalage, limite)` | Une tranche de la liste, triée par identifiant, avec le total | SECURITY INVOKER, `search_path` vide ; trois colonnes ; mille lignes au plus ; bornes appliquées dans la fonction |
+
+Elle s'ajoute à la liste fermée des fonctions exposées à `anon` et `authenticated` (tests pgTAP 06 et 22). Tests : `supabase/tests/database/39-seo-sitemap.test.sql`.
 
 ## 8. Politiques RLS : principes
 

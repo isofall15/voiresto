@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
 import { RestaurantMenusPage } from '@/features/public-pages/components/RestaurantMenusPage';
 import { loadPublicRestaurant } from '@/features/public-pages/queries/load-public-restaurant';
+import { menusSeo } from '@/features/seo/services/page-seo';
 import { isSupportedLocale } from '@/i18n/config';
 import { requireLocale } from '@/i18n/request-locale';
 
@@ -22,11 +22,7 @@ export async function generateMetadata({ params }: MenusPageParams): Promise<Met
   const restaurant = await loadPublicRestaurant(slug);
   if (!restaurant) return {};
 
-  const t = await getTranslations({ locale, namespace: 'publicPages.restaurant.menusPage.meta' });
-  return {
-    title: t('title', { name: restaurant.name }),
-    description: t('description', { name: restaurant.name }),
-  };
+  return menusSeo(locale, restaurant);
 }
 
 export default async function PublicRestaurantMenusPage({ params }: MenusPageParams) {

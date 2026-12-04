@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -8,6 +9,9 @@ import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
 
 type DashboardLayoutProps = LocaleParams & { children: ReactNode };
+
+// Espace privé du restaurateur : jamais indexé par les moteurs de recherche (prompt 24).
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // Gabarit de l'espace restaurateur : en-tête, page, pied de page. Il appelle la garde d'authentification (`requireUser`, qui
 // refuse aussi une session expirée) : sans session valable, redirection vers la connexion avec l'adresse de retour. Un gabarit

@@ -105,7 +105,17 @@
   },
   "seo": {
     "defaultTitle": "Voiresto",
-    "defaultDescription": "اعثر على أقرب المطاعم إليك."
+    "defaultDescription": "اعثر على أقرب المطاعم إليك.",
+    "home": {
+      "title": "Voiresto | مطاعم بالقرب منك",
+      "description": "اعثر على أقرب المطاعم إليك في أفريقيا: قوائم الطعام ومواعيد العمل والتواصل عبر واتساب أو الهاتف."
+    },
+    "search": {
+      "title": "ابحث عن مطعم | Voiresto",
+      "description": "ابحث عن مطعم بالقرب منك بالاسم أو بالحي، واطّلع على قوائم طعامه ومواعيد عمله."
+    },
+    "imageAlt": "Voiresto، دليلك إلى المأكولات في أفريقيا",
+    "restaurantImageAlt": "صورة مطعم {name}"
   },
   "auth": {
     "title": "المصادقة",

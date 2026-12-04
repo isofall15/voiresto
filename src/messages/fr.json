@@ -1030,7 +1030,17 @@
   },
   "seo": {
     "defaultTitle": "Voiresto",
-    "defaultDescription": "Trouvez les restaurants les plus proches de vous."
+    "defaultDescription": "Trouvez les restaurants les plus proches de vous.",
+    "home": {
+      "title": "Voiresto | Restaurants près de chez vous",
+      "description": "Trouvez les restaurants les plus proches de vous en Afrique : menus, horaires et contact par WhatsApp ou par téléphone."
+    },
+    "search": {
+      "title": "Rechercher un restaurant | Voiresto",
+      "description": "Cherchez un restaurant autour de vous, par son nom ou par quartier, et consultez ses menus et ses horaires."
+    },
+    "imageAlt": "Voiresto, votre guide culinaire en Afrique",
+    "restaurantImageAlt": "Photo du restaurant {name}"
   },
   "profile": {
     "title": "Mon profil",

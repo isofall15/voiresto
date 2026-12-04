@@ -1147,3 +1147,16 @@ Limites connues :
 - **Une seule place sponsorisée** : quand plusieurs mises en avant sont éligibles au même endroit, la priorité puis la proximité départagent ; les autres ne sont pas montrées en tête.
 - **Place sponsorisée** : seulement pour une recherche « près de moi » à partir d’une position précise ; jamais pour une recherche par nom ou par zone, ni quand la position est déduite de l’adresse IP.
 - **Réglages publics** (langues désactivées, nombre de photos) : gardés en cache jusqu'à un changement fait dans l'administration, qui les invalide aussitôt. Une valeur écrite directement dans la base, hors de ces écrans, n'est pas prise en compte toute seule. Si la base ne répond pas au moment de régénérer une page, celle-ci propose toutes les langues jusqu'au changement ou au déploiement suivant.
+
+## 32. Référencement (phase 24)
+
+| Menace | Mesure | Test |
+| --- | --- | --- |
+| Injection par les données structurées (nom ou description d'un restaurant fermant la balise) | Texte passé en enfant (aucun HTML brut) ; `<`, `>`, `&`, U+2028 et U+2029 écrits en séquences JSON | `src/features/seo/__tests__/json-ld.test.ts`, `tests/e2e/seo.spec.ts` |
+| Fuite par le plan de site (restaurant suspendu, expiré, brouillon ; autres colonnes) | Vue privée à deux colonnes sur les seuls restaurants éligibles ; fonction bornée à mille lignes ; lecture validée par un schéma strict | pgTAP 39, `sitemap-robots.test.ts` |
+| Adresse privée annoncée aux moteurs | Plan de site et métadonnées construits à partir des seules pages publiques ; `noindex` sur les espaces privés et l'authentification | `sitemap-robots.test.ts`, `tests/e2e/seo.spec.ts` |
+| Image d'aperçu utilisée pour lire une autre ressource (SSRF) ou saturer le serveur | L'adresse lue est signée par le serveur, jamais fournie par le visiteur ; source de 2 Mo au plus, 40 millions de pixels au plus, délai de 8 secondes ; sortie de 300 Ko au plus, gardée en cache | `share-image.test.ts` |
+| Image d'un restaurant inéligible | Même lecture que sa page : réponse 404 vide | `share-image.test.ts`, `tests/e2e/seo.spec.ts` |
+
+`robots.txt` ne protège rien : chaque espace privé reste contrôlé par ses gardes côté serveur.
+

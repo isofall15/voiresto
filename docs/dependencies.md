@@ -42,6 +42,7 @@ Ces paquets sont installés et verrouillés. La colonne « Navigateur » indiq
 | `@upstash/ratelimit` | 2.2.0 | Limitation de débit (ADR-007), demandée en P02. Écart avec [architecture.md](architecture.md) : l'ADR-007 prévoyait d'abord un stockage PostgreSQL. Exige un compte Upstash (service externe) : voir la section 6. | Non |
 | `@upstash/redis` | 1.41.0 | Client Redis par HTTP, pair obligatoire d'`@upstash/ratelimit` (`^1.38.2`). | Non |
 | `next-intl` | 4.15.1 | Internationalisation par segment de route (/fr, /en, /es, /pt, /ar), traductions aux clés typées, détection de la langue à la racine. Installé au prompt 03 : pairs `next ^16` et `react ^19` respectés, rendu statique possible avec `setRequestLocale`. Embarque des outils d'extraction de messages que le projet n'utilise pas (voir la section 7). | Oui pour les composants clients ; aucun message n'est envoyé par défaut |
+| `sharp` | 0.35.5 | Traitement d'images. **Phase 24 : passée en dépendance de production** pour produire l'image d'aperçu des restaurants (photo WebP recadrée en JPEG 1200 × 630 px, que toutes les messageries lisent). **Justification :** aucune alternative légère en JavaScript pur ne décode le WebP ; Next.js l'embarque déjà en dépendance facultative, la version est la même. Utilisée aussi depuis la phase 4 par les scripts `scripts/brand/` et le test de non-régression du logo. **Vérifications (`npm view`, 04/12/2026) :** version 0.35.5 publiée le 27/09/2026 (la 0.35.6, trop récente, est écartée), licence Apache-2.0, environ 970 Ko hors binaires `@img/sharp-*` optionnels, `npm audit --omit=dev` : aucune faille. **Serveur seulement** (`services/share-image.ts`, marqué `server-only`). | Non |
 
 ### Vérifications effectuées (production)
 
@@ -59,6 +60,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@upstash/ratelimit` | MIT | 23/09/2026 | 19/11/2026 | 3 814 673 | 435 Ko | 1 |
 | `@upstash/redis` | MIT | 02/11/2026 | 19/11/2026 | 8 776 697 | 2,1 Mo | 1 |
 | `next-intl` | MIT | 12/11/2026 | 18/11/2026 | 10 186 864 | 404 Ko | 10 |
+| `sharp` | Apache-2.0 | 27/09/2026 | 16/11/2026 | 173 934 361 | 962 Ko | 3 (plus les binaires `@img/sharp-*` optionnels) |
 
 ## 4. Dépendances de développement
 
@@ -82,7 +84,6 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@playwright/test` | 1.65.0 | Tests de parcours. Le paquet « playwright » du prompt est la bibliothèque seule ; `@playwright/test` est le lanceur de tests qui l'embarque. |
 | `@axe-core/playwright` | 4.14.0 | Vérification automatique de l'accessibilité dans les parcours. Licence MPL-2.0 : usage de développement uniquement, non distribué dans le bundle. |
 | `prettier` | 3.10.1 | Mise en forme du code (`.prettierrc`). |
-| `sharp` | 0.35.5 | Phase 4 : traitement d'images des scripts `scripts/brand/` (mesure des couleurs du logo, découpe des variantes, génération des icônes de l'application et de l'image de partage) et comparaison pixel à pixel du test de non-régression visuelle du logo. Aucune alternative légère en JavaScript pur ne décode le WebP et le JPEG. Les binaires précompilés viennent de paquets `@img/sharp-*` optionnels (aucun script d'installation). Développement uniquement : le logo est servi tel quel, sans traitement à l'exécution. |
 | `axe-core` | 4.14.0 | Phase 4 : moteur d'accessibilité des tests de composants (Vitest et jsdom). `@axe-core/playwright` l'embarque déjà pour les parcours, mais les tests de composants l'appellent directement : version identique, déclarée explicitement pour ne pas dépendre d'un paquet transitif. Licence MPL-2.0 : développement uniquement, non distribué. |
 
 ### Vérifications effectuées (développement)
@@ -106,11 +107,10 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@playwright/test` | Apache-2.0 | 05/11/2026 | 19/11/2026 | 136 388 054 | 28 Ko | 1 |
 | `@axe-core/playwright` | MPL-2.0 | 15/10/2026 | 18/11/2026 | 25 880 193 | 47 Ko | 1 |
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
-| `sharp` | Apache-2.0 | 27/09/2026 | 16/11/2026 | 173 934 361 | 962 Ko | 3 (plus les binaires `@img/sharp-*` optionnels) |
 | `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
 | `supabase` | MIT | 09/11/2026 (3.1.0) | 19/11/2026 | 9 287 737 | 12,7 Ko (lanceur) + 143 Mo par plateforme (binaire, paquet `@supabase/cli-<plateforme>` installé automatiquement) | 2 (`jose`, `eciesjs`, tous deux MIT) |
 
-Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs. Versions de `sharp` et d'`axe-core` vérifiées par `npm view` le 19/11/2026 (publiées depuis plus de sept jours, dépôts actifs, non archivés, non dépréciés).
+Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs. Versions de `sharp` (dépendance de production depuis le prompt 24) et d'`axe-core` vérifiées par `npm view` le 19/11/2026 (publiées depuis plus de sept jours, dépôts actifs, non archivés, non dépréciés).
 
 ## 5. Dépendances prévues, non installées
 

@@ -43,9 +43,9 @@ Les chemins sont donnés sans préfixe de langue ; tous sont précédés de `/[
 
 | Page | Mode | Régénération | Indexation | Justification |
 | --- | --- | --- | --- | --- |
-| Accueil (`/`) | SSG, un pré-rendu par langue (phase 17) | Au déploiement | Oui, avec balises hreflang (phase 24) | Contenu identique pour tous : logo, présentation en trois phrases, barre de recherche (formulaire HTML GET), lien vers la recherche complète, accès professionnel. La liste des restaurants proches est un **îlot client** (`NearbyRestaurants`) : le bouton « Autour de moi » (seul déclencheur de la demande de position) puis l'API publique `/api/search`, sans empêcher la mise en cache de la page |
-| Recherche (`/search`) | **SSG** (un pré-rendu par langue, réalisé en phase 16) : la page ne lit ni la base ni les cookies ; la position, la liste des pays et les résultats (position, nom, zone) sont demandés par le navigateur aux API publiques en lecture `/api/search` et `/api/geography/*` | Aucune (la donnée sous-jacente est mise en cache) | Non (`noindex`, suivi des liens autorisé) | Les résultats dépendent des paramètres de l'URL. Les placer dans le HTML évite un aller-retour réseau supplémentaire sur connexion lente. Les pages de résultats de recherche n'ont pas de valeur de référencement propre |
-| Restaurant (`/restaurants/[slug]`) | **ISR** (phase 17) | `revalidate = 600` (dix minutes) et **invalidation à la demande** par l'étiquette `restaurant:<identifiant d'URL>` à chaque modification du restaurant, de ses photos, de ses menus ou de son statut (`expire: 0` : plus aucun contenu périmé servi). Une page ne vit jamais plus de six heures dans le cache (`expireTime`) | Oui, données structurées pour les restaurants, hreflang (phase 24) | Des millions de pages potentielles : on ne les pré-génère pas. `generateStaticParams` renvoie une liste **vide** (aucun compteur de consultations n'existe encore pour désigner les plus consultés, prompt 21) : chaque page est produite à la première visite puis servie par le cache. Un restaurant inexistant, suspendu, expiré ou archivé renvoie **404** (la même réponse dans tous les cas). L'état « ouvert maintenant » est un îlot client |
+| Accueil (`/`) | SSG, un pré-rendu par langue (phase 17) | Au déploiement | Oui (phase 24) | Contenu identique pour tous : logo, présentation en trois phrases, barre de recherche (formulaire HTML GET), lien vers la recherche complète, accès professionnel. La liste des restaurants proches est un **îlot client** (`NearbyRestaurants`) : le bouton « Autour de moi » (seul déclencheur de la demande de position) puis l'API publique `/api/search`, sans empêcher la mise en cache de la page |
+| Recherche (`/search`) | **SSG** (un pré-rendu par langue, réalisé en phase 16) : la page ne lit ni la base ni les cookies ; la position, la liste des pays et les résultats (position, nom, zone) sont demandés par le navigateur aux API publiques en lecture `/api/search` et `/api/geography/*` | Aucune (la donnée sous-jacente est mise en cache) | Oui (phase 24 : le prompt prévaut sur le `noindex` prévu à la conception). Les variantes avec paramètres ont la même adresse canonique `/search` | Les résultats dépendent des paramètres de l'URL. Les placer dans le HTML évite un aller-retour réseau supplémentaire sur connexion lente. Les résultats, chargés par le navigateur, ne sont pas dans le HTML indexé |
+| Restaurant (`/restaurants/[slug]`) | **ISR** (phase 17) | `revalidate = 600` (dix minutes) et **invalidation à la demande** par l'étiquette `restaurant:<identifiant d'URL>` à chaque modification du restaurant, de ses photos, de ses menus ou de son statut (`expire: 0` : plus aucun contenu périmé servi). Une page ne vit jamais plus de six heures dans le cache (`expireTime`) | Oui, données structurées et hreflang (phase 24) | Des millions de pages potentielles : on ne les pré-génère pas. `generateStaticParams` renvoie une liste **vide** (aucun compteur de consultations n'existe encore pour désigner les plus consultés, prompt 21) : chaque page est produite à la première visite puis servie par le cache. Un restaurant inexistant, suspendu, expiré ou archivé renvoie **404** (la même réponse dans tous les cas). L'état « ouvert maintenant » est un îlot client |
 | Menus d'un restaurant (`/restaurants/[slug]/menus`) | ISR, même régime que la page du restaurant (phase 17) | Identique (même étiquette : une modification de menu régénère les deux pages) | Oui | Les quatre services avec leurs horaires et **tous** les plats (la page du restaurant n'en montre que quatre par service). L'état « ouvert maintenant » n'est jamais calculé dans le HTML mis en cache : il l'est par un petit îlot client à partir des horaires et du fuseau du restaurant |
 | Page hors connexion (`/offline`) | SSG | Au déploiement | Non | Pré-mise en cache par le service worker (ADR-010) |
 | Pages légales ou de contact (si décidées) | SSG | Au déploiement | Oui | Contenu stable |
@@ -61,7 +61,7 @@ Constats et décisions pris en écrivant les pages (vérifiés sur le serveur de
 2. **Un seul cache, une seule étiquette.** La lecture publique d'un restaurant (`unstable_cache`, dix minutes) et les pages ISR qui la lisent portent la même étiquette `restaurant:<identifiant d'URL>` (la lecture porte aussi l'étiquette `geography` : un import de géographie régénère les noms de zones). `revalidateRestaurantPages` (`src/lib/cache/restaurant-pages.ts`) l'invalide ; la page et la page des menus sont régénérées à la visite suivante.
 3. **Images : adresses signées pour 24 heures** (les seaux sont privés). Une page ISR peut être servie après son intervalle (« périmée pendant la régénération ») : `expireTime` (six heures, `next.config.ts`) borne cette durée, et les adresses valent bien plus (24 heures) : aucune image n'est servie expirée. Les adresses sont signées **dans** la lecture mise en cache : la page n'appelle jamais le stockage pendant son rendu.
 4. **Pages sans cookie, sans en-tête, sans paramètre de requête** (règles 1 à 4 de la section 1) : `/search` lit `?q=` **dans le navigateur** (`useSearchParam`) pour rester statique.
-5. **Métadonnées minimales** : titre et description par page (nom, localisation, mention du restaurant). Les balises d'indexation (`robots`, hreflang, URL canonique, données structurées) restent au prompt 24 : les pages gardent `noindex` jusque-là.
+5. **Métadonnées** : posées au prompt 17 (titre et description), complétées au prompt 24 (section 2.6).
 6. **Vérifications automatiques** : en-têtes de cache de chaque page publique (`s-maxage`, `x-nextjs-cache: HIT`, aucun cookie, jamais `private` ni `no-store`), sortie du build (la fiche et les menus sont des routes ISR `●` : `tests/security/build-output.test.ts`), sources (aucun `force-dynamic`, cookie, en-tête ni client de service dans les pages publiques : `tests/security/public-pages.test.ts`).
 7. **Langues désactivées par l'administration (phase 22).** Le gabarit lit ce réglage (`platform_public_settings`) à travers un cache **sans durée**, étiqueté `platform-settings` : une durée aurait fait régénérer périodiquement toutes les pages, accueil et recherche compris. Ces pages restent statiques ; elles ne sont refaites que lorsque l'administration change les langues (invalidation à la demande). Vérifié par `tests/security/build-output.test.ts`.
 
@@ -91,8 +91,9 @@ Constats et décisions pris en écrivant les pages (vérifiés sur le serveur de
 
 | Fichier | Mode | Détail |
 | --- | --- | --- |
-| `sitemap.ts` | ISR, régénération quotidienne (proposition) | Index de plans de site découpés en lots (la limite du protocole est de cinquante mille adresses par fichier), uniquement les restaurants éligibles, avec les variantes de langue |
-| `robots.ts` | Statique | Interdit l'indexation de `/api`, des espaces privés et de l'authentification ; indique le plan de site |
+| `sitemap.ts` | ISR, régénéré au plus tôt toutes les heures (phase 24) | Fichiers « /sitemap/0.xml », « /sitemap/1.xml »… (500 restaurants par fichier, très en dessous des 50 000 adresses du protocole), uniquement les restaurants éligibles, avec les versions par langue et la date de dernière modification. Pas d'index « /sitemap.xml » : `robots.txt` cite chaque fichier |
+| `robots.ts` | ISR, une heure (phase 24 : la liste des fichiers du plan de site dépend du nombre de restaurants) | Interdit `/api`, les espaces privés, l'authentification et la page de démonstration dans les cinq langues ; cite les fichiers du plan de site |
+| `restaurants/[slug]/share-image` | ISR à la demande, dix minutes, étiquette du restaurant (phase 24) | Image d'aperçu des partages : photo principale recadrée en JPEG 1200 × 630 px, 300 Ko au plus ; renvoi vers l'image par défaut sans photo ; 404 pour un restaurant inéligible |
 | `manifest.ts` | Statique | Nom, icônes, couleurs issues des jetons du design system, `display` autonome |
 
 ### 2.5. Routes d'API
@@ -108,12 +109,24 @@ Les mutations passent par des actions serveur ; `src/app/api` ne contient que 
 | `POST /api/webhooks/[prestataire]` | Dynamique | Aucun | Corps brut lu pour la vérification de signature ; réponse rapide |
 | `GET /api/cron/[tâche]` | Dynamique | Aucun | Secret vérifié ; tâche idempotente |
 
+### 2.6. Référencement (phase 24)
+
+Code : `src/features/seo`. Décisions et constats (vérifiés sur le serveur de production, `tests/e2e/seo.spec.ts`) :
+
+1. **Métadonnées par page publique et par langue** : titre et description traduits, adresse canonique, `hreflang` pour les langues proposées au public et `x-default` (le français), aperçu de partage (Open Graph) et carte Twitter. Les chemins sont identiques dans toutes les langues, seule la langue les précède (question 27 d'[architecture.md](architecture.md)). Une langue désactivée par l'administration n'a ni lien ni entrée au plan de site.
+2. **Adresses absolues** construites à partir de `NEXT_PUBLIC_SITE_URL`, jamais à partir d'un en-tête de requête. En production : « https://www.voiresto.com ».
+3. **Espaces privés et authentification** : `noindex, nofollow` posé par leurs trois gabarits ; interdits aussi dans `robots.txt` (qui ne protège rien : l'accès reste contrôlé par le serveur).
+4. **Données structurées** (`Restaurant`) : nom, description, adresse, position, téléphone, horaires des services (tous les jours, comme « ouvert maintenant »), image et menus ; une information absente est omise. La position est lue à part : le cliché de la page ne la contient pas. Le texte est passé en enfant du bloc `<script type="application/ld+json">`, après remplacement de `<`, `>`, `&`, U+2028 et U+2029 par leurs séquences JSON.
+5. **Image d'aperçu** : adresse stable (les adresses signées des photos expirent), avec un paramètre qui change avec la photo. La lecture de la photo ne déclare pas `cache: 'no-store'` : Next.js refuse une lecture sans cache dans une route gardée en cache, et l'image n'était alors jamais produite (corrigé pendant la phase, avec ses tests).
+6. **Plan de site pendant la construction** : sans base joignable (intégration continue), il ne contient que les pages fixes ; en service, un échec de lecture est une erreur et la version précédente reste servie.
+7. **Limite connue** : un restaurant devenu inéligible reste au plus une heure dans le plan de site ; sa page, elle, répond « introuvable » en dix minutes au plus.
+
 ## 3. Invalidation du cache
 
 | Événement | Contenu invalidé |
 | --- | --- |
 | Modification des informations, des photos ou des menus d'un restaurant | Étiquette du restaurant (page, menus) |
-| Changement de statut (activation, désactivation, suspension, expiration) | Étiquette du restaurant et plan de site |
+| Changement de statut (activation, désactivation, suspension, expiration) | Étiquette du restaurant (le plan de site, lui, suit au plus tard dans l'heure) |
 | Import géographique | Étiquette de la géographie |
 | Expiration traitée par la tâche planifiée | Étiquettes des restaurants concernés, par lots bornés |
 

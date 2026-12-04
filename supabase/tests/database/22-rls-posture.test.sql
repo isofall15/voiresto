@@ -130,7 +130,7 @@ select is(
    where n.nspname = 'public'
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
-  'admin_attach_locality,admin_begin_refund,admin_create_price_version,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,platform_public_settings,search_nearby_restaurants,search_nearby_with_sponsored,search_restaurants',
+  'admin_attach_locality,admin_begin_refund,admin_create_price_version,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,platform_public_settings,public_sitemap_restaurants,search_nearby_restaurants,search_nearby_with_sponsored,search_restaurants',
   'liste fermée des fonctions du schéma exposé exécutables par les rôles de l''API : recherche (phases 16 et 22) et administration (phases 21 et 22), aucune autre RPC');
 
 select is(

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
 import { RestaurantPage } from '@/features/public-pages/components/RestaurantPage';
 import { loadPublicRestaurant } from '@/features/public-pages/queries/load-public-restaurant';
-import { locationText } from '@/features/public-pages/services/location-text';
+import { RestaurantJsonLd } from '@/features/seo/components/RestaurantJsonLd';
+import { restaurantSeo } from '@/features/seo/services/page-seo';
 import { isSupportedLocale } from '@/i18n/config';
 import { requireLocale } from '@/i18n/request-locale';
 
@@ -28,14 +28,7 @@ export async function generateMetadata({ params }: RestaurantPageParams): Promis
   const restaurant = await loadPublicRestaurant(slug);
   if (!restaurant) return {};
 
-  const t = await getTranslations({ locale, namespace: 'publicPages.restaurant.meta' });
-  const place = locationText(restaurant, locale);
-  return {
-    title: t('title', { name: restaurant.name }),
-    description: place
-      ? t('description', { name: restaurant.name, place })
-      : t('descriptionNoPlace', { name: restaurant.name }),
-  };
+  return restaurantSeo(locale, restaurant);
 }
 
 export default async function PublicRestaurantPage({ params }: RestaurantPageParams) {
@@ -45,5 +38,10 @@ export default async function PublicRestaurantPage({ params }: RestaurantPagePar
   const restaurant = await loadPublicRestaurant(slug);
   if (!restaurant) notFound();
 
-  return <RestaurantPage restaurant={restaurant} locale={locale} />;
+  return (
+    <>
+      <RestaurantPage restaurant={restaurant} locale={locale} />
+      <RestaurantJsonLd restaurant={restaurant} locale={locale} />
+    </>
+  );
 }

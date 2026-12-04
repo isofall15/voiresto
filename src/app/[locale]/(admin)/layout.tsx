@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -7,6 +8,9 @@ import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
 
 type AdminLayoutProps = LocaleParams & { children: ReactNode };
+
+// Espace privé d'administration : jamais indexé par les moteurs de recherche (prompt 24).
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // Gabarit commun à tout l'espace d'administration, y compris la page de double authentification : une session valable est
 // exigée ici ; le compte d'administration, le second facteur et la permission le sont par le gabarit de la console et par

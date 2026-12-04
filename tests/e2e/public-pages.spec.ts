@@ -495,12 +495,19 @@ test.describe('sécurité des pages publiques', () => {
       '"latitude"',
       '"longitude"',
     ];
+    // Depuis le prompt 24, la position du COMMERCE est publiée dans les données structurées de la page du restaurant : ce seul
+    // objet « GeoCoordinates » est retiré avant le contrôle (écrit tel quel ou échappé dans les données de la page). Partout
+    // ailleurs, et sur la page des menus, une position reste interdite.
+    const publishedPosition = /\\*"geo\\*":\{\\*"@type\\*":\\*"GeoCoordinates\\*",\\*"latitude\\*":-?[\d.]+,\\*"longitude\\*":-?[\d.]+\}/g;
     for (const suffix of ['', '/menus']) {
       const html = await request.get(`${restaurantPath(slug)}${suffix}`);
       expect(html.status()).toBe(200);
       const rsc = await request.get(`${restaurantPath(slug)}${suffix}`, { headers: { RSC: '1' } });
-      for (const body of [await html.text(), await rsc.text()]) {
-        for (const marker of forbidden) expect(body, `« ${marker} » dans ${slug}${suffix}`).not.toContain(marker);
+      const bodies = [await html.text(), await rsc.text()];
+      if (suffix === '') expect(bodies[0]).toMatch(publishedPosition);
+      for (const body of bodies) {
+        const checked = suffix === '' ? body.replace(publishedPosition, '') : body;
+        for (const marker of forbidden) expect(checked, `« ${marker} » dans ${slug}${suffix}`).not.toContain(marker);
         expect(body).not.toMatch(/"status":\s*"(active|pending_payment|suspended|draft)"/);
       }
     }

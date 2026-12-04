@@ -824,6 +824,11 @@ isOneToOne: false
 "process_payment_webhook":
 { Args: { "p_amount_minor"?: number,"p_currency_code"?: string,"p_event_id": string,"p_event_type": string,"p_failure_code"?: string,"p_internal_reference": string,"p_payload": Json,"p_provider_code": string,"p_provider_reference"?: string,"p_request_id"?: string }; Returns: Json
                            },
+"public_sitemap_restaurants":
+{ Args: { "p_limit": number,"p_offset": number }; Returns: {
+              "last_modified": string,"slug": string,"total": number
+            }[]
+                           },
 "search_nearby_restaurants":
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string

@@ -12,7 +12,8 @@ test.describe("page d'accueil", () => {
 
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/fr$/);
-    await expect(page).toHaveTitle('Voiresto');
+    // Titre propre à l'accueil depuis le référencement (prompt 24) ; auparavant le titre commun « Voiresto ».
+    await expect(page).toHaveTitle('Voiresto | Restaurants près de chez vous');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page.getByRole('heading', { level: 1, name: 'Voiresto' })).toBeVisible();
   });

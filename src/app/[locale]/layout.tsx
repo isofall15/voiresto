@@ -5,6 +5,7 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { defaultLocale, getDirection, isSupportedLocale, locales } from '@/i18n/config';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
+import { clientEnv } from '@/lib/env/client';
 import { getEnabledLocales } from '@/lib/platform/public-settings';
 import '../globals.css';
 
@@ -22,11 +23,12 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   if (!isSupportedLocale(locale)) return {};
 
   const t = await getTranslations({ locale, namespace: 'seo' });
+  // Valeurs de repli. Chaque page publique écrit les siennes (features/seo) ; les espaces privés et d'authentification sont
+  // déclarés « noindex » par leurs gabarits.
   return {
+    metadataBase: new URL(clientEnv.NEXT_PUBLIC_SITE_URL),
     title: t('defaultTitle'),
     description: t('defaultDescription'),
-    // Pages provisoires : ne pas les faire indexer par les moteurs de recherche.
-    robots: { index: false, follow: false },
   };
 }
 

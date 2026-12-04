@@ -338,6 +338,22 @@ La migration a été appliquée **avant** l'envoi du code : elle n'efface aucun
 
 **E-mails d'authentification (même jour, après l'envoi du code).** Le propriétaire a collé les trois modèles et les trois objets dans le tableau de bord de production. Le premier essai a été refusé (objet de plus de 255 caractères) : les objets ont été raccourcis, puis enregistrés. Vérification par le propriétaire avec son compte, langue préférée réglée sur l'anglais : l'e-mail de réinitialisation du mot de passe est arrivé **en anglais**.
 
+### 04/12/2026 : migration de la phase 24 (référencement), production
+
+Sur accord du propriétaire (« Oui, production » à la question précise posée avant d’écrire). **Production (Irlande) seulement** : la préproduction **n’a reçu aucune des migrations des phases 20 à 24**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 41 migrations appliquées ; 1 restaurant, 0 visible, 2 comptes, 0 plat |
+| Identification | La politique de sécurité (CSP) de `www.voiresto.com` désigne le projet visé |
+| Avant écriture (lecture seule) | Une seule migration en attente (`db push --dry-run`), `20261204170000_seo_sitemap` |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (42 migrations) |
+| Contrôles (lecture seule) | [scripts/admin/hosted-check-seo.sql](../../scripts/admin/hosted-check-seo.sql) : **6 contrôles sur 6 « ok »**. Le premier essai a échoué parce que le contrôle appelait la fonction, que le compte de lecture n’a pas le droit d’exécuter (voulu) : le contrôle compare désormais la vue ; données inchangées (1 restaurant, 2 comptes) |
+| Site après application | Accueil, recherche, inscription, connexion et liste des pays en réponse 200 |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+La migration a été appliquée **avant** l’envoi du code : elle n’ajoute qu’une vue et une fonction. Après l’envoi, vérifier que l’adresse canonique et `/robots.txt` donnent « https://www.voiresto.com » (variable `NEXT_PUBLIC_SITE_URL` de Vercel), puis `/sitemap/0.xml`.
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

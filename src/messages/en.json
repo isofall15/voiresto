@@ -1030,7 +1030,17 @@
   },
   "seo": {
     "defaultTitle": "Voiresto",
-    "defaultDescription": "Find the restaurants closest to you."
+    "defaultDescription": "Find the restaurants closest to you.",
+    "home": {
+      "title": "Voiresto | Restaurants near you",
+      "description": "Find the restaurants closest to you in Africa: menus, opening hours and contact by WhatsApp or phone."
+    },
+    "search": {
+      "title": "Find a restaurant | Voiresto",
+      "description": "Search for a restaurant around you, by name or by neighbourhood, and see its menus and opening hours."
+    },
+    "imageAlt": "Voiresto, your food guide in Africa",
+    "restaurantImageAlt": "Photo of the restaurant {name}"
   },
   "profile": {
     "title": "My profile",
