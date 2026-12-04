@@ -361,6 +361,8 @@ Valeurs initiales proposées, à calibrer pendant les tests de la phase 12 :
 
 **Conséquences.** Le service worker est une surface de sécurité (contenu mis en cache) et de maintenance (mises à jour) : il est couvert par des tests de parcours hors connexion.
 
+**Réalisé (phase 25).** Ni `@serwist/next` (webpack) ni `@serwist/turbopack` : le paquet `serwist` seul, assemblé par un script après `next build`. Choix, stratégies et poids : [runbooks/pwa.md](runbooks/pwa.md).
+
 ### ADR-011 — Internationalisation native par segment de route
 
 **Contexte.** Cinq langues dès la conception, dont l'arabe en écriture de droite à gauche, avec URL localisées et balises hreflang (cahier, parties 8 et 12). Aucun texte d'interface ne doit figurer dans les composants (CLAUDE.md, section 1).

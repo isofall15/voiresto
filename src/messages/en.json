@@ -1581,5 +1581,39 @@
   },
   "ads": {
     "label": "Advertisement"
+  },
+  "pwa": {
+    "banner": {
+      "offline": "No internet connection"
+    },
+    "update": {
+      "available": "New version available",
+      "apply": "Update"
+    },
+    "install": {
+      "title": "Install Voiresto on this phone",
+      "action": "Install",
+      "dismiss": "Later"
+    },
+    "saved": {
+      "title": "Saved data",
+      "updated": "Updated on {date}"
+    },
+    "recent": {
+      "title": "Recently viewed restaurants",
+      "empty": "No saved restaurant yet.",
+      "saved": "Saved data from {date}",
+      "restaurant": "View restaurant",
+      "menus": "View menu"
+    },
+    "guard": {
+      "message": "No connection: payments and changes are unavailable. Try again when the connection is back."
+    },
+    "page": {
+      "metaTitle": "Offline | Voiresto",
+      "title": "You are offline",
+      "hint": "Check your connection. Restaurants you have already viewed are still available below.",
+      "retry": "Try again"
+    }
   }
 }

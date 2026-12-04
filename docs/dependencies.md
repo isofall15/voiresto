@@ -84,6 +84,9 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@playwright/test` | 1.65.0 | Tests de parcours. Le paquet « playwright » du prompt est la bibliothèque seule ; `@playwright/test` est le lanceur de tests qui l'embarque. |
 | `@axe-core/playwright` | 4.14.0 | Vérification automatique de l'accessibilité dans les parcours. Licence MPL-2.0 : usage de développement uniquement, non distribué dans le bundle. |
 | `prettier` | 3.10.1 | Mise en forme du code (`.prettierrc`). |
+| `serwist` | 9.6.0 | Phase 25 : stratégies de cache du service worker. **Justification :** demandé par le cahier (partie 11.3) ; écrire à la main précache, expiration et repli hors connexion serait une source de défauts durables sur les appareils. Son code est assemblé dans `public/sw.js` : il est **livré au navigateur** (choix et poids : [runbooks/pwa.md](runbooks/pwa.md)). Dépendance de développement dans `package.json` : le serveur n’en lit rien. |
+| `esbuild` | 0.28.2 | Phase 25 : assemble `src/app/sw.ts` en un seul fichier après `next build`. Déjà présent dans l’arbre par l’outillage de test, déclaré pour ne pas dépendre d’un paquet transitif. Script d’installation **refusé** (`allowScripts`) : le binaire vient du paquet facultatif `@esbuild/<plateforme>`. |
+| `@next/env` | 16.4.6 | Phase 25 : le script du service worker lit les variables d’environnement comme Next.js. Même version que `next`. |
 | `axe-core` | 4.14.0 | Phase 4 : moteur d'accessibilité des tests de composants (Vitest et jsdom). `@axe-core/playwright` l'embarque déjà pour les parcours, mais les tests de composants l'appellent directement : version identique, déclarée explicitement pour ne pas dépendre d'un paquet transitif. Licence MPL-2.0 : développement uniquement, non distribué. |
 
 ### Vérifications effectuées (développement)
@@ -108,25 +111,16 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@axe-core/playwright` | MPL-2.0 | 15/10/2026 | 18/11/2026 | 25 880 193 | 47 Ko | 1 |
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
 | `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
+| `serwist` | MIT | 25/11/2026 | non relevée | 1 019 000 environ | 1,1 Mo | 2 |
+| `esbuild` | MIT | 08/08/2026 | non relevée | 439 000 000 environ | 147 Ko (plus le binaire de la plateforme) | 0 |
+| `@next/env` (16.4.6) | MIT | avec `next` 16.4.6 | non relevée | non relevé | 12 Ko | 0 |
 | `supabase` | MIT | 09/11/2026 (3.1.0) | 19/11/2026 | 9 287 737 | 12,7 Ko (lanceur) + 143 Mo par plateforme (binaire, paquet `@supabase/cli-<plateforme>` installé automatiquement) | 2 (`jose`, `eciesjs`, tous deux MIT) |
 
 Ces paquets ne sont jamais embarqués dans le bundle livré aux visiteurs. Versions de `sharp` (dépendance de production depuis le prompt 24) et d'`axe-core` vérifiées par `npm view` le 19/11/2026 (publiées depuis plus de sept jours, dépôts actifs, non archivés, non dépréciés).
 
 ## 5. Dépendances prévues, non installées
 
-Existence et pairs vérifiés ; l'installation a lieu au prompt indiqué, avec une nouvelle vérification.
-
-| Paquet | Version vérifiée | Installation | Note |
-| --- | --- | --- | --- |
-| `serwist` | 9.5.15 | Prompt 25 | Service worker (PWA). Version 9.5.15 identique à celle de `@serwist/next`. |
-| `@serwist/next` | 9.5.15 | Prompt 25 | Intégration de Serwist à Next.js (pairs `next >=14`, `react >=18`, `typescript >=5`, `@serwist/cli ^9.5.15`). Compatibilité avec Turbopack à vérifier : `@serwist/turbopack` existe aussi (ADR-010). |
-
-Le CLI Supabase, annoncé ici en phase 2, est installé depuis la phase 5 (voir la section 4 et la décision 12 de la section 6).
-
-| Paquet prévu | Licence | Publiée le | Activité du dépôt | Téléchargements par semaine | Taille décompressée | Dépendances directes |
-| --- | --- | --- | --- | --- | --- | --- |
-| `serwist` | MIT | 17/11/2026 | 17/11/2026 | 1 105 950 | 1,0 Mo | 2 |
-| `@serwist/next` | MIT | 17/11/2026 | 17/11/2026 | 657 171 | 143 Ko | 10 |
+Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (section 4) ; `@serwist/next`, envisagé alors, **n’est pas installé** : son greffon est lié à webpack alors que le projet construit avec Turbopack ([runbooks/pwa.md](runbooks/pwa.md), section 1). Le CLI Supabase est installé depuis la phase 5 (section 4 et décision 12 de la section 6).
 
 ## 6. Décisions de compatibilité et écarts avec le prompt P02
 

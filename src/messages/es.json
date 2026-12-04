@@ -1581,5 +1581,39 @@
   },
   "ads": {
     "label": "Publicidad"
+  },
+  "pwa": {
+    "banner": {
+      "offline": "Sin conexión a Internet"
+    },
+    "update": {
+      "available": "Nueva versión disponible",
+      "apply": "Actualizar"
+    },
+    "install": {
+      "title": "Instala Voiresto en este teléfono",
+      "action": "Instalar",
+      "dismiss": "Más tarde"
+    },
+    "saved": {
+      "title": "Datos guardados",
+      "updated": "Actualizados el {date}"
+    },
+    "recent": {
+      "title": "Últimos restaurantes consultados",
+      "empty": "Todavía no hay ningún restaurante guardado.",
+      "saved": "Datos guardados el {date}",
+      "restaurant": "Ver el restaurante",
+      "menus": "Ver el menú"
+    },
+    "guard": {
+      "message": "Sin conexión: los pagos y los cambios no están disponibles. Inténtalo de nuevo cuando vuelva la conexión."
+    },
+    "page": {
+      "metaTitle": "Sin conexión | Voiresto",
+      "title": "No tienes conexión",
+      "hint": "Comprueba tu conexión. Los restaurantes que ya has consultado siguen visibles abajo.",
+      "retry": "Reintentar"
+    }
   }
 }

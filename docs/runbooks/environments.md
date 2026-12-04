@@ -356,6 +356,8 @@ La migration a été appliquée **avant** l’envoi du code : elle n’ajoute qu
 
 **Vérifié en ligne le 04/12/2026** (commit `231bb54`) : adresse canonique et plan de site en « https://www.voiresto.com », `/robots.txt` qui cite `/sitemap/0.xml` (10 adresses : aucun restaurant visible), connexion en « noindex », image d’aperçu par défaut. La page et l’image d’aperçu d’un restaurant **n’ont pas été vues en ligne** (aucun restaurant visible).
 
+**Google Search Console (04/12/2026) :** propriété « domaine » `voiresto.com` validée par un enregistrement TXT `google-site-verification` ajouté chez Vercel par le propriétaire (**ne jamais le supprimer**) ; plan de site `/sitemap/0.xml` envoyé. Google affichait aussitôt « Impossible de récupérer le sitemap » alors que le fichier répond correctement : à revérifier quelques jours plus tard (si le message reste : « Inspection de l’URL », test en ligne).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

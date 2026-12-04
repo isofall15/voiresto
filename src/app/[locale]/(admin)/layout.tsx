@@ -4,6 +4,7 @@ import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { OfflineGuard } from '@/features/offline/components/OfflineGuard';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function AdminLayout({ children, params }: AdminLayoutProps) {
   const locale = await requireLocale(params);
   await requireUserOrRedirect(locale);
-  const { admin, auth, errors, geography, subscriptions } = await getMessages();
+  const { admin, auth, errors, geography, subscriptions, pwa } = await getMessages();
 
   return (
     <NextIntlClientProvider
@@ -31,10 +32,11 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
         geography: { select: geography.select },
         // Noms des moyens de paiement (page « Tarifs »).
         subscriptions: { methods: subscriptions.methods },
+        pwa: { guard: pwa.guard },
       }}
     >
       <Header />
-      {children}
+      <OfflineGuard>{children}</OfflineGuard>
       <Footer />
     </NextIntlClientProvider>
   );

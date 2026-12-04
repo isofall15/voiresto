@@ -17,6 +17,9 @@ const exclusiveSpec = /\.exclusive\.spec\.ts$/;
 // Parcours du référencement : il publie des restaurants visibles. La recherche « autour de moi » n'a pas de rayon et son
 // parcours compte les siens : il tourne donc APRÈS les groupes mobile et ordinateur (tests/security/e2e-search-isolation.test.ts).
 const seoSpec = /[\\/]seo\.spec\.ts$/;
+// Application installable (prompt 25) : seuls parcours qui autorisent le service worker. Ils publient un restaurant et
+// réécrivent public/sw.js (essai de mise à jour) : ils tournent en tout dernier.
+const pwaSpec = /[\\/]pwa\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -40,11 +43,15 @@ export default defineConfig({
     // Animations coupées : l'interface respecte prefers-reduced-motion (indicateur de chargement immobile). Un indicateur
     // animé fait produire des images en continu au navigateur sans interface (rendu logiciel) pendant chaque attente.
     reducedMotion: 'reduce',
+    // Service workers bloqués : une page servie depuis le cache de l'appareil fausserait les parcours (publication,
+    // suspension, expiration), et les requêtes interceptées (page.route) ne les traverseraient plus. Le projet « pwa » les
+    // autorise.
+    serviceWorkers: 'block',
   },
   // Mobile d'abord (CLAUDE.md, section 7), puis ordinateur.
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec] },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec] },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec, pwaSpec] },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec, pwaSpec] },
     {
       // Après les parcours de recherche (voir seoSpec). Pour ne lancer que ce groupe : --project=seo-mobile --no-deps.
       name: 'seo-mobile',
@@ -64,6 +71,13 @@ export default defineConfig({
       testMatch: exclusiveSpec,
       use: { ...devices['Pixel 7'] },
       dependencies: ['mobile', 'desktop', 'dev', 'seo-mobile', 'seo-desktop'],
+    },
+    {
+      // En tout dernier (voir pwaSpec). Pour ne lancer que ce projet : --project=pwa --no-deps.
+      name: 'pwa',
+      testMatch: pwaSpec,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['exclusive'],
     },
     {
       // Le serveur de développement compile chaque page à la première visite : délais élargis.

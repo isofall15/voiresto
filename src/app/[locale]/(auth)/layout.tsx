@@ -4,6 +4,7 @@ import { getMessages } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { OfflineGuard } from '@/features/offline/components/OfflineGuard';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 
 type AuthLayoutProps = LocaleParams & { children: ReactNode };
@@ -15,12 +16,12 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 // reçoivent leurs textes (« auth ») et les erreurs (« errors »), et seulement eux, pour garder les pages légères.
 export default async function AuthLayout({ children, params }: AuthLayoutProps) {
   const locale = await requireLocale(params);
-  const { auth, errors } = await getMessages();
+  const { auth, errors, pwa } = await getMessages();
 
   return (
-    <NextIntlClientProvider locale={locale} messages={{ auth, errors }}>
+    <NextIntlClientProvider locale={locale} messages={{ auth, errors, pwa: { guard: pwa.guard } }}>
       <Header />
-      {children}
+      <OfflineGuard>{children}</OfflineGuard>
       <Footer />
     </NextIntlClientProvider>
   );

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { collectBrandFiles, findBrandLeaks, root } from './helpers';
 
@@ -18,6 +19,36 @@ describe('sortie du build (.next)', () => {
     expect(brandFiles.length).toBeGreaterThan(1);
 
     expect(findBrandLeaks(buildDir, brandFiles)).toEqual([]);
+  });
+});
+
+// Application installable (prompt 25) : le service worker et ce qu'il garde dès l'installation restent petits, et ne
+// contiennent aucune page privée ni aucune route d'API.
+describe('sortie du build : service worker (public/sw.js)', () => {
+  const worker = () => readFileSync(join(root, 'public', 'sw.js'), 'utf8');
+  const precached = () => [...worker().matchAll(/url:"([^"]+)",revision/g)].map((match) => match[1] as string);
+  const fileOf = (url: string) => {
+    if (url.startsWith('/_next/')) return join(root, '.next', url.slice('/_next/'.length));
+    if (url.endsWith('/offline')) return join(root, '.next', 'server', 'app', `${url.slice(1)}.html`);
+    return join(root, 'public', url.slice(1));
+  };
+
+  it('existe, avec la page hors connexion de chaque langue', () => {
+    for (const locale of ['fr', 'en', 'es', 'pt', 'ar']) expect(precached()).toContain(`/${locale}/offline`);
+  });
+
+  it('n’installe que la page hors connexion, ses fichiers et l’icône : aucune autre page, aucune API', () => {
+    const other = precached().filter(
+      (url) => !url.startsWith('/_next/static/') && !/^\/(?:fr|en|es|pt|ar)\/offline$/.test(url) && url !== '/icons/icon-192.png',
+    );
+    expect(other).toEqual([]);
+  });
+
+  it('poids : service worker de 20 Ko au plus et 320 Ko au plus à l’installation, une fois compressés', () => {
+    const size = (path: string) => gzipSync(readFileSync(path)).length;
+    expect(size(join(root, 'public', 'sw.js'))).toBeLessThanOrEqual(20 * 1024);
+    const total = precached().reduce((sum, url) => sum + size(fileOf(url)), 0);
+    expect(total).toBeLessThanOrEqual(320 * 1024);
   });
 });
 

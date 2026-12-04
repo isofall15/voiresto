@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { SavedCopy } from '@/features/offline/components/SavedCopy';
 import { RestaurantMenusPage } from '@/features/public-pages/components/RestaurantMenusPage';
 import { loadPublicRestaurant } from '@/features/public-pages/queries/load-public-restaurant';
+import { locationText } from '@/features/public-pages/services/location-text';
 import { menusSeo } from '@/features/seo/services/page-seo';
 import { isSupportedLocale } from '@/i18n/config';
 import { requireLocale } from '@/i18n/request-locale';
@@ -31,5 +33,16 @@ export default async function PublicRestaurantMenusPage({ params }: MenusPagePar
   const restaurant = await loadPublicRestaurant(slug);
   if (!restaurant) notFound();
 
-  return <RestaurantMenusPage restaurant={restaurant} locale={locale} />;
+  return (
+    <>
+      <SavedCopy
+        slug={restaurant.slug}
+        name={restaurant.name}
+        place={locationText(restaurant, locale)}
+        locale={locale}
+        kind="menus"
+      />
+      <RestaurantMenusPage restaurant={restaurant} locale={locale} />
+    </>
+  );
 }

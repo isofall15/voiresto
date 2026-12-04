@@ -1581,5 +1581,39 @@
   },
   "ads": {
     "label": "Publicité"
+  },
+  "pwa": {
+    "banner": {
+      "offline": "Pas de connexion Internet"
+    },
+    "update": {
+      "available": "Nouvelle version disponible",
+      "apply": "Mettre à jour"
+    },
+    "install": {
+      "title": "Installer Voiresto sur ce téléphone",
+      "action": "Installer",
+      "dismiss": "Plus tard"
+    },
+    "saved": {
+      "title": "Données enregistrées",
+      "updated": "Mises à jour le {date}"
+    },
+    "recent": {
+      "title": "Derniers restaurants consultés",
+      "empty": "Aucun restaurant enregistré pour le moment.",
+      "saved": "Données enregistrées le {date}",
+      "restaurant": "Voir le restaurant",
+      "menus": "Voir le menu"
+    },
+    "guard": {
+      "message": "Pas de connexion : le paiement et les modifications sont indisponibles. Réessayez quand la connexion sera revenue."
+    },
+    "page": {
+      "metaTitle": "Hors connexion | Voiresto",
+      "title": "Vous êtes hors connexion",
+      "hint": "Vérifiez votre connexion. Les restaurants déjà consultés restent visibles ci-dessous.",
+      "retry": "Réessayer"
+    }
   }
 }

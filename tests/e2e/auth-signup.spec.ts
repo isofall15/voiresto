@@ -330,16 +330,26 @@ test.describe('inscription', () => {
     await openSignUp(page);
     await fillSignUp(page, { email, phone: '+221771234567' });
 
-    await page.context().setOffline(true);
+    // La connexion tombe PENDANT l'envoi : coupée au moment où la demande part (depuis le prompt 25, un bouton est désactivé
+    // quand la connexion manque déjà avant l'envoi).
+    await page.route('**/fr/signup', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await page.context().setOffline(true);
+      return route.abort('internetdisconnected');
+    });
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await expect(page.getByText(/Connexion perdue/)).toBeVisible();
     await expect(page).toHaveURL(/\/fr\/signup$/);
     await expect(page.locator('#signup-email')).toHaveValue(email);
     await expect(page.locator('#signup-phone')).toHaveValue('+221771234567');
     await expect(page.locator('#signup-password')).toHaveValue(TEST_PASSWORD);
+    // Tant que la connexion manque : aucun nouvel envoi possible, avec le message qui l'explique.
+    await expect(page.getByRole('button', { name: 'Créer mon compte' })).toBeDisabled();
+    await expect(page.getByText(/le paiement et les modifications sont indisponibles/)).toBeVisible();
 
     // Nouvel essai une fois la connexion revenue (rejoué, comme un utilisateur, si le service répond « Une erreur est
     // survenue » : voir helpers/signup-flow.ts).
+    await page.unroute('**/fr/signup');
     await page.context().setOffline(false);
     await submitSignUp(page);
     await expect(page).toHaveURL(/\/fr\/verify-email$/);

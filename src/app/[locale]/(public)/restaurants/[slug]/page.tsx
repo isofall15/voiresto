@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { SavedCopy } from '@/features/offline/components/SavedCopy';
 import { RestaurantPage } from '@/features/public-pages/components/RestaurantPage';
 import { loadPublicRestaurant } from '@/features/public-pages/queries/load-public-restaurant';
+import { locationText } from '@/features/public-pages/services/location-text';
 import { RestaurantJsonLd } from '@/features/seo/components/RestaurantJsonLd';
 import { restaurantSeo } from '@/features/seo/services/page-seo';
 import { isSupportedLocale } from '@/i18n/config';
@@ -40,6 +42,13 @@ export default async function PublicRestaurantPage({ params }: RestaurantPagePar
 
   return (
     <>
+      <SavedCopy
+        slug={restaurant.slug}
+        name={restaurant.name}
+        place={locationText(restaurant, locale)}
+        locale={locale}
+        kind="restaurant"
+      />
       <RestaurantPage restaurant={restaurant} locale={locale} />
       <RestaurantJsonLd restaurant={restaurant} locale={locale} />
     </>

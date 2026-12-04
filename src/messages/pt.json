@@ -1581,5 +1581,39 @@
   },
   "ads": {
     "label": "Publicidade"
+  },
+  "pwa": {
+    "banner": {
+      "offline": "Sem ligação à Internet"
+    },
+    "update": {
+      "available": "Nova versão disponível",
+      "apply": "Atualizar"
+    },
+    "install": {
+      "title": "Instalar o Voiresto neste telefone",
+      "action": "Instalar",
+      "dismiss": "Mais tarde"
+    },
+    "saved": {
+      "title": "Dados guardados",
+      "updated": "Atualizados em {date}"
+    },
+    "recent": {
+      "title": "Últimos restaurantes consultados",
+      "empty": "Ainda não há nenhum restaurante guardado.",
+      "saved": "Dados guardados em {date}",
+      "restaurant": "Ver o restaurante",
+      "menus": "Ver o menu"
+    },
+    "guard": {
+      "message": "Sem ligação: os pagamentos e as alterações estão indisponíveis. Tente novamente quando a ligação voltar."
+    },
+    "page": {
+      "metaTitle": "Sem ligação | Voiresto",
+      "title": "Está sem ligação",
+      "hint": "Verifique a sua ligação. Os restaurantes já consultados continuam visíveis abaixo.",
+      "retry": "Tentar novamente"
+    }
   }
 }

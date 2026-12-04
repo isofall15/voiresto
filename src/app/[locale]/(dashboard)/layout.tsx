@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { NotificationsBar } from '@/features/notifications/components/NotificationsBar';
+import { OfflineGuard } from '@/features/offline/components/OfflineGuard';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
 
@@ -36,6 +37,7 @@ export default async function DashboardLayout({ children, params }: DashboardLay
     menus,
     subscriptions,
     notifications,
+    pwa,
   } = await getMessages();
 
   return (
@@ -56,11 +58,14 @@ export default async function DashboardLayout({ children, params }: DashboardLay
           error: notifications.error,
         },
         auth: { signOut: auth.signOut, errors: auth.errors, changePassword: auth.changePassword },
+        pwa: { guard: pwa.guard },
       }}
     >
       <Header />
-      <NotificationsBar supabase={session.supabase} userId={session.userId} />
-      {children}
+      <OfflineGuard>
+        <NotificationsBar supabase={session.supabase} userId={session.userId} />
+        {children}
+      </OfflineGuard>
       <Footer />
     </NextIntlClientProvider>
   );

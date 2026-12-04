@@ -81,6 +81,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: [...BASE_SECURITY_HEADERS] },
+      // Service worker (prompt 25) : le navigateur doit toujours revérifier s'il en existe une nouvelle version.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' }] },
       {
         source: PUBLIC_PAGES_SOURCE,
         headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }],

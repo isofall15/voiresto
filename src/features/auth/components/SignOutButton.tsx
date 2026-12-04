@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
+import { purgeLocalData } from '@/features/offline/services/purge';
 import type { Locale } from '@/i18n/config';
 import { hardNavigate } from '@/lib/utils/hard-navigate';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
@@ -39,6 +40,8 @@ export function SignOutButton({ locale }: SignOutButtonProps) {
     try {
       const result = await signOutAction({});
       if (result.ok) {
+        // Ce que le navigateur a gardé des consultations est effacé (n'échoue jamais).
+        await purgeLocalData();
         // Le verrou reste posé jusqu'au changement de page.
         hardNavigate(`/${locale}/login`);
         return;

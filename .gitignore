@@ -8,6 +8,8 @@
 /out/
 /build
 next-env.d.ts
+# Service worker : construit par « npm run build » (scripts/pwa/build-sw.mjs)
+/public/sw.js
 *.tsbuildinfo
 
 # Secrets : seul .env.example est versionné

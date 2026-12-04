@@ -1160,3 +1160,20 @@ Limites connues :
 
 `robots.txt` ne protège rien : chaque espace privé reste contrôlé par ses gardes côté serveur.
 
+## 33. Application installable et mode hors connexion (phase 25)
+
+Détail : [runbooks/pwa.md](runbooks/pwa.md).
+
+| Menace | Mesure | Test |
+| --- | --- | --- |
+| Donnée privée gardée sur un appareil partagé (tableau de bord, administration, authentification, API, paiement) | Liste blanche : seules les pages publiques de restaurant, les fichiers de l’application et les images publiques sont gardés ; réponses « no-store », « private » ou en échec jamais gardées ; aucune photo affichée par un espace privé | `cache-rules.test.ts`, `tests/e2e/pwa.spec.ts` |
+| Consultations visibles après déconnexion | Pages, photos et liste des consultations effacées à la déconnexion réussie | `SignOutPurge.test.tsx`, `recent-store.test.ts`, `pwa.spec.ts` |
+| Paiement ou modification partant sans réseau, ou plus tard à l’insu de la personne | Champs et boutons désactivés avec un message ; aucune file d’envoi différé ; seul le serveur confirme | `components.test.tsx`, `pwa.spec.ts` |
+| Information périmée prise pour à jour (horaires, prix d’un plat, restaurant suspendu) | Réseau d’abord ; une copie servie le dit, avec sa date ; copies de 30 jours au plus | `pwa.spec.ts` |
+| Service worker défectueux qui reste en place | `/sw.js` servi sans cache et vérifié sans le cache HTTP ; nouvelle version proposée ; procédure de retrait documentée | `pwa.spec.ts` |
+| Message envoyé au service worker pour lui faire garder une autre adresse | Seules les adresses de restaurant de notre origine et les images de la liste blanche sont acceptées | `cache-rules.test.ts` |
+
+Limite connue : un restaurant suspendu ou expiré reste lisible, **hors connexion seulement** (ou après 4 secondes sans réponse du réseau), sur un appareil qui l’avait consulté, avec la mention « Données enregistrées ».
+
+La politique de sécurité des contenus autorisait déjà `worker-src 'self'` et `manifest-src 'self'` : elle n’a pas été assouplie.
+

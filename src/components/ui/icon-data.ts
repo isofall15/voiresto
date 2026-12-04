@@ -9,6 +9,7 @@
 //    « WhatsApp » est une marque de son propriétaire : le pictogramme n'est utilisé que pour
 //    désigner le contact WhatsApp d'un restaurant.
 // Versions utilisées : lucide-static 1.76.0 et simple-icons 16.38.0.
+// « refresh » et « download » sont des tracés propres au projet (écrits dans le générateur).
 
 export type ShapeTag = 'path' | 'circle' | 'line' | 'polyline' | 'polygon' | 'rect' | 'ellipse';
 export type Shape = readonly [ShapeTag, Readonly<Record<string, string>>];
@@ -430,6 +431,23 @@ export const iconData = {
       ['line', { x1: '12', x2: '12', y1: '19', y2: '22' }],
       ['circle', { cx: '12', cy: '12', r: '7' }],
       ['circle', { cx: '12', cy: '12', r: '3' }],
+    ],
+  },
+  refresh: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M21 12a9 9 0 1 1-2.64-6.36' }],
+      ['path', { d: 'M21 3v6h-6' }],
+    ],
+  },
+  download: {
+    style: 'stroke',
+    directional: false,
+    shapes: [
+      ['path', { d: 'M12 3v12' }],
+      ['path', { d: 'm7 10 5 5 5-5' }],
+      ['path', { d: 'M5 21h14' }],
     ],
   },
   wifiOff: {

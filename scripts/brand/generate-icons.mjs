@@ -60,6 +60,23 @@ const ICONS = {
   // Recherche (prompt 16) : la loupe, et la position de l'appareil (« autour de moi »).
   search: { source: 'lucide', file: 'search' },
   locate: { source: 'lucide', file: 'locate-fixed' },
+  // Application installable (prompt 25) : « mettre à jour » et « installer ». Tracés propres au projet, écrits ici (aucun
+  // fichier à récupérer).
+  refresh: {
+    source: 'own',
+    shapes: [
+      ['path', { d: 'M21 12a9 9 0 1 1-2.64-6.36' }],
+      ['path', { d: 'M21 3v6h-6' }],
+    ],
+  },
+  download: {
+    source: 'own',
+    shapes: [
+      ['path', { d: 'M12 3v12' }],
+      ['path', { d: 'm7 10 5 5 5-5' }],
+      ['path', { d: 'M5 21h14' }],
+    ],
+  },
   // Pages publiques (prompt 17) : l'absence de connexion.
   wifiOff: { source: 'lucide', file: 'wifi-off' },
   // Abonnements et paiements (prompt 18) : payer, et attendre la confirmation.
@@ -94,12 +111,15 @@ const option = (name) => {
 const directories = { lucide: option('--lucide'), simple: option('--simple') };
 
 const entries = Object.entries(ICONS).map(([name, spec]) => {
-  const svg = readFileSync(join(directories[spec.source], `${spec.file}.svg`), 'utf8');
+  const shapes =
+    spec.source === 'own'
+      ? spec.shapes
+      : parseShapes(readFileSync(join(directories[spec.source], `${spec.file}.svg`), 'utf8'));
   return {
     name,
     style: spec.style ?? 'stroke',
     directional: spec.directional ?? false,
-    shapes: parseShapes(svg),
+    shapes,
   };
 });
 
@@ -127,6 +147,7 @@ const output = `// Fichier généré par scripts/brand/generate-icons.mjs : ne p
 //    « WhatsApp » est une marque de son propriétaire : le pictogramme n'est utilisé que pour
 //    désigner le contact WhatsApp d'un restaurant.
 // Versions utilisées : lucide-static 1.76.0 et simple-icons 16.38.0.
+// « refresh » et « download » sont des tracés propres au projet (écrits dans le générateur).
 
 export type ShapeTag = 'path' | 'circle' | 'line' | 'polyline' | 'polygon' | 'rect' | 'ellipse';
 export type Shape = readonly [ShapeTag, Readonly<Record<string, string>>];

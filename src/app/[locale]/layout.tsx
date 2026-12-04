@@ -1,13 +1,21 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { BRAND_NAME } from '@/components/brand/brand';
+import colors from '@/components/brand/brand-colors.json';
+import { AppNotices } from '@/features/offline/components/AppNotices';
+import { OfflineBanner } from '@/features/offline/components/OfflineBanner';
+import { manifestPath } from '@/features/offline/services/manifest';
 import { defaultLocale, getDirection, isSupportedLocale, locales } from '@/i18n/config';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 import { clientEnv } from '@/lib/env/client';
 import { getEnabledLocales } from '@/lib/platform/public-settings';
 import '../globals.css';
+
+// Couleur de la barre du navigateur et de l’application installée (charte).
+export const viewport: Viewport = { themeColor: colors.themeColor };
 
 // Seules les langues de la liste blanche sont générées au build. Le gabarit ne déclare PLUS `dynamicParams = false` (prompt 17) : pour
 // Next.js, un seul segment qui ferme ses paramètres ferme TOUTE la route, donc les pages de restaurants (/restaurants/[slug]), qui
@@ -29,6 +37,9 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
     metadataBase: new URL(clientEnv.NEXT_PUBLIC_SITE_URL),
     title: t('defaultTitle'),
     description: t('defaultDescription'),
+    // Application installable (prompt 25) : un manifeste par langue.
+    manifest: manifestPath(locale),
+    appleWebApp: { capable: true, title: BRAND_NAME, statusBarStyle: 'default' },
   };
 }
 
@@ -41,7 +52,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   if (!(await getEnabledLocales()).includes(locale)) redirect(`/${defaultLocale}`);
   // Seul ce petit extrait part au navigateur : les textes de la page d'erreur (src/app/[locale]/error.tsx), un composant
   // client qui doit pouvoir s'afficher même quand le reste de la page a échoué.
-  const { errors } = await getMessages();
+  const { errors, pwa } = await getMessages();
 
   return (
     <html lang={locale} dir={getDirection(locale)}>
@@ -50,9 +61,14 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
             un composant client a besoin, pour garder les pages légères. */}
         <NextIntlClientProvider
           locale={locale}
-          messages={{ errors: { boundary: errors.boundary } }}
+          messages={{
+            errors: { boundary: errors.boundary },
+            pwa: { banner: pwa.banner, update: pwa.update, install: pwa.install, saved: pwa.saved, recent: pwa.recent },
+          }}
         >
+          <OfflineBanner />
           {children}
+          <AppNotices />
         </NextIntlClientProvider>
       </body>
     </html>

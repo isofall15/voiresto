@@ -49,3 +49,19 @@ describe('isolement du parcours de recherche', () => {
     expect(exclusive?.dependencies ?? []).toEqual(expect.arrayContaining(namesOf(seoProjects)));
   });
 });
+
+// Application installable (prompt 25). Le service worker sert des pages gardées sur l'appareil : il ne doit exister que dans
+// les parcours qui l'éprouvent, et ceux-ci (restaurant publié, public/sw.js réécrit le temps d'un essai) tournent en dernier.
+describe('isolement des parcours de l’application installable', () => {
+  const pwaProjects = projectsRunning('pwa.spec.ts');
+
+  it('service workers bloqués pour tous les parcours', () => {
+    expect(config.use?.serviceWorkers).toBe('block');
+    expect(projects.filter((project) => project.use?.serviceWorkers !== undefined)).toEqual([]);
+  });
+
+  it('les parcours de l’application installable sont joués une fois, après les réglages communs', () => {
+    expect(namesOf(pwaProjects)).toEqual(['pwa']);
+    expect(pwaProjects[0]?.dependencies ?? []).toContain('exclusive');
+  });
+});
