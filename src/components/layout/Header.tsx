@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/i18n/navigation';
+import { getEnabledLocales } from '@/lib/platform/public-settings';
 import { Container } from './Container';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNav, type NavItem } from './MobileNav';
@@ -13,6 +14,7 @@ import { MobileNav, type NavItem } from './MobileNav';
 export async function Header() {
   const common = await getTranslations('common');
   const nav = await getTranslations('nav');
+  const available = await getEnabledLocales();
 
   const items: NavItem[] = [
     { href: '/', label: nav('home') },
@@ -66,7 +68,7 @@ export async function Header() {
             <MobileNav openLabel={nav('openMenu')} navLabel={nav('mobile')} items={items} />
           </div>
         </div>
-        <LanguageSwitcher label={common('language')} />
+        <LanguageSwitcher label={common('language')} available={available} />
       </Container>
     </header>
   );

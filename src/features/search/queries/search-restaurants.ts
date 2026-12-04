@@ -15,7 +15,10 @@ import { SEARCH_PAGE_SIZE, type SearchResultView } from '../types/search';
  * cachable). Tout le calcul (distance, tri, filtres, éligibilité) se fait dans PostgreSQL/PostGIS : aucune distance n'est calculée
  * dans le serveur applicatif ni dans le navigateur.
  *
- * La base renvoie exactement sept colonnes ; le schéma ci-dessous est STRICT : une colonne en plus (donc une fuite possible de donnée
+ * Recherche « près de moi » d'une position précise : `search_nearby_with_sponsored` ajoute AU PLUS un restaurant sponsorisé
+ * proche, en deuxième place, marqué (docs/security.md). C'est la base qui décide : éligibilité, rayon, dates, place.
+ *
+ * La base renvoie exactement sept colonnes (huit avec le marquage « sponsored ») ; le schéma ci-dessous est STRICT : une colonne en plus (donc une fuite possible de donnée
  * privée après une modification de la fonction) fait échouer la requête plutôt que de partir vers le navigateur. Les miniatures sont
  * des chemins du seau privé ; leurs adresses signées (une heure) sont demandées en UNE requête pour toute la page.
  */
@@ -30,6 +33,7 @@ const rowSchema = z.strictObject({
   distance_m: z.number().nullable(),
   phone_country_code: z.string(),
   phone_number: z.string(),
+  sponsored: z.boolean().optional(),
 });
 
 export type SearchQuery = {
@@ -42,6 +46,8 @@ export type SearchQuery = {
   /** Taille de page, déjà plafonnée (dix au plus) : la base la plafonne aussi. */
   limit: number;
   after: CursorPosition | null;
+  /** Réserver la place sponsorisée (position précise seulement ; sans effet sur une recherche par nom ou par zone). */
+  withSponsored?: boolean;
 };
 
 /** Vrai si la recherche ne porte que sur la proximité (aucun nom ni zone) : fonction de proximité, index GiST. */
@@ -62,7 +68,7 @@ function callSearch(client: DbClient, query: SearchQuery, limit: number) {
 
   return isProximityOnly(query)
     ? client
-        .rpc('search_nearby_restaurants', {
+        .rpc(query.withSponsored ? 'search_nearby_with_sponsored' : 'search_nearby_restaurants', {
           p_latitude: query.position!.latitude,
           p_longitude: query.position!.longitude,
           p_limit: limit,
@@ -122,5 +128,6 @@ export async function searchRestaurants(
     distanceMeters: row.distance_m,
     phoneCountryCode: row.phone_country_code,
     phoneNumber: row.phone_number,
+    ...(row.sponsored ? { sponsored: true as const } : {}),
   }));
 }

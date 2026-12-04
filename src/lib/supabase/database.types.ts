@@ -527,17 +527,23 @@ isOneToOne: false
                   ]
                 },"sponsored_restaurants": {
                   Row: {
-                    "created_at": string,"ends_at": string,"id": string,"payment_id": string | null,"priority": number,"restaurant_id": string,"starts_at": string,"status": Database["public"]['Enums']["sponsorship_status"],"updated_at": string
+                    "created_at": string,"ends_at": string,"id": string,"offered_at": string | null,"offered_by": string | null,"payment_id": string | null,"priority": number,"restaurant_id": string,"starts_at": string,"status": Database["public"]['Enums']["sponsorship_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"ends_at": string,"id"?: string,"payment_id"?: string | null,"priority"?: number,"restaurant_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
+                    "created_at"?: string,"ends_at": string,"id"?: string,"offered_at"?: string | null,"offered_by"?: string | null,"payment_id"?: string | null,"priority"?: number,"restaurant_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"ends_at"?: string,"id"?: string,"payment_id"?: string | null,"priority"?: number,"restaurant_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
+                    "created_at"?: string,"ends_at"?: string,"id"?: string,"offered_at"?: string | null,"offered_by"?: string | null,"payment_id"?: string | null,"priority"?: number,"restaurant_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["sponsorship_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sponsored_restaurants_offered_by_fkey"
+      columns: ["offered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sponsored_restaurants_payment_id_fkey"
       columns: ["payment_id"]
 isOneToOne: false
@@ -705,6 +711,25 @@ isOneToOne: false
 "admin_begin_refund":
 { Args: { "p_payment_id": string,"p_reason": string }; Returns: Json
                            },
+"admin_create_price_version":
+{ Args: { "p_amount_minor": number,"p_currency_code": string,"p_effective_from"?: string,"p_plan_code": string }; Returns: Json
+                           },
+"admin_end_sponsorship":
+{ Args: { "p_reason": string,"p_sponsorship_id": string }; Returns: Json
+                           },
+"admin_find_sponsorship_candidates":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "id": string,"name": string,"slug": string
+            }[]
+                           },
+"admin_grant_sponsorship":
+{ Args: { "p_reason": string,"p_restaurant_id": string }; Returns: Json
+                           },
+"admin_list_sponsorships":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
+              "ends_at": string,"id": string,"offered": boolean,"restaurant_id": string,"restaurant_name": string,"restaurant_slug": string,"starts_at": string,"status": Database["public"]['Enums']["sponsorship_status"],"total_count": number
+            }[]
+                           },
 "admin_log_export":
 { Args: { "p_filters": Json,"p_list": string,"p_rows": number }; Returns: undefined
                            },
@@ -729,6 +754,9 @@ isOneToOne: false
 "admin_statistics":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"begin_sponsorship_payment":
+{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_pending_ttl_minutes"?: number,"p_pricing_plan_id": string,"p_provider_code": string,"p_request_id"?: string,"p_restaurant_id": string }; Returns: Json
+                           },
 "begin_subscription_payment":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_pending_ttl_minutes"?: number,"p_pricing_plan_id": string,"p_provider_code": string,"p_request_id"?: string,"p_restaurant_id": string }; Returns: Json
                            },
@@ -737,6 +765,9 @@ isOneToOne: false
                            },
 "enqueue_expiry_reminders":
 { Args: { "p_limit"?: number }; Returns: Json
+                           },
+"expire_due_sponsorships":
+{ Args: { "p_limit"?: number,"p_request_id"?: string }; Returns: Json
                            },
 "expire_due_subscriptions":
 { Args: { "p_batch_size"?: number,"p_exclude"?: (string)[],"p_request_id"?: string }; Returns: Json
@@ -747,12 +778,20 @@ isOneToOne: false
 "mark_email_delivery":
 { Args: { "p_error_code"?: string,"p_id": string,"p_sent": boolean }; Returns: undefined
                            },
+"platform_public_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "process_payment_webhook":
 { Args: { "p_amount_minor"?: number,"p_currency_code"?: string,"p_event_id": string,"p_event_type": string,"p_failure_code"?: string,"p_internal_reference": string,"p_payload": Json,"p_provider_code": string,"p_provider_reference"?: string,"p_request_id"?: string }; Returns: Json
                            },
 "search_nearby_restaurants":
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
+            }[]
+                           },
+"search_nearby_with_sponsored":
+{ Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
+              "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"sponsored": boolean,"thumbnail_path": string
             }[]
                            },
 "search_restaurants":

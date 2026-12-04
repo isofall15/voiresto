@@ -6,6 +6,10 @@ import { Header } from '../Header';
 
 vi.mock('next-intl', () => ({ useLocale: () => 'fr' }));
 
+// Langues proposées au public (réglées par l'administration, prompt 22) : toutes par défaut.
+const enabled = vi.hoisted(() => ({ locales: ['fr', 'en', 'es', 'pt', 'ar'] }));
+vi.mock('@/lib/platform/public-settings', () => ({ getEnabledLocales: async () => enabled.locales }));
+
 vi.mock('next-intl/server', async () => {
   const { fakeGetTranslations } = await import('./layout-mocks');
   return { getTranslations: (namespace?: string) => fakeGetTranslations(namespace)() };
@@ -55,6 +59,15 @@ describe('Header', () => {
 
     const languages = screen.getByRole('navigation', { name: 'Langue' });
     expect(within(languages).getAllByRole('link')).toHaveLength(5);
+  });
+
+  it('ne propose pas une langue désactivée par l’administration', async () => {
+    enabled.locales = ['fr', 'en'];
+    await renderHeader();
+
+    const languages = screen.getByRole('navigation', { name: 'Langue' });
+    expect(within(languages).getAllByRole('link').map((link) => link.getAttribute('hreflang'))).toEqual(['fr', 'en']);
+    enabled.locales = ['fr', 'en', 'es', 'pt', 'ar'];
   });
 
   it('propose un menu mobile ouvrable, de 48 px de côté', async () => {

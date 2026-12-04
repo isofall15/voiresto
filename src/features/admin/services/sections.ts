@@ -2,26 +2,47 @@ import type { IconName } from '@/components/ui/icon-data';
 import type { PermissionCode } from '@/lib/security/permissions';
 
 /** Rubriques de l'espace d'administration. Chaque rubrique n'est proposée qu'à qui détient sa permission. */
+type SectionKey =
+  | 'users'
+  | 'restaurants'
+  | 'moderation'
+  | 'subscriptions'
+  | 'payments'
+  | 'sponsored'
+  | 'advertisements'
+  | 'stats'
+  | 'geography'
+  | 'languages'
+  | 'pricing'
+  | 'settings'
+  | 'audit';
+
 export type AdminSection = {
-  key: 'users' | 'restaurants' | 'moderation' | 'subscriptions' | 'payments' | 'stats' | 'audit';
-  href:
-    | '/admin/users'
-    | '/admin/restaurants'
-    | '/admin/moderation'
-    | '/admin/subscriptions'
-    | '/admin/payments'
-    | '/admin/stats'
-    | '/admin/audit';
+  key: SectionKey;
+  href: `/admin/${SectionKey}`;
   permission: PermissionCode;
   icon: IconName;
 };
 
+const section = (key: SectionKey, permission: PermissionCode, icon: IconName): AdminSection => ({
+  key,
+  href: `/admin/${key}`,
+  permission,
+  icon,
+});
+
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
-  { key: 'users', href: '/admin/users', permission: 'users:read', icon: 'user' },
-  { key: 'restaurants', href: '/admin/restaurants', permission: 'restaurants:read_all', icon: 'restaurant' },
-  { key: 'moderation', href: '/admin/moderation', permission: 'restaurants:moderate', icon: 'eye' },
-  { key: 'subscriptions', href: '/admin/subscriptions', permission: 'subscriptions:read_all', icon: 'check' },
-  { key: 'payments', href: '/admin/payments', permission: 'payments:read_all', icon: 'creditCard' },
-  { key: 'stats', href: '/admin/stats', permission: 'stats:read', icon: 'info' },
-  { key: 'audit', href: '/admin/audit', permission: 'audit:read', icon: 'clock' },
+  section('users', 'users:read', 'user'),
+  section('restaurants', 'restaurants:read_all', 'restaurant'),
+  section('moderation', 'restaurants:moderate', 'eye'),
+  section('subscriptions', 'subscriptions:read_all', 'check'),
+  section('payments', 'payments:read_all', 'creditCard'),
+  section('sponsored', 'ads:manage', 'arrowUp'),
+  section('advertisements', 'ads:manage', 'camera'),
+  section('stats', 'stats:read', 'info'),
+  section('geography', 'geography:manage', 'location'),
+  section('languages', 'settings:manage', 'pencil'),
+  section('pricing', 'pricing:manage', 'basket'),
+  section('settings', 'settings:manage_sensitive', 'lock'),
+  section('audit', 'audit:read', 'clock'),
 ];

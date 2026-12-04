@@ -6,6 +6,8 @@
 
 /** Produit facturé : l'abonnement de base d'un restaurant. */
 export const SUBSCRIPTION_PLAN_CODE = 'restaurant_base';
+/** Autre produit : un mois de mise en avant « Sponsorisé » (prompt 22). */
+export const SPONSORSHIP_PLAN_CODE = 'restaurant_sponsorship';
 /** Période vendue : un mois (le cahier prévoit un abonnement mensuel). */
 export const SUBSCRIPTION_PERIOD_MONTHS = 1;
 
@@ -23,18 +25,20 @@ export type PricePlan = {
 };
 
 /**
- * Version de prix EN VIGUEUR pour une devise : active, du produit d'abonnement, d'un mois, valide à l'instant `now`. S'il y en a
+ * Version de prix EN VIGUEUR pour une devise : active, du produit demandé (l'abonnement par défaut), d'un mois, valide à
+ * l'instant `now`. S'il y en a
  * plusieurs (ce que la base interdit), la plus récente l'emporte. `null` s'il n'y en a aucune : aucun paiement n'est alors possible.
  */
 export function selectPricePlan(
   plans: readonly PricePlan[],
-  options: { currencyCode: string; now: Date },
+  options: { currencyCode: string; now: Date; planCode?: string },
 ): PricePlan | null {
   const nowMs = options.now.getTime();
+  const planCode = options.planCode ?? SUBSCRIPTION_PLAN_CODE;
   const candidates = plans.filter(
     (plan) =>
       plan.isActive &&
-      plan.planCode === SUBSCRIPTION_PLAN_CODE &&
+      plan.planCode === planCode &&
       plan.periodMonths === SUBSCRIPTION_PERIOD_MONTHS &&
       plan.currencyCode === options.currencyCode &&
       Number.isSafeInteger(plan.amountMinor) &&

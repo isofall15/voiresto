@@ -63,6 +63,7 @@ Constats et décisions pris en écrivant les pages (vérifiés sur le serveur de
 4. **Pages sans cookie, sans en-tête, sans paramètre de requête** (règles 1 à 4 de la section 1) : `/search` lit `?q=` **dans le navigateur** (`useSearchParam`) pour rester statique.
 5. **Métadonnées minimales** : titre et description par page (nom, localisation, mention du restaurant). Les balises d'indexation (`robots`, hreflang, URL canonique, données structurées) restent au prompt 24 : les pages gardent `noindex` jusque-là.
 6. **Vérifications automatiques** : en-têtes de cache de chaque page publique (`s-maxage`, `x-nextjs-cache: HIT`, aucun cookie, jamais `private` ni `no-store`), sortie du build (la fiche et les menus sont des routes ISR `●` : `tests/security/build-output.test.ts`), sources (aucun `force-dynamic`, cookie, en-tête ni client de service dans les pages publiques : `tests/security/public-pages.test.ts`).
+7. **Langues désactivées par l'administration (phase 22).** Le gabarit lit ce réglage (`platform_public_settings`) à travers un cache **sans durée**, étiqueté `platform-settings` : une durée aurait fait régénérer périodiquement toutes les pages, accueil et recherche compris. Ces pages restent statiques ; elles ne sont refaites que lorsque l'administration change les langues (invalidation à la demande). Vérifié par `tests/security/build-output.test.ts`.
 
 
 ### 2.2. Pages d'authentification

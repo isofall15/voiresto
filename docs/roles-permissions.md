@@ -230,7 +230,8 @@ Les politiques sont décrites et testées dans [security.md](security.md), secti
 | `profiles` : correction par le superadministrateur | Oui | Serveur (clé de service) | Écriture sensible, journalisée par l'action serveur |
 | `profiles` : suspendre | `users:suspend` | `users:suspend`, jamais soi-même, et seul un superadministrateur suspend un superadministrateur | Éviter le verrouillage de l'administration |
 | `subscriptions` : gestion manuelle | `subscriptions:manage` | Depuis la phase 21, aucune écriture directe : la fonction `admin_manage_subscription` (prolonger, suspendre, rétablir, annuler ; motif et journal) ; le reste est réservé au serveur | Montants et références viennent des paiements ; aucun chemin n'évite le motif |
-| `sponsored_restaurants`, `refunds` : création | Administrateur autorisé | Serveur | Elles découlent d'un paiement confirmé |
+| `sponsored_restaurants`, `refunds` : création | Administrateur autorisé | Serveur (paiement) ; depuis la phase 22, une mise en avant peut aussi être offerte par `ads:manage` avec motif (`admin_grant_sponsorship`) | Elles découlent d'un paiement confirmé ; l'offre est une décision du propriétaire (04/12/2026) |
+| `country_payment_methods` : écrire | `geography:manage` | `pricing:manage` (réservée), depuis la phase 22 | Un moyen de paiement est un réglage d'argent |
 | `plans` et `plan_prices` | Prix validés lisibles | Table `pricing_plans` : versions actives lisibles, `pricing:manage` (réservée) crée et active, aucune suppression | Voir [database.md](database.md), section 0.2 |
 | `payment_webhook_events` | Lecture `webhooks:read` | Table `webhook_events`, lecture `webhooks:read` (réservée) | Même règle, nom réalisé |
 | Notifications : administrateur | Non | Non : un administrateur ne lit pas les notifications d'autrui | Données personnelles |

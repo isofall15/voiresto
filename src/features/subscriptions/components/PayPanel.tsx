@@ -11,8 +11,8 @@ import type { Locale } from '@/i18n/config';
 import { useRouter } from '@/i18n/navigation';
 import type { PaymentMethod } from '@/lib/payments/methods';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
-import { startPaymentAction } from '../actions/start-payment';
-import type { StartPaymentResult } from '../types/subscription';
+import { startPaymentAction, startSponsorshipPaymentAction } from '../actions/start-payment';
+import type { PaymentPurpose, StartPaymentResult } from '../types/subscription';
 
 type PayPanelProps = {
   restaurantId: string;
@@ -25,6 +25,8 @@ type PayPanelProps = {
   priceLabel: string;
   /** Vrai si le prestataire reçoit le nom et l'e-mail du restaurateur : il en est informé AVANT de choisir comment payer. */
   sharesIdentity?: boolean;
+  /** Ce qui est payé (l'abonnement par défaut). */
+  purpose?: PaymentPurpose;
 };
 
 /**
@@ -39,6 +41,7 @@ export function PayPanel({
   methods,
   priceLabel,
   sharesIdentity = false,
+  purpose = 'subscription',
 }: PayPanelProps) {
   const t = useTranslations('subscriptions');
   const router = useRouter();
@@ -50,6 +53,7 @@ export function PayPanel({
   >(null);
   const [feedback, setFeedback] = useState<FormFeedback | null>(null);
   const lock = useRef(false);
+  const sponsorship = purpose === 'sponsorship';
 
   async function start(method: PaymentMethod) {
     if (lock.current) return;
@@ -58,7 +62,8 @@ export function PayPanel({
     setReason(null);
     setFeedback(null);
     try {
-      const result = await startPaymentAction({ restaurantId, method, locale });
+      const run = sponsorship ? startSponsorshipPaymentAction : startPaymentAction;
+      const result = await run({ restaurantId, method, locale });
       if (!result.ok) {
         setFeedback(feedbackFor(result.error));
       } else if (result.data.outcome === 'redirect') {
@@ -81,13 +86,16 @@ export function PayPanel({
   return (
     <div className="flex flex-col gap-3">
       <Button
-        icon="creditCard"
+        variant={sponsorship ? 'outline' : 'primary'}
+        icon={sponsorship ? 'arrowUp' : 'creditCard'}
         fullWidth
         aria-expanded={open}
         disabled={!hydrated}
         onClick={() => setOpen((value) => !value)}
       >
-        {t(action === 'pay' ? 'pay' : 'renew')}
+        {sponsorship
+          ? t(action === 'pay' ? 'sponsorship.pay' : 'sponsorship.extend')
+          : t(action === 'pay' ? 'pay' : 'renew')}
       </Button>
       {open ? (
         <div role="group" aria-label={t('choose')} className="flex flex-col gap-2">

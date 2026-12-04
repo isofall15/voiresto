@@ -20,6 +20,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { flatten } from './lib/messages-shape.mjs';
+
+export { flatten };
 
 /** Langue de référence : chaque nouveau texte y est écrit en premier. */
 export const BASE_LOCALE = 'fr';
@@ -60,24 +63,6 @@ export const STRICT_LOCALES = parseBoolean(process.env.STRICT_LOCALES, false);
 const NBSP = ' ';
 const NARROW_NBSP = ' ';
 const ANY_SPACE = `\\s${NBSP}${NARROW_NBSP}`;
-
-/** Aplatit un objet de messages en { "espace.cle": "texte" } et signale les valeurs invalides. */
-export function flatten(value, prefix = '', problems = []) {
-  const flat = new Map();
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    problems.push(`${prefix || '(racine)'} : un objet est attendu`);
-    return { flat, problems };
-  }
-  for (const [key, child] of Object.entries(value)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (key.includes('.')) problems.push(`${path} : une clé ne doit pas contenir de point`);
-    if (typeof child === 'string') flat.set(path, child);
-    else if (typeof child === 'object' && child !== null && !Array.isArray(child)) {
-      for (const [k, v] of flatten(child, path, problems).flat) flat.set(k, v);
-    } else problems.push(`${path} : valeur non textuelle`);
-  }
-  return { flat, problems };
-}
 
 /** Arguments simples d'un message, par exemple « {nom} » ou « {nombre, plural, ...} ». */
 export function placeholders(text) {

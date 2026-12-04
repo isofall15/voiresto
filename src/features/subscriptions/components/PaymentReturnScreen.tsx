@@ -52,6 +52,9 @@ export async function PaymentReturnScreen({
             <p className="flex items-center gap-2 text-base font-bold text-ink">
               {payment.restaurantName}
             </p>
+            {payment.purpose === 'sponsorship' ? (
+              <p className="text-base text-ink">{t('sponsorship.label')}</p>
+            ) : null}
             <p className="text-base text-ink">{amount}</p>
             {payment.method ? (
               <p className="text-base text-ink">{t(`methods.${payment.method}`)}</p>
@@ -66,7 +69,12 @@ export async function PaymentReturnScreen({
           {settled ? (
             <Alert tone="success" title={t('return.succeededTitle')}>
               {payment.coversTo
-                ? t('return.succeededBody', { date: formatDay(payment.coversTo, locale) })
+                ? t(
+                    payment.purpose === 'sponsorship'
+                      ? 'return.sponsorshipSucceededBody'
+                      : 'return.succeededBody',
+                    { date: formatDay(payment.coversTo, locale) },
+                  )
                 : null}
             </Alert>
           ) : null}

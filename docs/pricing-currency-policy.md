@@ -151,7 +151,11 @@ Ils ne sont pas chiffrés ici ; ils servent de grille de décision.
 
 ## 10. Autres produits payants
 
-Les restaurants sponsorisés, la publicité et les services premium (cahier, parties 2.3.B à 2.3.D) réutiliseront les mêmes tables, avec d'autres plans. Leurs prix et leur effet sur le classement sont hors périmètre de ce document (question ouverte 19).
+Les restaurants sponsorisés, la publicité et les services premium (cahier, parties 2.3.B à 2.3.D) réutilisent les mêmes tables, avec d'autres plans.
+
+**Mise en avant (phase 22)** : produit `restaurant_sponsorship`, **un mois**, mêmes règles que l'abonnement (montant entier, version datée jamais modifiée, relu côté serveur). **Aucun prix n'est fixé d'avance** : le propriétaire le saisit dans l'administration, page « Tarifs et paiements », devise par devise ; tant qu'une devise n'a pas de prix, aucun restaurateur de cette devise ne peut payer de mise en avant (l'offre par l'administration reste possible). L'effet sur le classement est décrit dans [security.md](security.md), section 31.
+
+**Publicité** : vendue hors de la plateforme pour l'instant (aucun paiement en ligne).
 
 ## 11. Questions liées
 

@@ -14,7 +14,7 @@ type AdminLayoutProps = LocaleParams & { children: ReactNode };
 export default async function AdminLayout({ children, params }: AdminLayoutProps) {
   const locale = await requireLocale(params);
   await requireUserOrRedirect(locale);
-  const { admin, auth, errors, geography } = await getMessages();
+  const { admin, auth, errors, geography, subscriptions } = await getMessages();
 
   return (
     <NextIntlClientProvider
@@ -25,6 +25,8 @@ export default async function AdminLayout({ children, params }: AdminLayoutProps
         auth: { signOut: auth.signOut, errors: auth.errors },
         // Listes en cascade : filtre des restaurants et rattachement d'une localité.
         geography: { select: geography.select },
+        // Noms des moyens de paiement (page « Tarifs »).
+        subscriptions: { methods: subscriptions.methods },
       }}
     >
       <Header />

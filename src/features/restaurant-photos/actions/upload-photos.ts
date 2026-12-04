@@ -1,18 +1,18 @@
 'use server';
 
 import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
+import { getPublicSettings } from '@/lib/platform/public-settings';
 import { ForbiddenError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { getHmacKey } from '@/lib/security/services';
 import { prepareUploadSchema, registerPhotoSchema } from '../schemas/photos';
-import { MAX_PHOTOS_PER_RESTAURANT } from '../services/photo-rules';
 import { buildPhotoPath, decodePhotoSlot, encodePhotoSlot } from '../services/photo-slot';
 import { RESTAURANT_PHOTOS_BUCKET, registerPhoto } from '../services/register-photo';
 
 /**
  * Étape 1 de l'envoi des photos : PRÉPARATION. Le serveur vérifie l'identité, la propriété du restaurant (garde `owner`), la
- * limite de huit photos, puis GÉNÈRE lui-même les noms des fichiers (photo et miniature : `{restaurant}/{uuid}.{extension}`) et
+ * limite de photos de la plateforme (huit au plus), puis GÉNÈRE lui-même les noms des fichiers (photo et miniature : `{restaurant}/{uuid}.{extension}`) et
  * obtient du stockage, avec l'identité de l'utilisateur (la RLS du stockage s'applique : seul le propriétaire d'un restaurant
  * modifiable obtient une autorisation), une adresse d'envoi à usage unique par fichier. Le navigateur envoie ensuite ses
  * fichiers DIRECTEMENT au stockage (aucun fichier ne transite par le serveur de l'application), puis appelle l'enregistrement.
@@ -30,7 +30,9 @@ export const prepareRestaurantPhotoUploadAction = safeAction({
       .select('id', { count: 'exact', head: true })
       .eq('restaurant_id', input.restaurantId);
     if (existing.error) throw new Error(`Lecture des photos impossible (code ${existing.error.code})`);
-    if ((existing.count ?? 0) + input.files.length > MAX_PHOTOS_PER_RESTAURANT) {
+    // Limite réglée par la plateforme (huit au plus) ; la base la fait respecter à l'enregistrement.
+    const { maxPhotos } = await getPublicSettings();
+    if ((existing.count ?? 0) + input.files.length > maxPhotos) {
       throw new ValidationError({ files: ['limit_reached'] });
     }
 

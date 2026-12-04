@@ -16,6 +16,18 @@ export function readAdminRpcError(error: { code?: string }, action: string): nev
   throw new Error(`${action} impossible (code ${error.code})`);
 }
 
+/** Codes d'une contrainte de la base qui refuse la valeur saisie (contrôle, unicité, référence, chevauchement). */
+const REFUSED_VALUE_CODES = ['23514', '23505', '23503', '23P01'];
+
+/**
+ * Erreur d'une écriture directe (politiques et contraintes de la base) : une valeur refusée devient une erreur de saisie,
+ * les autres suivent les mêmes règles qu'une fonction d'administration.
+ */
+export function readWriteError(error: { code?: string }, action: string): never {
+  if (error.code && REFUSED_VALUE_CODES.includes(error.code)) throw new ValidationError({ _: ['invalid'] });
+  readAdminRpcError(error, action);
+}
+
 export function readAdminRpc(response: RpcResponse, action: string): AdminResult & { data: Record<string, unknown> } {
   if (response.error) readAdminRpcError(response.error, action);
   const data = (response.data ?? {}) as Record<string, unknown>;

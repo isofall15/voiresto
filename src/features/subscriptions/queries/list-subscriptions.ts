@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Locale } from '@/i18n/config';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/lib/payments/methods';
-import { selectPricePlan, type PricePlan } from '@/lib/payments/pricing';
+import { selectPricePlan, SPONSORSHIP_PLAN_CODE, type PricePlan } from '@/lib/payments/pricing';
 import { getRegistry } from '@/lib/payments/registry';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
 import { cardAction } from '../services/subscription-view';
@@ -55,7 +55,8 @@ export async function listSubscriptionCards(
   }
 
   const cutoff = new Date(now.getTime() - PENDING_PAYMENT_TTL_MINUTES * 60_000).toISOString();
-  const [methodRows, planRows, pendingRows] = await Promise.all([
+  const restaurantIds = restaurants.data.map((row) => row.id);
+  const [methodRows, planRows, pendingRows, sponsorshipRows] = await Promise.all([
     auth.supabase
       .from('country_payment_methods')
       .select('country_id, method')
@@ -70,16 +71,20 @@ export async function listSubscriptionCards(
       .eq('is_active', true),
     auth.supabase
       .from('payments')
-      .select('restaurant_id, internal_reference')
-      .in(
-        'restaurant_id',
-        restaurants.data.map((row) => row.id),
-      )
+      .select('restaurant_id, internal_reference, purpose')
+      .in('restaurant_id', restaurantIds)
       .eq('status', 'pending')
-      .eq('purpose', 'subscription')
       .gt('initiated_at', cutoff),
+    // Mises en avant en cours ou à venir (la RLS ne renvoie au restaurateur que les siennes).
+    auth.supabase
+      .from('sponsored_restaurants')
+      .select('restaurant_id, ends_at')
+      .in('restaurant_id', restaurantIds)
+      .eq('status', 'active')
+      .gt('ends_at', now.toISOString())
+      .order('ends_at', { ascending: true }),
   ]);
-  if (methodRows.error || planRows.error || pendingRows.error) {
+  if (methodRows.error || planRows.error || pendingRows.error || sponsorshipRows.error) {
     throw new Error('Lecture des moyens de paiement, des prix ou des paiements impossible');
   }
 
@@ -93,9 +98,16 @@ export async function listSubscriptionCards(
     effectiveTo: row.effective_to,
     isActive: row.is_active,
   }));
-  const pendingByRestaurant = new Map(
-    pendingRows.data.map((row) => [row.restaurant_id, row.internal_reference]),
-  );
+  const pendingFor = (purpose: 'subscription' | 'sponsorship') =>
+    new Map(
+      pendingRows.data
+        .filter((row) => row.purpose === purpose)
+        .map((row) => [row.restaurant_id, row.internal_reference]),
+    );
+  const pendingByRestaurant = pendingFor('subscription');
+  const pendingSponsorship = pendingFor('sponsorship');
+  // Triées par échéance croissante : la dernière écrite pour un restaurant est la plus lointaine.
+  const sponsoredUntil = new Map(sponsorshipRows.data.map((row) => [row.restaurant_id, row.ends_at]));
 
   const cards = restaurants.data.map((row): SubscriptionCardData => {
     const country = Array.isArray(row.countries) ? row.countries[0] : row.countries;
@@ -123,6 +135,22 @@ export async function listSubscriptionCards(
         })
       : [];
 
+    const decimals = currency?.decimals;
+    // Seul un restaurant visible du public peut se mettre en avant (la base le revérifie).
+    const eligible =
+      row.status === 'active' &&
+      subscriptionStatus === 'active' &&
+      !row.deactivated_by_admin_at &&
+      (!subscription?.expires_at || Date.parse(subscription.expires_at) > now.getTime());
+    const sponsorshipPlan =
+      eligible && country
+        ? selectPricePlan(plans, {
+            currencyCode: country.currency_code,
+            now,
+            planCode: SPONSORSHIP_PLAN_CODE,
+          })
+        : null;
+
     return {
       restaurantId: row.id,
       name: row.name,
@@ -143,6 +171,22 @@ export async function listSubscriptionCards(
       methods,
       pendingReference: pendingByRestaurant.get(row.id) ?? null,
       paymentsClosed,
+      ...(eligible
+        ? {
+            sponsorship: {
+              activeUntil: sponsoredUntil.get(row.id) ?? null,
+              price:
+                sponsorshipPlan && decimals !== undefined
+                  ? {
+                      amountMinor: sponsorshipPlan.amountMinor,
+                      currencyCode: sponsorshipPlan.currencyCode,
+                      decimals,
+                    }
+                  : null,
+              pendingReference: pendingSponsorship.get(row.id) ?? null,
+            },
+          }
+        : {}),
       sharesIdentity: country
         ? registry.collectsCustomerIdentity({
             countryIso2: country.iso2,

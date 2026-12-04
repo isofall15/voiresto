@@ -37,6 +37,8 @@ export type SearchResultView = {
   /** Indicatif (chiffres, sans « + ») et numéro national, pour le lien WhatsApp. */
   phoneCountryCode: string;
   phoneNumber: string;
+  /** Présent seulement sur le restaurant mis en avant (marqué « Sponsorisé » à l'écran). */
+  sponsored?: true;
 };
 
 /** Une page de résultats. */

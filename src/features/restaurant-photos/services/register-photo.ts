@@ -19,7 +19,7 @@ export type RegisterPhotoResult = { ok: true; photoId: string } | { ok: false; c
  * Enregistrement d'une photo déjà envoyée au stockage : le serveur RELIT le contenu des deux fichiers (photo et miniature) et
  * vérifie le type réel par la SIGNATURE BINAIRE (jamais l'extension ni le type annoncé), la taille et les dimensions. Tout fichier
  * invalide est SUPPRIMÉ du stockage et la photo n'est pas enregistrée. Écrit avec le client de l'utilisateur : la RLS
- * (propriétaire d'un restaurant modifiable) et la limite de huit photos de la base s'appliquent.
+ * (propriétaire d'un restaurant modifiable) et la limite de photos de la base (réglage de la plateforme, huit au plus) s'appliquent.
  */
 export async function registerPhoto(
   supabase: DbClient,

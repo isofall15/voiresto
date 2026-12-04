@@ -16,6 +16,14 @@ export const ADMIN_OUTCOMES = [
   'refund_in_progress',
   'refund_unsupported',
   'refund_uncertain',
+  // Phase 22 : tarifs, mises en avant, publicités.
+  'unknown_currency',
+  'later_version_exists',
+  'invalid_amount',
+  'not_eligible',
+  'image_required',
+  'invalid_image',
+  'hierarchy_taken',
 ] as const;
 
 export type AdminOutcome = (typeof ADMIN_OUTCOMES)[number];

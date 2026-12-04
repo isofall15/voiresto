@@ -62,6 +62,7 @@ export function fakeDb() {
         return chain;
       },
       maybeSingle: async () => settle(call),
+      single: async () => settle(call),
       then: (resolve: (value: unknown) => void, reject: (reason: unknown) => void) =>
         Promise.resolve(settle(call)).then(resolve, reject),
     };

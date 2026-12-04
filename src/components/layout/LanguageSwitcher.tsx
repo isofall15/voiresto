@@ -2,13 +2,15 @@
 
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils/cn';
-import { localeLabels, locales } from '@/i18n/config';
+import { localeLabels, locales, type Locale } from '@/i18n/config';
 import { rememberLocale } from '@/i18n/locale-cookie';
 import { Link, usePathname } from '@/i18n/navigation';
 
 type LanguageSwitcherProps = {
   /** Libellé accessible du groupe de liens, déjà traduit par le composant serveur parent. */
   label: string;
+  /** Langues proposées (celles que l'administration n'a pas désactivées) ; toutes par défaut. */
+  available?: readonly Locale[];
 };
 
 /**
@@ -16,14 +18,14 @@ type LanguageSwitcherProps = {
  * Chaque langue est nommée dans sa propre langue ; le lien conserve la page courante.
  * La langue courante est en gras, avec le filet or de 2 px de la charte.
  */
-export function LanguageSwitcher({ label }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ label, available = locales }: LanguageSwitcherProps) {
   const current = useLocale();
   const pathname = usePathname();
 
   return (
     <nav aria-label={label}>
       <ul className="flex flex-wrap gap-x-1">
-        {locales.map((code) => {
+        {available.map((code) => {
           const isCurrent = code === current;
           return (
             <li key={code}>

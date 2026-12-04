@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { PhotoManager } from '@/features/restaurant-photos/components/PhotoManager';
 import type { Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
+import { getPublicSettings } from '@/lib/platform/public-settings';
 import { loadOwnerRestaurant } from '../queries/load-restaurant';
 import { canArchiveRestaurant, canEditRestaurant } from '../services/status';
 import { ArchiveRestaurant } from './ArchiveRestaurant';
@@ -29,6 +30,7 @@ export async function RestaurantDetailScreen({
   const tm = await getTranslations('menus');
   const { restaurant, photos } = await loadOwnerRestaurant(locale, restaurantId);
   const canEdit = canEditRestaurant(restaurant.status);
+  const { maxPhotos } = await getPublicSettings();
   const phone = `+${restaurant.phoneCountryCode} ${restaurant.phoneNumber}`;
 
   return (
@@ -104,7 +106,7 @@ export async function RestaurantDetailScreen({
             {tm('open')}
           </Link>
 
-          <PhotoManager restaurantId={restaurant.id} photos={photos} canEdit={canEdit} />
+          <PhotoManager restaurantId={restaurant.id} photos={photos} canEdit={canEdit} max={maxPhotos} />
 
           {canArchiveRestaurant(restaurant.status) ? (
             <div className="flex flex-col gap-2 border-t border-line pt-6">

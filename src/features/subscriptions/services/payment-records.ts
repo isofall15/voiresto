@@ -47,6 +47,31 @@ export async function beginSubscriptionPayment(args: {
   return parsed.data;
 }
 
+/** Même chose pour un mois de mise en avant : la base relit le prix et vérifie que le restaurant est visible du public. */
+export async function beginSponsorshipPayment(args: {
+  restaurantId: string;
+  providerCode: string;
+  method: PaymentMethod;
+  pricingPlanId: string;
+  requestId: string;
+}): Promise<BeginPaymentResult> {
+  const { data, error } = await createAdminClient().rpc('begin_sponsorship_payment', {
+    p_restaurant_id: args.restaurantId,
+    p_provider_code: args.providerCode,
+    p_method: args.method,
+    p_pricing_plan_id: args.pricingPlanId,
+    p_pending_ttl_minutes: PENDING_PAYMENT_TTL_MINUTES,
+    p_request_id: args.requestId,
+  });
+  if (error) {
+    logger.error('payment_begin_failed', { sqlState: error.code, requestId: args.requestId });
+    throw new Error(`Création du paiement impossible (code ${error.code})`);
+  }
+  const parsed = beginPaymentResultSchema.safeParse(data);
+  if (!parsed.success) throw new Error('Réponse inattendue de begin_sponsorship_payment');
+  return parsed.data;
+}
+
 /** Mémorise la référence du paiement chez le prestataire (tant que la tentative est en attente). */
 export async function attachProviderReference(
   paymentId: string,

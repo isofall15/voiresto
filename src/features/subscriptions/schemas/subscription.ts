@@ -19,7 +19,7 @@ export type StartPaymentInput = z.output<typeof startPaymentSchema>;
 /** Référence interne d'un paiement (« PAY- » et 20 caractères hexadécimaux), telle que la base la génère. */
 export const paymentReferenceSchema = z.string().regex(/^PAY-[0-9A-F]{20}$/);
 
-/** Réponse de `begin_subscription_payment` : relue avec un schéma strict plutôt que crue sur parole. */
+/** Réponse de `begin_subscription_payment` ou `begin_sponsorship_payment` : relue avec un schéma strict plutôt que crue sur parole. */
 export const beginPaymentResultSchema = z.discriminatedUnion('ok', [
   z.object({
     ok: z.literal(true),
@@ -35,6 +35,7 @@ export const beginPaymentResultSchema = z.discriminatedUnion('ok', [
     code: z.enum([
       'not_found',
       'restaurant_not_payable',
+      'restaurant_not_eligible',
       'subscription_not_payable',
       'price_changed',
       'payment_in_progress',

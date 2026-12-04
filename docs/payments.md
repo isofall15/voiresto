@@ -199,6 +199,8 @@ Règles de `docs/pricing-currency-policy.md`, appliquées sans exception :
 - sans prix actif pour la devise : aucun paiement (`price_unavailable`) ;
 - **période** : un renouvellement avant l'échéance prolonge **depuis la fin de la période en cours** (le restaurateur ne perd aucun jour) ; un paiement après l'expiration (ou le premier paiement) démarre **à la date de confirmation**. La période exacte est fixée **à la confirmation**, sous verrou, pas à la création (`covers_from` / `covers_to` d'un paiement en attente sont indicatifs). L'addition de mois se fait en UTC.
 
+**Mise en avant (phase 22)** : même calcul, avec le produit `restaurant_sponsorship`. La fonction `begin_sponsorship_payment` relit le prix et la devise, et vérifie que le restaurant est **visible du public** ; le paiement porte le motif `sponsorship` et aucun abonnement. Le même webhook confirme : la fonction publique `process_payment_webhook` aiguille selon le motif (mêmes contrôles : événement unique, prestataire, montant, devise, référence). La mise en avant dure un mois à partir de la confirmation, ou à la suite de celle en cours. Un paiement en attente depuis un jour est abandonné par la tâche quotidienne ; un remboursement total retire la mise en avant. Le restaurateur la trouve sur la carte de son restaurant, page « Abonnements ».
+
 ## 6. Parcours du restaurateur
 
 1. **Tableau de bord → « Abonnements »** : une carte par restaurant, avec l'état (pictogramme + texte), la date d'échéance et un bouton **« Payer »** (premier paiement) ou **« Renouveler »** (abonnement déjà actif ou expiré), pictogramme de carte bancaire.

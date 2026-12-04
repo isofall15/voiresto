@@ -1,4 +1,5 @@
 import 'server-only';
+import { z } from 'zod';
 import { loadMessages } from '@/i18n/messages';
 import { enqueueExpiryReminders } from '@/features/notifications/services/reminders';
 import { deliverPendingEmails } from '@/features/notifications/services/email-delivery';
@@ -13,13 +14,15 @@ import { expireDueSubscriptions } from './expiration';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Tâche planifiée « expire-subscriptions » (phase 19, docs/runbooks/cron.md). Trois étapes indépendantes, chacune protégée : la
+ * Tâche planifiée « expire-subscriptions » (phase 19, docs/runbooks/cron.md). Quatre étapes indépendantes, chacune protégée : la
  * défaillance de l'une n'empêche jamais les autres de s'exécuter.
  *
  *   1. expiration des abonnements échus (statut, restaurant inactif, visibilité, audit, notification) puis invalidation des pages
  *      publiques des restaurants désactivés ;
- *   2. rappels J-7, J-3 et J-1 (notification dans l'application et e-mail en attente) ;
- *   3. envoi des e-mails en attente (si le SMTP est configuré).
+ *   2. fin des mises en avant échues et abandon de leurs paiements restés en attente (prompt 22) ; la recherche, elle, lit
+ *      déjà les dates et n'attend pas cette tâche ;
+ *   3. rappels J-7, J-3 et J-1 (notification dans l'application et e-mail en attente) ;
+ *   4. envoi des e-mails en attente (si le SMTP est configuré).
  *
  * Le journal d'exécution (`scheduled_job_runs`) consigne le début, la fin, le nombre de lignes et les CODES d'erreur (jamais de
  * message ni de donnée personnelle). Ce module n'authentifie PAS : l'appelant (route) a déjà vérifié CRON_SECRET.
@@ -28,6 +31,10 @@ export const EXPIRATION_JOB_NAME = 'expire-subscriptions';
 
 /** Durée totale visée : sous la durée maximale de la fonction (120 s déclarées sur la route). */
 const TIME_BUDGET_MS = 100_000;
+
+/** Mises en avant traitées par exécution (les suivantes, à la prochaine). */
+const SPONSORSHIP_BATCH = 500;
+const sponsorshipBatchSchema = z.object({ ended: z.number().int(), canceled: z.number().int() });
 
 /** Nombre maximal de pages publiques invalidées par exécution (les autres expirent d'elles-mêmes en dix minutes). */
 const MAX_REVALIDATIONS = 500;
@@ -47,6 +54,8 @@ export type ExpirationJobSummary = {
   truncated: boolean;
   /** Étapes dont l'appel à la base a échoué (noms d'étapes seulement). */
   failedSteps: string[];
+  /** Mises en avant arrivées à leur terme pendant cette exécution. */
+  sponsorshipsEnded?: number;
 };
 
 export type JobDependencies = {
@@ -75,6 +84,7 @@ export async function runExpirationJob(
     emailsSkipped: null,
     truncated: false,
     failedSteps: [],
+    sponsorshipsEnded: 0,
   };
   const details: Record<string, Json> = {};
 
@@ -122,7 +132,28 @@ export async function runExpirationJob(
     logger.error('cron_step_failed', { step: 'expire', requestId: args.requestId });
   }
 
-  // 2. Rappels.
+  // 2. Mises en avant échues.
+  try {
+    const response = await admin.rpc('expire_due_sponsorships', {
+      p_limit: SPONSORSHIP_BATCH,
+      p_request_id: args.requestId,
+    });
+    if (response.error) {
+      summary.failedSteps.push('sponsorships');
+      details.sponsorships = { rpcError: response.error.code ?? 'unknown' };
+    } else {
+      const batch = sponsorshipBatchSchema.parse(response.data);
+      summary.sponsorshipsEnded = batch.ended;
+      summary.truncated ||= batch.ended >= SPONSORSHIP_BATCH || batch.canceled >= SPONSORSHIP_BATCH;
+      details.sponsorships = { ended: batch.ended, canceled: batch.canceled };
+    }
+  } catch {
+    summary.failedSteps.push('sponsorships');
+    details.sponsorships = { rpcError: 'exception' };
+    logger.error('cron_step_failed', { step: 'sponsorships', requestId: args.requestId });
+  }
+
+  // 3. Rappels.
   try {
     const reminders = await enqueueExpiryReminders(admin);
     summary.remindersCreated = reminders.created;
@@ -138,7 +169,7 @@ export async function runExpirationJob(
     logger.error('cron_step_failed', { step: 'reminders', requestId: args.requestId });
   }
 
-  // 3. E-mails.
+  // 4. E-mails.
   if (mailer === null) {
     summary.emailsSkipped = 'smtp_not_configured';
     details.emails = { skipped: 'smtp_not_configured' };
@@ -185,7 +216,8 @@ export async function runExpirationJob(
     const closed = await admin.rpc('finish_scheduled_job_run', {
       p_run_id: runId,
       p_status: summary.status,
-      p_processed: summary.expired + summary.remindersCreated + summary.emailsSent,
+      p_processed:
+        summary.expired + (summary.sponsorshipsEnded ?? 0) + summary.remindersCreated + summary.emailsSent,
       p_errors: summary.expirationFailures + summary.failedSteps.length,
       p_details: { ...details, durationMs: now() - startedAt, truncated: summary.truncated },
     });
@@ -204,6 +236,7 @@ export async function runExpirationJob(
     status: summary.status,
     expired: summary.expired,
     expirationFailures: summary.expirationFailures,
+    sponsorshipsEnded: summary.sponsorshipsEnded,
     remindersCreated: summary.remindersCreated,
     emailsSent: summary.emailsSent,
     emailsFailed: summary.emailsFailed,

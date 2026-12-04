@@ -7,6 +7,7 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { AdBanner } from '@/features/advertisements/components/AdBanner';
 import type { Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { HomeSearchBar } from './HomeSearchBar';
@@ -27,6 +28,7 @@ type HomePageProps = { locale: Locale };
 export async function HomePage({ locale }: HomePageProps) {
   const t = await getTranslations('home');
   const tp = await getTranslations('publicPages.home');
+  const ads = await getTranslations('ads');
   const { search, geolocation, publicPages } = await getMessages();
 
   return (
@@ -62,6 +64,9 @@ export async function HomePage({ locale }: HomePageProps) {
         >
           <NearbyRestaurants />
         </NextIntlClientProvider>
+
+        {/* Sous la liste des restaurants : demandée après l'affichage, absente s'il n'y en a pas. */}
+        <AdBanner placement="home_bottom" locale={locale} label={ads('label')} />
 
         <div className="flex flex-col gap-4">
           <HomeSearchBar locale={locale} />

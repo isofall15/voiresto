@@ -78,6 +78,7 @@ describe('GET /api/search : recherche de proximité', () => {
       neighborhood: null,
       limit: 10,
       after: null,
+      withSponsored: true,
     });
     expect(response.headers.get('Set-Cookie')).toBeNull();
   });

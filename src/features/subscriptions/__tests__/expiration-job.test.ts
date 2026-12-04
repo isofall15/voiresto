@@ -66,6 +66,7 @@ function healthy(overrides: Record<string, Handler> = {}): Record<string, Handle
         error_codes: [],
         slugs: ['chez-awa', 'le-baobab'],
       }),
+    expire_due_sponsorships: () => ok({ ended: 0, canceled: 0 }),
     enqueue_expiry_reminders: () => ok({ candidates: 3, created: 6 }),
     ...overrides,
   };
@@ -85,7 +86,7 @@ beforeEach(() => {
   getMailer.mockReset();
 });
 
-describe('runExpirationJob : trois étapes indépendantes, un journal d’exécution', () => {
+describe('runExpirationJob : quatre étapes indépendantes, un journal d’exécution', () => {
   it('exécute l’expiration, les rappels et l’envoi, invalide les pages et clôt le journal', async () => {
     const { admin, calls } = fakeAdmin(healthy());
     const summary = await runExpirationJob({ requestId: 'req_a', admin, mailer: MAILER });
@@ -104,6 +105,7 @@ describe('runExpirationJob : trois étapes indépendantes, un journal d’exécu
     expect(calls.map((call) => call.name)).toEqual([
       'start_scheduled_job_run',
       'expire_due_subscriptions',
+      'expire_due_sponsorships',
       'enqueue_expiry_reminders',
       'finish_scheduled_job_run',
     ]);
@@ -111,7 +113,7 @@ describe('runExpirationJob : trois étapes indépendantes, un journal d’exécu
     // Les pages publiques des deux restaurants désactivés sont invalidées tout de suite.
     expect(revalidateRestaurantPages.mock.calls).toEqual([['chez-awa'], ['le-baobab']]);
     // Un e-mail refusé n'est pas une erreur de la tâche (il a sa propre reprise).
-    expect(calls[3]?.args).toMatchObject({
+    expect(calls[4]?.args).toMatchObject({
       p_run_id: RUN_ID,
       p_status: 'succeeded',
       p_processed: 2 + 6 + 5,
@@ -273,5 +275,37 @@ describe('runExpirationJob : trois étapes indépendantes, un journal d’exécu
     );
     await runExpirationJob({ requestId: 'req_i', admin, mailer: MAILER });
     expect(revalidateRestaurantPages).toHaveBeenCalledTimes(500);
+  });
+
+  it('termine les mises en avant échues et les compte au journal', async () => {
+    const { admin, calls } = fakeAdmin(
+      healthy({ expire_due_sponsorships: () => ok({ ended: 2, canceled: 1 }) }),
+    );
+    const summary = await runExpirationJob({ requestId: 'req_j', admin, mailer: MAILER });
+
+    expect(summary).toMatchObject({ ok: true, status: 'succeeded', sponsorshipsEnded: 2 });
+    expect(calls.find((call) => call.name === 'expire_due_sponsorships')?.args).toEqual({
+      p_limit: 500,
+      p_request_id: 'req_j',
+    });
+    const finish = calls.find((call) => call.name === 'finish_scheduled_job_run');
+    expect(finish?.args).toMatchObject({ p_processed: 2 + 2 + 6 + 5 });
+    expect(finish?.args.p_details).toMatchObject({ sponsorships: { ended: 2, canceled: 1 } });
+  });
+
+  it('une panne des mises en avant n’empêche ni les rappels ni l’envoi', async () => {
+    const { admin } = fakeAdmin(
+      healthy({ expire_due_sponsorships: () => ({ data: null, error: { code: '57014' } }) }),
+    );
+    const summary = await runExpirationJob({ requestId: 'req_k', admin, mailer: MAILER });
+
+    expect(summary).toMatchObject({
+      ok: false,
+      status: 'failed',
+      failedSteps: ['sponsorships'],
+      expired: 2,
+      remindersCreated: 6,
+    });
+    expect(deliverPendingEmails).toHaveBeenCalledTimes(1);
   });
 });

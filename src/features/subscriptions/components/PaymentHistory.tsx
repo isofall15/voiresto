@@ -34,6 +34,9 @@ export async function PaymentHistory({
                 className="flex flex-col gap-1 rounded-xl border border-line bg-white p-4 hover:bg-green-50"
               >
                 <span className="text-base font-bold text-ink">{payment.restaurantName}</span>
+                {payment.purpose === 'sponsorship' ? (
+                  <span className="text-base text-ink">{t('sponsorship.label')}</span>
+                ) : null}
                 <span className="text-base text-ink">
                   {formatMinorAmount(
                     payment.amountMinor,

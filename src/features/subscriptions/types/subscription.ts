@@ -16,6 +16,19 @@ export type SubscriptionPrice = {
   decimals: number;
 };
 
+/** Ce qu'un paiement finance. */
+export type PaymentPurpose = 'subscription' | 'sponsorship';
+
+/** La partie « Mise en avant » d'une carte : présente seulement pour un restaurant visible du public. */
+export type SponsorshipOffer = {
+  /** Fin de la mise en avant en cours ou à venir (ISO 8601) ; nulle sinon. */
+  activeUntil: string | null;
+  /** Prix d'un mois ; nul tant que le propriétaire ne l'a pas fixé (la mise en avant n'est alors pas en vente). */
+  price: SubscriptionPrice | null;
+  /** Référence d'une tentative récente encore en attente. */
+  pendingReference: string | null;
+};
+
 /** Ce que la carte d'un restaurant montre sur la page « Abonnements ». */
 export type SubscriptionCardData = {
   restaurantId: string;
@@ -40,6 +53,8 @@ export type SubscriptionCardData = {
   sharesIdentity?: boolean;
   /** Présent si l'administration a désactivé le restaurant : aucun paiement n'est alors accepté. */
   adminHold?: boolean;
+  /** Présent si le restaurant peut se mettre en avant. */
+  sponsorship?: SponsorshipOffer;
 };
 
 /** Une ligne de l'historique des paiements, déjà préparée pour l'affichage. */
@@ -53,6 +68,8 @@ export type PaymentRow = {
   method: PaymentMethod | null;
   /** Date de la tentative (ISO 8601). */
   initiatedAt: string;
+  /** Présent pour une mise en avant ; absent = abonnement. */
+  purpose?: 'sponsorship';
 };
 
 /** Le paiement affiché sur la page de retour : lu dans la base, jamais déduit de l'adresse. */
@@ -74,6 +91,7 @@ export type StartPaymentResult =
         | 'no_price'
         | 'method_unavailable'
         | 'not_payable'
+        | 'not_eligible'
         | 'price_changed'
         | 'provider_error';
     };

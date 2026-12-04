@@ -51,6 +51,8 @@ type PhotoManagerProps = {
   photos: readonly PhotoView[];
   /** Faux si la fiche n'est plus modifiable (suspendue ou archivée) : les photos restent visibles, sans commande. */
   canEdit: boolean;
+  /** Nombre de photos au plus, réglé par la plateforme (huit par défaut, jamais davantage). */
+  max?: number;
   /** Préparation des images et envoi : remplaçables dans les tests. */
   optimize?: (file: File) => Promise<OptimizedImage>;
   uploader?: PhotoUploader;
@@ -84,7 +86,7 @@ function looksLikeImage(file: File): boolean {
 }
 
 /**
- * Gestion des photos d'un restaurant : ajout MULTIPLE (jusqu'à huit), choix de la photo principale, réordonnancement par
+ * Gestion des photos d'un restaurant : ajout MULTIPLE (jusqu'à la limite de la plateforme), choix de la photo principale, réordonnancement par
  * flèches, suppression après confirmation. Interface faite de grands boutons et de pictogrammes.
  *
  * Chaque image est préparée dans le navigateur (1 200 px, WebP, moins de 200 Kio), envoyée directement au stockage avec une adresse
@@ -97,6 +99,7 @@ export function PhotoManager({
   canEdit,
   optimize = (file) => optimizeImage(file, browserCodec),
   uploader = browserUploader,
+  max = MAX_PHOTOS_PER_RESTAURANT,
 }: PhotoManagerProps) {
   const t = useTranslations('restaurantPhotos');
   const router = useRouter();
@@ -108,7 +111,7 @@ export function PhotoManager({
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; key: MessageKey | 'added' } | null>(null);
   const [toDelete, setToDelete] = useState<PhotoView | null>(null);
 
-  const remaining = MAX_PHOTOS_PER_RESTAURANT - photos.length;
+  const remaining = max - photos.length;
 
   /** Une opération à la fois : verrou posé avant tout `await` (double clic, deux fichiers choisis coup sur coup). */
   async function run(task: () => Promise<void>) {
@@ -230,7 +233,7 @@ export function PhotoManager({
           {t('title')}
         </Heading>
         <Text tone="muted" aria-live="polite">
-          {t('count', { count: photos.length, max: MAX_PHOTOS_PER_RESTAURANT })}
+          {t('count', { count: photos.length, max })}
         </Text>
       </div>
 
@@ -260,7 +263,7 @@ export function PhotoManager({
           >
             {t('add')}
           </Button>
-          {remaining <= 0 ? <Text tone="muted">{t('limit', { max: MAX_PHOTOS_PER_RESTAURANT })}</Text> : null}
+          {remaining <= 0 ? <Text tone="muted">{t('limit', { max })}</Text> : null}
           {progress ? (
             <p role="status" className="flex items-center gap-2 text-base text-ink">
               <Icon name="spinner" className="animate-spin motion-reduce:animate-none" />

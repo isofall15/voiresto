@@ -16,6 +16,7 @@ import { formatMinorAmount } from '@/lib/payments/pricing';
 import { formatDay } from '../services/subscription-view';
 import type { SubscriptionCardData } from '../types/subscription';
 import { PayPanel } from './PayPanel';
+import { SponsorshipBlock } from './SponsorshipBlock';
 
 /**
  * Carte d'un restaurant sur la page « Abonnements » : nom, états (pictogramme + texte), échéance, prix du mois et bouton « Payer »
@@ -100,6 +101,7 @@ export async function SubscriptionCard({
           <Alert tone="warning">{t('expiredNotice')}</Alert>
         ) : null}
         {panel}
+        {card.sponsorship ? <SponsorshipBlock card={card} offer={card.sponsorship} locale={locale} /> : null}
       </CardBody>
     </Card>
   );

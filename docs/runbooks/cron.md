@@ -5,13 +5,14 @@
 
 ## 1. Ce que fait la tâche
 
-Chaque jour, UNE exécution fait trois étapes **indépendantes** (la panne de l'une n'empêche pas les autres) :
+Chaque jour, UNE exécution fait quatre étapes **indépendantes** (la panne de l'une n'empêche pas les autres) :
 
 | Étape | Effet | Où est la logique |
 | --- | --- | --- |
 | 1. Expiration | Les abonnements **actifs dont l'échéance est dépassée** passent à `expired` ; le restaurant **actif** passe à `inactive` (il devient invisible : `is_publicly_visible` est recalculé par les déclencheurs de la phase 7) ; une ligne d'audit par opération ; une notification dans l'application et un e-mail en attente ; les pages publiques du restaurant sont invalidées | Fonction SQL `expire_due_subscriptions` ; boucle dans `src/features/subscriptions/services/expiration.ts` |
-| 2. Rappels | Un rappel à **J-7, J-3 et J-1** avant l'échéance (notification dans l'application et e-mail en attente) | Fonction SQL `enqueue_expiry_reminders` ; boucle dans `src/features/notifications/services/reminders.ts` |
-| 3. E-mails | Envoi par SMTP des e-mails en attente (si le SMTP est configuré) | Fonctions SQL `claim_pending_emails` et `mark_email_delivery` ; envoi dans `src/features/notifications/services/email-delivery.ts` |
+| 2. Mises en avant | Les mises en avant échues passent à `ended` et les paiements de mise en avant en attente depuis un jour sont abandonnés (journal d'audit). La recherche n'attend pas cette étape : elle lit déjà les dates | Fonction SQL `expire_due_sponsorships` |
+| 3. Rappels | Un rappel à **J-7, J-3 et J-1** avant l'échéance (jours réglables dans les paramètres de la plateforme ; notification dans l'application et e-mail en attente) | Fonction SQL `enqueue_expiry_reminders` ; boucle dans `src/features/notifications/services/reminders.ts` |
+| 4. E-mails | Envoi par SMTP des e-mails en attente (si le SMTP est configuré) | Fonctions SQL `claim_pending_emails` et `mark_email_delivery` ; envoi dans `src/features/notifications/services/email-delivery.ts` |
 
 L'orchestration est dans `src/features/subscriptions/services/expiration-job.ts` ; la route (`src/app/api/cron/expire-subscriptions/route.ts`) est mince et la vérification du secret dans `src/features/subscriptions/services/cron-route.ts`.
 
@@ -101,4 +102,4 @@ curl.exe -s -H "Authorization: Bearer $env:CRON_SECRET" https://<domaine>/api/cr
 
 ## 8. Tests
 
-Voir [non-regression-matrix.md](../non-regression-matrix.md) (lignes NR-T187 à NR-T196) : pgTAP (`33-subscription-expiration.test.sql`), intégration avec la vraie base (`tests/supabase/expiration-flow.test.ts`) et avec un vrai SMTP (`tests/supabase/email-smtp.test.ts`, Mailpit), unitaires de chaque service, parcours Playwright (`tests/e2e/expiration.spec.ts`) où le test « avance l'horloge » en reculant l'échéance et appelle la vraie route avec le secret.
+Voir [non-regression-matrix.md](../non-regression-matrix.md) (lignes NR-T187 à NR-T196) : pgTAP (`33-subscription-expiration.test.sql`), intégration avec la vraie base (`tests/supabase/expiration-flow.test.ts`) et avec un vrai SMTP (`tests/supabase/email-smtp.test.ts`, Mailpit), unitaires de chaque service, parcours Playwright (`tests/e2e/expiration.spec.ts`) où le test « avance l'horloge » en reculant l'échéance et appelle la vraie route avec le secret. L'étape des mises en avant (phase 22) : pgTAP `37-sponsored-restaurants.test.sql` et `expiration-job.test.ts` (NR-T237).

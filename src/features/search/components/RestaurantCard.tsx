@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { AppImage } from '@/components/ui/AppImage';
+import { Badge } from '@/components/ui/Badge';
 import { buttonClasses, ButtonLink } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Heading } from '@/components/ui/Heading';
@@ -22,6 +23,7 @@ type RestaurantCardProps = {
  *
  * - WhatsApp : lien `https://wa.me/<numéro international nettoyé>`, ouvert dans un nouvel onglet avec `rel="noopener noreferrer"`.
  *   Si le numéro est inutilisable, le bouton n'est PAS affiché (jamais de lien cassé).
+ * - Le restaurant mis en avant porte TOUJOURS le marquage « Sponsorisé », au-dessus de son nom.
  * - Les restaurants inactifs, suspendus, expirés ou archivés n'arrivent jamais ici : la base ne les renvoie pas.
  * - Aucun texte venant d'une donnée n'est interprété : le nom est affiché par React (échappé), l'adresse d'image vient du serveur.
  *
@@ -57,6 +59,13 @@ export function RestaurantCard({ restaurant, showDistance = true }: RestaurantCa
         </div>
       )}
       <CardBody className="flex-1">
+        {restaurant.sponsored ? (
+          <p>
+            <Badge tone="sponsored" icon="arrowUp">
+              {t('sponsored')}
+            </Badge>
+          </p>
+        ) : null}
         <Heading level={3}>{restaurant.name}</Heading>
         {distance ? (
           <p

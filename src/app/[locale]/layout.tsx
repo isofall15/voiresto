@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { getDirection, isSupportedLocale, locales } from '@/i18n/config';
+import { defaultLocale, getDirection, isSupportedLocale, locales } from '@/i18n/config';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
+import { getEnabledLocales } from '@/lib/platform/public-settings';
 import '../globals.css';
 
 // Seules les langues de la liste blanche sont générées au build. Le gabarit ne déclare PLUS `dynamicParams = false` (prompt 17) : pour
@@ -33,6 +35,8 @@ type LocaleLayoutProps = LocaleParams & { children: ReactNode };
 // Layout racine : renseigne la langue et le sens d'écriture (rtl pour l'arabe, ltr sinon).
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
   const locale = await requireLocale(params);
+  // Une langue désactivée par l'administration renvoie à l'accueil en français (jamais désactivé : aucune boucle).
+  if (!(await getEnabledLocales()).includes(locale)) redirect(`/${defaultLocale}`);
   // Seul ce petit extrait part au navigateur : les textes de la page d'erreur (src/app/[locale]/error.tsx), un composant
   // client qui doit pouvoir s'afficher même quand le reste de la page a échoué.
   const { errors } = await getMessages();

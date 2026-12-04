@@ -3,6 +3,7 @@ import { getMessages, getTranslations } from 'next-intl/server';
 import { Container } from '@/components/layout/Container';
 import { Heading } from '@/components/ui/Heading';
 import { Text } from '@/components/ui/Text';
+import { AdBanner } from '@/features/advertisements/components/AdBanner';
 import { SearchExperience } from '@/features/search/components/SearchExperience';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 
@@ -16,6 +17,7 @@ export const dynamicParams = false;
 export default async function SearchPage({ params }: LocaleParams) {
   const locale = await requireLocale(params);
   const t = await getTranslations('search');
+  const ads = await getTranslations('ads');
   const { search, geolocation, geography } = await getMessages();
 
   return (
@@ -29,6 +31,8 @@ export default async function SearchPage({ params }: LocaleParams) {
         <NextIntlClientProvider locale={locale} messages={{ search, geolocation, geography }}>
           <SearchExperience locale={locale} />
         </NextIntlClientProvider>
+        {/* Sous les résultats : demandée après l'affichage, absente s'il n'y en a pas. */}
+        <AdBanner placement="search_bottom" locale={locale} label={ads('label')} />
       </Container>
     </main>
   );

@@ -219,9 +219,11 @@ from (values
   ('country_admin_levels', 'update', 'modifier un niveau', 'geography:manage'::text, $q$update public.country_admin_levels set is_required = false where id = '30000000-0000-0000-0000-0000000000f2'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
   ('country_admin_levels', 'delete', 'supprimer un niveau', 'geography:manage'::text, $q$delete from public.country_admin_levels where id = '30000000-0000-0000-0000-0000000000f2'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
   ('country_payment_methods', 'select', 'un moyen de paiement', 'geography:manage'::text, $q$select 1 from public.country_payment_methods limit 1$q$, '1', '1', '1', '1', '1', '1', '1'),
-  ('country_payment_methods', 'insert', 'ajouter', 'geography:manage'::text, $q$insert into public.country_payment_methods (country_id, method, is_active) select id, 'orange_money', true from public.countries where iso2 = 'SN'$q$, 'E', 'E', 'E', 'E', '1', 'E', '1'),
-  ('country_payment_methods', 'update', 'modifier', 'geography:manage'::text, $q$update public.country_payment_methods set is_active = false where method = 'wave'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
-  ('country_payment_methods', 'delete', 'supprimer', 'geography:manage'::text, $q$delete from public.country_payment_methods where method = 'wave'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),
+  -- Phase 22 : les moyens de paiement par pays relèvent de la permission dédiée « pricing:manage » (réservée au
+  -- superadministrateur) et non plus de « geography:manage ».
+  ('country_payment_methods', 'insert', 'ajouter', 'pricing:manage'::text, $q$insert into public.country_payment_methods (country_id, method, is_active) select id, 'orange_money', true from public.countries where iso2 = 'SN'$q$, 'E', 'E', 'E', 'E', 'E', 'E', '1'),
+  ('country_payment_methods', 'update', 'modifier', 'pricing:manage'::text, $q$update public.country_payment_methods set is_active = false where method = 'wave'$q$, 'E', 'N', 'N', 'N', 'N', 'N', '1'),
+  ('country_payment_methods', 'delete', 'supprimer', 'pricing:manage'::text, $q$delete from public.country_payment_methods where method = 'wave'$q$, 'E', 'N', 'N', 'N', 'N', 'N', '1'),
   ('administrative_regions', 'select', 'une subdivision', 'geography:manage'::text, $q$select 1 from public.administrative_regions where id = '31000000-0000-0000-0000-000000000001'$q$, '1', '1', '1', '1', '1', '1', '1'),
   ('administrative_regions', 'insert', 'créer une subdivision', 'geography:manage'::text, $q$insert into public.administrative_regions (country_id, level_id, code, name, source, data_version) select id, '30000000-0000-0000-0000-0000000000f1', 'R9', 'Région Neuf', 'essai', 'v0' from public.countries where iso2 = 'SN'$q$, 'E', 'E', 'E', 'E', '1', 'E', '1'),
   ('administrative_regions', 'update', 'modifier une subdivision', 'geography:manage'::text, $q$update public.administrative_regions set name = 'Région' where id = '31000000-0000-0000-0000-000000000002'$q$, 'E', 'N', 'N', 'N', '1', 'N', '1'),

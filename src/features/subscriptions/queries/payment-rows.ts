@@ -3,7 +3,7 @@ import type { PaymentRow, PaymentStatus } from '../types/subscription';
 
 /** Colonnes lues pour un paiement affiché (restaurant et décimales de la devise inclus). */
 export const PAYMENT_SELECT =
-  'id, restaurant_id, internal_reference, status, amount_minor, currency_code, method, failure_code, initiated_at, covers_to, restaurants(name), currencies(decimals)';
+  'id, restaurant_id, internal_reference, purpose, status, amount_minor, currency_code, method, failure_code, initiated_at, covers_to, restaurants(name), currencies(decimals)';
 
 type Embedded<T> = T | T[] | null;
 
@@ -15,6 +15,7 @@ function one<T>(value: Embedded<T>): T | null {
 export type RawPayment = {
   restaurant_id: string;
   internal_reference: string;
+  purpose?: string | null;
   status: PaymentStatus;
   amount_minor: number;
   currency_code: string;
@@ -43,5 +44,6 @@ export function toPaymentRow(raw: RawPayment): PaymentRow & {
     initiatedAt: raw.initiated_at,
     failureCode: raw.failure_code,
     coversTo: raw.covers_to,
+    ...(raw.purpose === 'sponsorship' ? { purpose: 'sponsorship' as const } : {}),
   };
 }

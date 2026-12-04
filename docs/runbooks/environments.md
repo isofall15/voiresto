@@ -305,6 +305,21 @@ Sur accord du propriétaire (« Oui, en ligne » à la question précise posée 
 
 La migration a été appliquée **avant** l'envoi du code : elle n'efface aucune donnée, et le code précédent continuait de fonctionner avec elle.
 
+### 04/12/2026 : migrations de la phase 22 (administration de la plateforme et mises en avant), production
+
+Sur accord du propriétaire (« Oui, en ligne » à la question précise posée avant d'écrire : base de production, commit, puis envoi). **Production (Irlande) seulement** : la préproduction est en pause et **n'a reçu les migrations ni des phases 20 et 21 ni de la phase 22**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 38 migrations appliquées |
+| Identification | La politique de sécurité (CSP) de `www.voiresto.com` désigne le projet visé |
+| Avant écriture (lecture seule) | Deux migrations en attente (`db push --dry-run`), `20261204120000_platform_administration` et `20261204130000_sponsored_restaurants` ; aucune mise en avant ni aucun paiement enregistré, 12 prix actifs |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (40 migrations) |
+| Contrôles (lecture seule) | [scripts/admin/hosted-check-platform.sql](../../scripts/admin/hosted-check-platform.sql) : **11 contrôles sur 11 « ok »** (essayé d'abord sur la base locale : 11 sur 11) ; données inchangées (12 prix, 1 restaurant) |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+Les migrations ont été appliquées **avant** l'envoi du code : elles n'effacent aucune donnée. Aucun prix de mise en avant n'est enregistré : le propriétaire le saisit dans l'administration, « Tarifs et paiements ».
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

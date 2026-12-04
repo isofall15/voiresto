@@ -18,3 +18,4 @@ Règles à retenir :
 - **La position est arrondie à trois décimales** (environ 110 m) avant de quitter le navigateur, puis de nouveau par le serveur ; elle n'entre dans aucun journal.
 - **Localisation approximative par l'adresse IP** : demandée par le visiteur après un échec de la position, lue **par le serveur** dans les en-têtes de Vercel (jamais fournie par le client), arrondie à deux décimales, **jamais de distance affichée**.
 - `RestaurantCard` du **public** (ici) n'est pas la carte du tableau de bord du restaurateur (`features/restaurants/components/RestaurantCard`).
+- **Place sponsorisée** (prompt 22) : pour une position précise seulement, la route demande `search_nearby_with_sponsored` ; la base choisit au plus un restaurant éligible et proche, le met en deuxième place et le marque ; le navigateur n'affiche « Sponsorisé » que si le marquage vaut exactement `true`. Règles : [docs/security.md](../../../docs/security.md), section 31.

@@ -12,6 +12,8 @@ const productionPort = 3100;
 const developmentPort = 3101;
 const turnstilePort = 3199;
 const developmentSpec = /design-system-dev\.spec\.ts$/;
+// Tests qui changent un réglage commun à tout le site (langue, pays, tarif, publicité) : ils tournent SEULS, après les autres.
+const exclusiveSpec = /\.exclusive\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -38,8 +40,15 @@ export default defineConfig({
   },
   // Mobile d'abord (CLAUDE.md, section 7), puis ordinateur.
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: developmentSpec },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: developmentSpec },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec] },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec] },
+    {
+      // Après tous les autres (dépendances). Pour ne lancer que ce projet : --project=exclusive --no-deps.
+      name: 'exclusive',
+      testMatch: exclusiveSpec,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['mobile', 'desktop', 'dev'],
+    },
     {
       // Le serveur de développement compile chaque page à la première visite : délais élargis.
       name: 'dev',

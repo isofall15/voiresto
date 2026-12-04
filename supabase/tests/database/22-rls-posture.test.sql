@@ -130,15 +130,15 @@ select is(
    where n.nspname = 'public'
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
-  'admin_attach_locality,admin_begin_refund,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,search_nearby_restaurants,search_restaurants',
-  'liste fermée des fonctions du schéma exposé exécutables par les rôles de l''API : recherche (phase 16) et administration (phase 21), aucune autre RPC');
+  'admin_attach_locality,admin_begin_refund,admin_create_price_version,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,platform_public_settings,search_nearby_restaurants,search_nearby_with_sponsored,search_restaurants',
+  'liste fermée des fonctions du schéma exposé exécutables par les rôles de l''API : recherche (phases 16 et 22) et administration (phases 21 et 22), aucune autre RPC');
 
 select is(
   (select string_agg(p.proname, ',' order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private'
      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
-  'admin_attach_locality,admin_begin_refund,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,can_edit_restaurant,has_any_permission,has_permission,has_role,is_active_account,is_admin,is_masked_file,is_payment_owner,is_restaurant_eligible,is_restaurant_owner,search_normalize,storage_restaurant_id,user_has_role',
+  'admin_attach_locality,admin_begin_refund,admin_end_sponsorship,admin_find_sponsorship_candidates,admin_grant_sponsorship,admin_list_sponsorships,admin_log_export,admin_manage_subscription,admin_owner_restaurant_slugs,admin_record_refund_reference,admin_review_item,admin_set_content_block,admin_set_restaurant_status,admin_statistics,can_edit_restaurant,has_any_permission,has_permission,has_role,is_active_account,is_admin,is_masked_file,is_payment_owner,is_restaurant_eligible,is_restaurant_owner,search_normalize,storage_restaurant_id,user_has_role',
   'liste fermée des fonctions du schéma private exécutables par les rôles de l''API');
 
 select is(

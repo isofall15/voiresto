@@ -54,6 +54,8 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261125100000_subscription_expiration.sql` | Expiration automatique (phase 19) : `scheduled_job_runs` ; colonnes d'envoi de `notifications` ; fonctions `expire_due_subscriptions`, `enqueue_expiry_reminders`, `claim_pending_emails`, `mark_email_delivery`, `start_scheduled_job_run`, `finish_scheduled_job_run` (service_role seulement) ; déclencheur de réactivation à la confirmation d'un renouvellement ; `begin_subscription_payment` accepte un restaurant `inactive` dont l'abonnement est `expired` |
 | `20261203100000_admin_space.sql` | Espace d'administration (phase 20) : `private.admin_session_ok` (second facteur) et nouvelle définition de `private.has_role` et `private.has_permission` ; `private.audit_actor_role` ; journal des rôles, des permissions et de l'état des comptes par déclencheurs (`user_roles_z_audit`, `user_permissions_z_audit`, `profiles_z_audit_state`) ; index `profiles_created_at_idx` et `audit_logs_action_occurred_idx`. Aucune table, colonne ni politique nouvelle |
 | `20261204100000_admin_management.sql` | Gestion par l'administration (phase 21) : permission `exports:create` ; colonnes de modération (`restaurants`, `restaurant_photos`, `menu_categories`, `restaurant_menus`) ; un compte suspendu masque ses restaurants ; les contenus rejetés ou désactivés quittent les vues publiques et le stockage public ; plus aucune écriture directe d'un statut de restaurant (sauf archivage) ni d'abonnement ; un restaurant désactivé par l'administration n'est ni réactivé ni payé ; fonctions `admin_*` (permission, motif et journal dans la même transaction), statistiques agrégées et trace des exports |
+| `20261204120000_platform_administration.sql` | Administration de la plateforme (phase 22) : journal par déclencheurs de chaque écriture d'un compte sur les référentiels, tarifs, publicités et paramètres ; valeurs des paramètres contrôlées ; réglages publics (`platform_public_settings`) ; limite de photos et jours de rappel lus dans les paramètres ; moyens de paiement réservés à `pricing:manage` ; `admin_create_price_version` ; seau privé `ad-images` |
+| `20261204130000_sponsored_restaurants.sql` | Restaurants sponsorisés (phase 22) : colonnes `offered_by` et `offered_at` ; paiement (`begin_sponsorship_payment`, webhook aiguillé selon le motif du paiement, remboursement total), offre et arrêt par l'administration, liste et recherche des candidats, expiration (`expire_due_sponsorships`), recherche avec la place sponsorisée (`search_nearby_with_sponsored`) |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -97,6 +99,8 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Écriture d'un administrateur | Selon la matrice de la phase 1 | Directe par l'API pour les restaurants (statut, contenu), photos, menus, suspension de compte, statut et échéance d'un abonnement, géographie, publicités, paramètres, rôles et permissions ; serveur pour le reste | Les permissions d'écriture ouvrent aussi la lecture des lignes concernées (une écriture ciblée exige de voir la ligne) |
 | Fichiers | Seaux publics ou signés, noms générés par le serveur | Seaux privés ; chemin `{restaurant_id}/{uuid}.{extension}` imposé par la politique d'envoi ; fichiers immuables | Phase 8 ; limites de 5 Mio et de types au niveau du seau |
 | Rôles d'administration et second facteur | Question ouverte 3 | La base n'accorde un rôle d'administration qu'à une session à deux facteurs (`aal2`) ; sur une pile locale seulement, un compte sans application configurée garde ses droits | Prompt 20 ; voir [security.md](security.md), section 29 |
+| Mises en avant | Créées par un paiement confirmé seulement | Aussi **offertes** par `ads:manage`, avec motif (colonnes `offered_by`, `offered_at`) ; une mise en avant active est payée ou offerte | Décision du propriétaire du 04/12/2026 |
+| Moyens de paiement par pays | `geography:manage` | `pricing:manage` (réservée) | Prompt 22 : permission dédiée |
 | Audit des droits | Écrit par l'action serveur | Écrit **par la base** (déclencheurs), avec l'état avant et après ; l'action serveur ajoute sa propre ligne (`admin.*`), refus compris | Une écriture directe par l'API reste tracée |
 
 ### 0.3. Garanties de la base
@@ -573,7 +577,7 @@ Espaces publicitaires futurs (cahier, partie 2.3.C) : `advertiser_name`, titre 
 
 ### 4.13. `sponsored_restaurants`
 
-Visibilité renforcée temporaire (cahier, partie 2.3.B) : `restaurant_id`, `payment_id`, `starts_at`, `ends_at`, `status`. Une contrainte d'exclusion interdit deux périodes actives qui se chevauchent pour le même restaurant. L'effet sur le classement est une question ouverte (question 19).
+Visibilité renforcée temporaire (cahier, partie 2.3.B) : `restaurant_id`, `payment_id`, `starts_at`, `ends_at`, `status`. Une contrainte d'exclusion interdit deux périodes actives qui se chevauchent pour le même restaurant. Depuis la phase 22 : `offered_by` et `offered_at` (mise en avant offerte) ; l'effet sur le classement est décidé (question 19) : une seule place, la deuxième, dans le rayon `sponsored.radius_km`.
 
 ### 4.14. `notifications`
 
@@ -1102,7 +1106,7 @@ Notifications reçues des prestataires de paiement : déduplication et preuve d
 
 #### `advertisements`
 
-Espaces publicitaires futurs (structure minimale).
+Publicités (phase 22) : image dans le seau privé `ad-images`, emplacements `home_bottom` et `search_bottom`, publication par `ads:manage`.
 
 | Colonne | Type | Obligatoire | Défaut | Description |
 | --- | --- | --- | --- | --- |
@@ -1129,10 +1133,12 @@ Visibilité renforcée temporaire d'un restaurant ; deux périodes actives ne s
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | oui | `gen_random_uuid()` | Identifiant, généré par la base. |
 | `restaurant_id` | `uuid` | oui |  | Restaurant concerné. Référence `restaurants` (RESTRICT). |
-| `payment_id` | `uuid` | non |  | Paiement qui finance la sponsorisation ; obligatoire pour une sponsorisation active. Référence `payments` (RESTRICT). |
+| `payment_id` | `uuid` | non |  | Paiement qui finance la sponsorisation ; une sponsorisation active a un paiement ou a été offerte. Référence `payments` (RESTRICT). |
+| `offered_by` | `uuid` | non |  | Administrateur qui a offert la mise en avant (phase 22). Référence `profiles` (SET NULL). |
+| `offered_at` | `timestamptz` | non |  | Date de l'offre ; nulle pour une mise en avant payée. |
 | `starts_at` | `timestamptz` | oui |  | Début de la période (UTC). |
 | `ends_at` | `timestamptz` | oui |  | Fin de la période (UTC), postérieure au début. |
-| `priority` | `smallint` | oui | `0` | Priorité de classement de 0 à 100 (effet à définir : question ouverte 19). |
+| `priority` | `smallint` | oui | `0` | Priorité de 0 à 100 : départage deux mises en avant éligibles au même endroit (aucun écran ne la modifie encore). |
 | `status` | `sponsorship_status` | oui | `'pending'` | Statut de la sponsorisation. |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
 | `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
@@ -1197,7 +1203,7 @@ Journal d'audit en ajout seul des opérations sensibles.
 
 #### `platform_settings`
 
-Paramètres généraux modifiables par l'administration.
+Paramètres généraux modifiables par l'administration. Clés lues par l'application, aux valeurs contrôlées par la base (phase 22) : `sponsored.radius_km` (5 par défaut), `photos.max_per_restaurant` (8), `reminders.days_before` (7, 3, 1), `languages.disabled` (aucune). Aucune ligne n'est nécessaire : sans elle, la valeur par défaut s'applique.
 
 | Colonne | Type | Obligatoire | Défaut | Description |
 | --- | --- | --- | --- | --- |

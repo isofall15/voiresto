@@ -23,7 +23,10 @@ import {
  *  - paramètres validés par un schéma strict (position arrondie à trois décimales, nom, zone, curseur, taille de page) ;
  *  - limitation de débit par adresse IP : toutes les recherches (`publicSearch`) ET, en plus, les pages suivantes (`searchPages`),
  *    contre l'énumération de la plateforme page après page ;
- *  - réponse MINIMALE : au plus dix restaurants, sept champs chacun, curseur signé ; aucune donnée privée ;
+ *  - réponse MINIMALE : au plus dix restaurants, sept champs chacun (plus « sponsored » sur la place sponsorisée),
+ *    curseur signé ; aucune donnée privée ;
+ *  - place sponsorisée : demandée seulement pour une position précise, jamais pour la localisation par adresse IP (le rayon
+ *    n'aurait pas de sens) ;
  *  - cache : `public, s-maxage` court avec `stale-while-revalidate` (les visiteurs d'un même quartier partagent la même réponse,
  *    car la position est arrondie) ; jamais de cookie dans la réponse. La localisation par adresse IP, elle, dépend du visiteur :
  *    `private, no-store` ;
@@ -116,6 +119,7 @@ export async function handleSearch(input: SearchParams, request: Request): Promi
     neighborhood: input.neighborhood ?? null,
     limit,
     after,
+    ...(origin.position && !origin.approximate ? { withSponsored: true } : {}),
   };
   // Plafond imposé une dernière fois ici : même si la base renvoyait trop de lignes, la réponse n'en contient jamais plus que `limit`.
   const rows = (await searchRestaurants(query)).slice(0, limit);

@@ -27,7 +27,8 @@ function parseResult(value: unknown): SearchResultView | null {
   }
   // Une adresse d'image n'est acceptée que si elle commence par « https:// » (ou « http:// » en local) : jamais « javascript: ».
   if (typeof thumbnailUrl === 'string' && !/^https?:\/\//i.test(thumbnailUrl)) return null;
-  return { id, slug, name, thumbnailUrl, distanceMeters, phoneCountryCode, phoneNumber };
+  const sponsored = value.sponsored === true ? { sponsored: true as const } : {};
+  return { id, slug, name, thumbnailUrl, distanceMeters, phoneCountryCode, phoneNumber, ...sponsored };
 }
 
 /** Page de résultats lue dans le JSON de l'API ; nulle si la forme est inattendue. Au plus dix résultats, quoi que dise le serveur. */

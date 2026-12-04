@@ -2,14 +2,20 @@ import 'server-only';
 import { clientEnv } from '@/lib/env/client';
 import type { Locale } from '@/i18n/config';
 import type { PaymentMethod } from '@/lib/payments/methods';
-import { selectPricePlan, type PricePlan } from '@/lib/payments/pricing';
+import {
+  selectPricePlan,
+  SPONSORSHIP_PLAN_CODE,
+  SUBSCRIPTION_PLAN_CODE,
+  type PricePlan,
+} from '@/lib/payments/pricing';
 import { getRegistry } from '@/lib/payments/registry';
 import { NotFoundError } from '@/lib/security/errors';
 import type { AuthContext } from '@/lib/security/guards';
 import { logger } from '@/lib/security/logger';
-import type { StartPaymentResult } from '../types/subscription';
+import type { PaymentPurpose, StartPaymentResult } from '../types/subscription';
 import {
   attachProviderReference,
+  beginSponsorshipPayment,
   beginSubscriptionPayment,
   markAttemptFailed,
 } from './payment-records';
@@ -19,7 +25,7 @@ import { isAllowedRedirectUrl } from './redirect-url';
 const PAYMENT_DESCRIPTION = 'Voiresto';
 
 /**
- * Démarre le paiement de l'abonnement d'un restaurant. Appelée par l'action APRÈS `safeAction` (identité, propriété du restaurant,
+ * Démarre le paiement de l'abonnement d'un restaurant, ou d'un mois de mise en avant (`purpose`). Appelée par l'action APRÈS `safeAction` (identité, propriété du restaurant,
  * limite de débit, schéma strict). Ce que fait le serveur, dans l'ordre :
  *
  *  1. relit le restaurant et son pays avec le client DU RESTAURATEUR (la RLS ne lui renvoie que le sien) ;
@@ -39,9 +45,12 @@ export async function startSubscriptionPayment(args: {
   /** Identifiant du restaurateur connecté : sert à lire SON nom et SON e-mail si le prestataire les exige (jamais ceux d'un autre). */
   userId?: string;
   now?: Date;
+  /** Ce qui est acheté (l'abonnement par défaut) : seuls le produit tarifaire et la fonction de la base changent. */
+  purpose?: PaymentPurpose;
 }): Promise<StartPaymentResult> {
   const { supabase, restaurantId, method, locale, requestId, userId } = args;
   const now = args.now ?? new Date();
+  const sponsorship = args.purpose === 'sponsorship';
 
   const restaurant = await supabase
     .from('restaurants')
@@ -95,7 +104,11 @@ export async function startSubscriptionPayment(args: {
       effectiveTo: row.effective_to,
       isActive: row.is_active,
     })),
-    { currencyCode: country.currency_code, now },
+    {
+      currencyCode: country.currency_code,
+      now,
+      planCode: sponsorship ? SPONSORSHIP_PLAN_CODE : SUBSCRIPTION_PLAN_CODE,
+    },
   );
   if (!plan) return { outcome: 'unavailable', reason: 'no_price' };
 
@@ -118,7 +131,8 @@ export async function startSubscriptionPayment(args: {
     customer = { name: profile.data.full_name, email: profile.data.email };
   }
 
-  const begun = await beginSubscriptionPayment({
+  const begin = sponsorship ? beginSponsorshipPayment : beginSubscriptionPayment;
+  const begun = await begin({
     restaurantId,
     providerCode: provider.code,
     method,
@@ -130,6 +144,7 @@ export async function startSubscriptionPayment(args: {
       return { outcome: 'in_progress', reference: begun.internal_reference };
     }
     if (begun.code === 'price_changed') return { outcome: 'unavailable', reason: 'price_changed' };
+    if (begun.code === 'restaurant_not_eligible') return { outcome: 'unavailable', reason: 'not_eligible' };
     return { outcome: 'unavailable', reason: 'not_payable' };
   }
 

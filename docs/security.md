@@ -287,6 +287,10 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `storage.objects` | Lire | anon | Images des restaurants éligibles (seaux `restaurant-photos` et `menu-photos`) | `storage_photos_select_public` |
 | `storage.objects` | Créer | authenticated | Dossier d'un restaurant que l'appelant peut modifier, nom imposé `{uuid}/{uuid}.webp`, `.jpg` ou `.png` | `storage_photos_insert_owner` |
 | `storage.objects` | Supprimer | authenticated | Restaurant que l'appelant peut modifier, ou `restaurants:moderate` (photos) ou `menus:moderate` (menus) | `storage_photos_delete_owner_or_moderator` |
+| `storage.objects` | Lire | anon, authenticated | Seau `ad-images` : image d’une publicité que l’appelant peut lire (pour un visiteur : active et dans sa période) | `storage_ads_select_live` |
+| `storage.objects` | Lire | authenticated | Seau `ad-images` : toutes les images, avec `ads:manage` | `storage_ads_select_manager` |
+| `storage.objects` | Créer | authenticated | Seau `ad-images` : `ads:manage`, nom imposé `{uuid}.webp` ou `.jpg` | `storage_ads_insert_manager` |
+| `storage.objects` | Supprimer | authenticated | Seau `ad-images` : `ads:manage` | `storage_ads_delete_manager` |
 | `administrative_regions` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `administrative_regions_select_public` |
 | `administrative_regions` | Créer | authenticated | `geography:manage` | `administrative_regions_insert_geography` |
 | `administrative_regions` | Modifier | authenticated | `geography:manage` | `administrative_regions_update_geography` |
@@ -306,9 +310,9 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `country_admin_levels` | Modifier | authenticated | `geography:manage` | `country_admin_levels_update_geography` |
 | `country_admin_levels` | Supprimer | authenticated | `geography:manage` | `country_admin_levels_delete_geography` |
 | `country_payment_methods` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `country_payment_methods_select_public` |
-| `country_payment_methods` | Créer | authenticated | `geography:manage` | `country_payment_methods_insert_geography` |
-| `country_payment_methods` | Modifier | authenticated | `geography:manage` | `country_payment_methods_update_geography` |
-| `country_payment_methods` | Supprimer | authenticated | `geography:manage` | `country_payment_methods_delete_geography` |
+| `country_payment_methods` | Créer | authenticated | `pricing:manage` (réservée), depuis la phase 22 | `country_payment_methods_insert_geography` |
+| `country_payment_methods` | Modifier | authenticated | `pricing:manage` (réservée), depuis la phase 22 | `country_payment_methods_update_geography` |
+| `country_payment_methods` | Supprimer | authenticated | `pricing:manage` (réservée), depuis la phase 22 | `country_payment_methods_delete_geography` |
 | `currencies` | Lire | anon, authenticated | Lecture libre (référentiel sans donnée personnelle) | `currencies_select_public` |
 | `currencies` | Créer | authenticated | `geography:manage` | `currencies_insert_geography` |
 | `currencies` | Modifier | authenticated | `geography:manage` | `currencies_update_geography` |
@@ -1110,3 +1114,34 @@ Limites connues :
 - **Adresses de photos déjà signées** : une photo rejetée reste lisible par une adresse signée émise avant le rejet, jusqu'à son échéance.
 - **Propriétaire** : il voit qu'un contenu est masqué ou son restaurant bloqué, sans le motif, et ne reçoit pas de notification.
 - **Refus au journal** : une action refusée faute de permission est tracée sans auteur ni identifiant de la cible (comportement de `safeAction` depuis la phase 9, non modifié).
+
+## 31. Administration de la plateforme (phase 22)
+
+Principe : les **référentiels** (paramètres, tarifs, moyens de paiement, pays, niveaux, zones, publicités) restent écrits directement par l'API avec le compte de l'administrateur : les politiques RLS décident, et **un déclencheur journalise chaque écriture d'un compte connecté** (ancien et nouvel état). Les **mises en avant**, elles, passent par des fonctions de la base (permission, motif et journal dans la même transaction) ou par le paiement. Migrations : `20261204120000_platform_administration.sql` et `20261204130000_sponsored_restaurants.sql`.
+
+| Mesure | Détail | Preuve |
+| --- | --- | --- |
+| Permissions | Publicités et mises en avant : `ads:manage`. Géographie : `geography:manage`. Langues : `settings:manage`. Tarifs et moyens de paiement : `pricing:manage` (réservée). Paramètres : `settings:manage_sensitive` (réservée). Page et action vérifient la même permission, la base la revérifie ; sinon « introuvable » | `platform-access.test.ts`, `admin-platform.spec.ts`, pgTAP 36 et 37 |
+| Journal | Déclencheurs sur `countries`, `currencies`, `country_admin_levels`, `administrative_regions`, `country_payment_methods`, `pricing_plans`, `advertisements`, `platform_settings` : aucun chemin, ni l'interface ni un appel direct, ne les évite. Les actions de l'application sont journalisées aussi, refus compris | pgTAP 36, `platform-effects.exclusive.spec.ts` |
+| Paramètres | Type, bornes et sensibilité imposés par la base : rayon des sponsorisés (1 à 100 km), photos par restaurant (1 à 8), jours de rappel (1 à 3 valeurs distinctes de 1 à 30), langues désactivées (jamais le français). Un visiteur ne lit que les langues désactivées et le nombre de photos (`platform_public_settings`) | pgTAP 36, `settings.test.ts` |
+| Tarifs | Une version n'est jamais modifiée : `admin_create_price_version` (SECURITY INVOKER) clôt la précédente et crée la suivante, jamais dans le passé. Les abonnements et les paiements gardent le montant recopié | pgTAP 36, `pricing.test.ts` |
+| Adresse d'une publicité | `https` vers un nom de domaine public seulement ; refusés : tout autre protocole (`javascript:`, `data:`, `http:`), identifiant ou mot de passe, adresse IP, nom local. Même règle au formulaire, au serveur et à l'affichage | `target-url.test.ts`, `admin-platform.spec.ts` |
+| Image d'une publicité | Seau **privé** `ad-images` ; nom choisi par le serveur ; 512 Kio au plus ; le serveur relit le fichier et vérifie le type réel (WebP ou JPEG, jamais SVG) et le format 3 sur 1 ; un fichier refusé est supprimé. Lecture publique seulement pour une publicité active dans sa période, par adresse signée d'une heure | `advertisements.test.ts`, pgTAP 36 |
+| Affichage des publicités | `GET /api/ads` : une publicité au plus, demandée **après** la page ; aucun script tiers, aucun cookie, aucune mesure d'audience ; limite de débit publique ; réponse en cache dans le seul navigateur du visiteur. Étiquette « Publicité », lien `rel="noopener noreferrer sponsored"`. Une panne ne montre rien | `ads-route.test.ts`, `AdBanner.test.tsx`, `platform-effects.exclusive.spec.ts` |
+| Classement des sponsorisés | La proximité reste le critère principal : **une seule** place, la **deuxième**, pour un restaurant éligible (visible du public) à moins du rayon ; étiquette « Sponsorisé » ; une mise en avant échue disparaît à la lecture suivante. Calcul entièrement en base (`search_nearby_with_sponsored`) | pgTAP 37, `sponsored-route.test.ts`, `sponsored.test.tsx`, `platform-effects.exclusive.spec.ts` |
+| Paiement d'une mise en avant | Même mécanique que l'abonnement : montant et devise relus dans `pricing_plans`, jamais reçus ; webhook signé, idempotent, contrôle du montant, de la devise et de la référence ; un remboursement total retire la mise en avant | pgTAP 37, `sponsorship-payment.test.ts` |
+| Mise en avant offerte | `ads:manage`, **motif obligatoire**, auteur et date conservés sur la ligne et au journal ; double confirmation pour arrêter | pgTAP 37, `sponsored.test.ts`, `platform-effects.exclusive.spec.ts` |
+| Recherche d'un restaurant à mettre en avant | `admin_find_sponsorship_candidates` : exige `ads:manage`, 3 à 100 caractères, caractères spéciaux neutralisés, ne rend que les restaurants visibles du public (nom, adresse de page) : aucun droit de lecture sur les fiches | pgTAP 37 |
+| Géographie | Fermer un pays le retire des listes et des inscriptions ; une zone retirée n'est plus proposée mais reste liée à ses restaurants ; une zone ajoutée à la main porte la source « administration » | `geography.test.ts`, pgTAP 36, `platform-effects.exclusive.spec.ts` |
+| Langues | Le français ne se désactive jamais. Une langue désactivée n'est plus proposée et ses adresses renvoient vers le français. En cas de panne de lecture, toutes les langues restent servies | `languages.test.ts`, `Header.test.tsx`, `platform-effects.exclusive.spec.ts` |
+| Clé de service | Aucun nouvel usage dans l'administration. Le paiement d'une mise en avant et son expiration réutilisent les chemins serveur du paiement et de la tâche planifiée | revue du code |
+
+Limites connues :
+
+- **Arrêter une mise en avant dont le paiement est en attente** : si le prestataire confirme ensuite ce paiement, la mise en avant démarre quand même (l'argent a été reçu, même règle que pour un abonnement abandonné) ; l'administrateur peut alors l'arrêter de nouveau.
+- **Restaurant suspendu ou expiré pendant sa mise en avant** : il n'est plus montré, mais le mois continue de s'écouler (ni report ni remboursement automatique).
+- **Fiche d'un paiement (administration)** : la liste et le détail ne disent pas encore si le paiement concerne un abonnement ou une mise en avant.
+- **Publicités** : aucune statistique d'affichage ni de clic (choix de vie privée et de légèreté) ; le ciblage par pays s'appuie sur la position approximative donnée par l'hébergeur.
+- **Une seule place sponsorisée** : quand plusieurs mises en avant sont éligibles au même endroit, la priorité puis la proximité départagent ; les autres ne sont pas montrées en tête.
+- **Place sponsorisée** : seulement pour une recherche « près de moi » à partir d’une position précise ; jamais pour une recherche par nom ou par zone, ni quand la position est déduite de l’adresse IP.
+- **Réglages publics** (langues désactivées, nombre de photos) : gardés en cache jusqu'à un changement fait dans l'administration, qui les invalide aussitôt. Une valeur écrite directement dans la base, hors de ces écrans, n'est pas prise en compte toute seule. Si la base ne répond pas au moment de régénérer une page, celle-ci propose toutes les langues jusqu'au changement ou au déploiement suivant.
