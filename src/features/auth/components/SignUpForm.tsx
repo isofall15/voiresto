@@ -1,12 +1,13 @@
 'use client';
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Text } from '@/components/ui/Text';
+import type { Locale } from '@/i18n/config';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import { signUpAction } from '../actions/sign-up';
@@ -60,6 +61,7 @@ type SignUpFormProps = {
 export function SignUpForm({ dialOptions }: SignUpFormProps) {
   const t = useTranslations('auth.signup');
   const te = useTranslations('auth.errors');
+  const locale = useLocale() as Locale;
   const router = useRouter();
 
   const [values, setValues] = useState<SignUpValues>(EMPTY_VALUES);
@@ -130,7 +132,8 @@ export function SignUpForm({ dialOptions }: SignUpFormProps) {
 
     try {
       // Le numéro envoyé est complet : « + », indicatif du pays choisi, numéro (le serveur le revalide).
-      const result = await signUpAction({ ...values, phone: buildPhone(values.phone, dialCode) });
+      // La langue des écrans accompagne l'inscription : les e-mails du compte partiront dans cette langue.
+      const result = await signUpAction({ ...values, phone: buildPhone(values.phone, dialCode), locale });
       if (result.ok) {
         // La page de vérification s'ouvre : le verrou reste posé jusqu'au changement de page.
         router.push('/verify-email');

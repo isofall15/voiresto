@@ -1,4 +1,5 @@
 import type { MealService } from '@/features/menus/types/menu';
+import type { Locale } from '@/i18n/config';
 
 /**
  * Types et constantes des pages publiques (prompt 17). Modules partagés par le serveur et le navigateur : aucune bibliothèque.
@@ -66,6 +67,8 @@ export type PublicRestaurantSnapshot = {
   slug: string;
   name: string;
   description: string | null;
+  /** Langue principale des textes du restaurateur (description, plats) : elle fixe leur sens de lecture. */
+  primaryLocale?: Locale;
   /** Fuseau IANA du restaurant (« Africa/Dakar ») : sert à l'indicateur « ouvert maintenant ». */
   timezone: string;
   phoneCountryCode: string;

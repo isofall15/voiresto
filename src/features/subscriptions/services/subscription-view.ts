@@ -2,6 +2,7 @@ import type { BadgeTone } from '@/components/ui/Badge';
 import type { IconName } from '@/components/ui/icon-data';
 import { canStartPayment } from '@/lib/payments/state-machine';
 import type { PaymentStatus, RestaurantStatus, SubscriptionStatus } from '../types/subscription';
+import { formatLongDate } from '@/i18n/formats';
 
 /** Badge d'un paiement : teinte ET pictogramme distincts (la couleur ne porte jamais seule le sens). */
 export const PAYMENT_STATUS_VIEW: Record<PaymentStatus, { tone: BadgeTone; icon: IconName }> = {
@@ -28,7 +29,5 @@ export function cardAction(
 
 /** Date lisible dans la langue de l'interface, en UTC (l'échéance est une date de la plateforme, pas du fuseau du restaurateur). */
 export function formatDay(iso: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(iso),
-  );
+  return formatLongDate(new Date(iso), locale);
 }

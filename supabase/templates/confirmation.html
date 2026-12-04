@@ -1,9 +1,47 @@
 <!doctype html>
-<html lang="fr">
+{{ if eq (printf "%v" .Data.locale) "en" }}
+<html lang="en" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Confirm your email address</h1>
+    <p>Enter this six-digit code in Voiresto to confirm your email address. It is valid for ten minutes.</p>
+    <p>Your verification code: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>If you did not request this, ignore this message.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "es" }}
+<html lang="es" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Confirma tu correo electrónico</h1>
+    <p>Escribe este código de seis dígitos en Voiresto para confirmar tu correo electrónico. Es válido durante diez minutos.</p>
+    <p>Tu código de verificación: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Si no has pedido este mensaje, ignóralo.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "pt" }}
+<html lang="pt" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Confirme o seu e-mail</h1>
+    <p>Introduza este código de seis algarismos no Voiresto para confirmar o seu e-mail. É válido durante dez minutos.</p>
+    <p>O seu código de verificação: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Se não fez este pedido, ignore esta mensagem.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "ar" }}
+<html lang="ar" dir="rtl">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>أكّد بريدك الإلكتروني</h1>
+    <p>اكتب هذا الرمز المكوّن من ستة أرقام في Voiresto لتأكيد بريدك الإلكتروني. صلاحيته عشر دقائق.</p>
+    <p>رمز التحقق: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>إذا لم تطلب ذلك، فتجاهل هذه الرسالة.</p>
+  </body>
+</html>
+{{ else }}
+<html lang="fr" dir="ltr">
   <body style="font-family: system-ui, sans-serif; color: #14201b;">
     <h1>Confirmez votre adresse e-mail</h1>
     <p>Saisissez ce code à six chiffres dans Voiresto pour confirmer votre adresse e-mail. Il est valable dix minutes.</p>
-    <p>Votre code de vérification : <strong style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Votre code de vérification : <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
     <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
   </body>
 </html>
+{{ end }}

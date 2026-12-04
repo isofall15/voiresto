@@ -1,4 +1,5 @@
 import type { Locale } from '@/i18n/config';
+import { intlLocale } from '@/i18n/formats';
 
 /**
  * Format d'une distance, selon la langue : en MÈTRES sous un kilomètre, en KILOMÈTRES au-delà.
@@ -14,11 +15,6 @@ import type { Locale } from '@/i18n/config';
 /** Distance minimale affichée : en deçà, « 10 m » (une valeur de 0 laisserait croire à une position exacte). */
 const MIN_METERS = 10;
 const METERS_PER_KILOMETER = 1000;
-
-/** Étiquette Intl : chiffres latins pour toutes les langues (l'arabe aussi). */
-function intlTag(locale: Locale): string {
-  return locale === 'ar' ? 'ar-u-nu-latn' : locale;
-}
 
 type DistanceParts = { unit: 'meter' | 'kilometer'; value: number };
 
@@ -40,7 +36,7 @@ export function distanceParts(meters: number): DistanceParts {
 /** Distance formatée pour la langue : « 250 m », « 1,2 km », « 15 km ». */
 export function formatDistance(meters: number, locale: Locale): string {
   const { unit, value } = distanceParts(meters);
-  return new Intl.NumberFormat(intlTag(locale), {
+  return new Intl.NumberFormat(intlLocale(locale), {
     style: 'unit',
     unit,
     unitDisplay: 'short',

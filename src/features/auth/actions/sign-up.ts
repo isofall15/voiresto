@@ -36,7 +36,12 @@ export const signUpAction = safeAction({
       password: input.password,
       options: {
         // Métadonnées relues et revalidées par la gâchette de la base. Aucun rôle : il est attribué par la gâchette.
-        data: { full_name: input.fullName, ...(input.phone ? { phone: input.phone } : {}) },
+        // « locale » choisit la langue des e-mails d'authentification et devient la langue préférée du profil.
+        data: {
+          full_name: input.fullName,
+          ...(input.phone ? { phone: input.phone } : {}),
+          ...(input.locale ? { locale: input.locale } : {}),
+        },
       },
     });
     if (error && !isAlreadyRegisteredError(error)) throw toAuthFailure(error);

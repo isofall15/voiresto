@@ -5,6 +5,7 @@ import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { CATEGORY_ICONS } from '@/features/menus/components/category-icons';
+import { HourRange } from '@/features/menus/components/HourRange';
 import { MenuSection } from '@/features/menus/components/MenuSection';
 import { endsNextDay } from '@/features/menus/services/times';
 import { MEAL_SERVICES } from '@/features/menus/types/menu';
@@ -47,6 +48,7 @@ export async function RestaurantMenusPage({ restaurant, locale }: RestaurantMenu
             return (
               <MenuSection
                 key={kind}
+                contentLocale={restaurant.primaryLocale}
                 category={{ kind, startTime: service.startTime, endTime: service.endTime }}
                 menus={service.menus.map((dish) => ({
                   id: dish.id,
@@ -67,8 +69,8 @@ export async function RestaurantMenusPage({ restaurant, locale }: RestaurantMenu
               hours={
                 service && service.startTime !== null && service.endTime !== null
                   ? {
-                      text: tMenus('section.hours', { start: service.startTime, end: service.endTime }),
-                      label: tMenus('section.hoursLabel', { start: service.startTime, end: service.endTime }),
+                      start: service.startTime,
+                      end: service.endTime,
                       nextDay: endsNextDay(service.startTime, service.endTime) ? tMenus('section.nextDay') : null,
                     }
                   : null
@@ -97,7 +99,7 @@ type EmptyServiceProps = {
   service: PublicService | undefined;
   title: string;
   message: string;
-  hours: { text: string; label: string; nextDay: string | null } | null;
+  hours: { start: string; end: string; nextDay: string | null } | null;
 };
 
 /** Service sans plat (ou non proposé) : même en-tête que `MenuSection` (pictogramme, nom, horaires), puis une phrase courte. */
@@ -119,10 +121,7 @@ function EmptyService({ kind, title, message, hours }: EmptyServiceProps) {
           {hours ? (
             <p className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
               <Icon name="clock" className="text-green-700" />
-              <span className="sr-only">{hours.label}</span>
-              <span aria-hidden="true" dir="ltr">
-                {hours.text}
-              </span>
+              <HourRange start={hours.start} end={hours.end} />
               {hours.nextDay ? (
                 <Badge tone="info" icon="sunrise">
                   {hours.nextDay}

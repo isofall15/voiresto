@@ -75,6 +75,9 @@
       "retry": "Reintentar"
     }
   },
+  "subscription": {
+    "title": "Suscripción"
+  },
   "errors": {
     "notFound": {
       "title": "Página no encontrada",
@@ -105,6 +108,7 @@
     "defaultDescription": "Encuentra los restaurantes más cercanos a ti."
   },
   "auth": {
+    "title": "Autenticación",
     "signup": {
       "title": "Crear mi cuenta",
       "intro": "Bastan unos pocos datos. Recibirás un código de verificación por correo electrónico.",
@@ -306,10 +310,17 @@
     }
   },
   "dashboard": {
+    "title": "Espacio del restaurador",
     "welcome": "Te damos la bienvenida, {name}.",
     "intro": "Gestiona los datos de tu cuenta.",
     "profileLink": "Mi perfil",
     "subscriptionsLink": "Suscripciones y pagos"
+  },
+  "restaurant": {
+    "title": "Restaurante"
+  },
+  "menu": {
+    "title": "Menús"
   },
   "profile": {
     "title": "Mi perfil",
@@ -461,6 +472,10 @@
       "name": {
         "label": "Nombre del restaurante",
         "placeholder": "Casa de Awa"
+      },
+      "textLanguage": {
+        "label": "Idioma de sus textos",
+        "hint": "El idioma en el que escribe la descripción y los platos."
       },
       "description": {
         "label": "Descripción (opcional)",

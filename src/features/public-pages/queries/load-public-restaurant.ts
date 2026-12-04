@@ -8,6 +8,7 @@ import { normalizeDbTime } from '@/features/menus/services/times';
 import { MEAL_SERVICES } from '@/features/menus/types/menu';
 import { signStoragePaths } from '@/features/restaurant-photos/queries/photo-views';
 import { RESTAURANT_PHOTOS_BUCKET } from '@/features/restaurant-photos/services/register-photo';
+import { locales } from '@/i18n/config';
 import { isPublicSlug, restaurantPageTag } from '@/lib/cache/restaurant-pages';
 import { createPublicClient } from '@/lib/supabase/public';
 import {
@@ -38,7 +39,7 @@ import {
 const READ_TIMEOUT_MS = 5000;
 
 const RESTAURANT_COLUMNS =
-  'id, slug, name, description, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, neighborhood, manual_locality, phone_country_code, phone_number, timezone';
+  'id, slug, name, description, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, neighborhood, manual_locality, phone_country_code, phone_number, timezone, primary_locale';
 
 const restaurantRow = z.strictObject({
   id: z.uuid(),
@@ -56,6 +57,7 @@ const restaurantRow = z.strictObject({
   phone_country_code: z.string(),
   phone_number: z.string(),
   timezone: z.string(),
+  primary_locale: z.enum(locales).default('fr'),
 });
 
 const photoRow = z.strictObject({
@@ -198,6 +200,7 @@ export async function readPublicRestaurant(slug: string): Promise<PublicRestaura
     slug: restaurant.slug,
     name: restaurant.name,
     description: restaurant.description,
+    primaryLocale: restaurant.primary_locale,
     timezone: restaurant.timezone,
     phoneCountryCode: restaurant.phone_country_code,
     phoneNumber: restaurant.phone_number,

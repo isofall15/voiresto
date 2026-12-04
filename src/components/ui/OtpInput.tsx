@@ -47,6 +47,7 @@ export function OtpInput({
         id={ids.control}
         type="text"
         inputMode="numeric"
+        dir="ltr"
         autoComplete="one-time-code"
         pattern="[0-9]*"
         maxLength={length}

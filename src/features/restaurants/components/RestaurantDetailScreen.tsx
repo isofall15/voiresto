@@ -6,7 +6,7 @@ import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { PhotoManager } from '@/features/restaurant-photos/components/PhotoManager';
-import type { Locale } from '@/i18n/config';
+import { contentLanguage, type Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { getPublicSettings } from '@/lib/platform/public-settings';
 import { loadOwnerRestaurant } from '../queries/load-restaurant';
@@ -84,7 +84,9 @@ export async function RestaurantDetailScreen({
               {restaurant.neighborhood}
             </p>
             {restaurant.description ? (
-              <Text className="whitespace-pre-line">{restaurant.description}</Text>
+              <div {...contentLanguage(restaurant.primaryLocale)}>
+                <Text className="whitespace-pre-line">{restaurant.description}</Text>
+              </div>
             ) : null}
           </section>
 

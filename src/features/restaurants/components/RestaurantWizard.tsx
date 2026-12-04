@@ -15,9 +15,10 @@ import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/icon-data';
 import { Input } from '@/components/ui/Input';
 import { PhoneInput } from '@/components/ui/PhoneInput';
+import { Select } from '@/components/ui/Select';
 import { Text } from '@/components/ui/Text';
 import { Textarea } from '@/components/ui/Textarea';
-import type { Locale } from '@/i18n/config';
+import { getDirection, isSupportedLocale, localeLabels, locales, type Locale } from '@/i18n/config';
 import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils/cn';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
@@ -97,6 +98,8 @@ export function RestaurantWizard({ locale, countries, dialOptions, mode }: Resta
   const [geoKey, setGeoKey] = useState(0);
 
   const dialCode = dialOptions.find((option) => option.iso2 === values.phoneCountry)?.dialCode ?? '';
+  // Langue des textes saisis : celle de la page est proposée tant que rien d'autre n'est choisi.
+  const textLocale: Locale = values.primaryLocale ?? locale;
   const point: GeoPointValue = { latitude: values.latitude, longitude: values.longitude };
 
   // Le titre de l'étape reçoit le focus à chaque changement d'étape (lecteurs d'écran, clavier), pas au premier affichage.
@@ -207,6 +210,7 @@ export function RestaurantWizard({ locale, countries, dialOptions, mode }: Resta
       const fields = {
         name: values.name,
         description: values.description,
+        primaryLocale: textLocale,
         phoneCountryCode: dialCode,
         phoneNumber: nationalDigits(values.phoneNumber),
         countryId: values.countryId,
@@ -295,10 +299,27 @@ export function RestaurantWizard({ locale, countries, dialOptions, mode }: Resta
             onBlur={() => setShown((current) => ({ ...current, name: true }))}
             {...errorProps(messageFor('name', 'name'))}
           />
+          <Select
+            id="restaurant-text-language"
+            label={t('textLanguage.label')}
+            hint={t('textLanguage.hint')}
+            value={textLocale}
+            onChange={(event) => {
+              if (isSupportedLocale(event.target.value)) update({ primaryLocale: event.target.value });
+            }}
+          >
+            {locales.map((code) => (
+              <option key={code} value={code} lang={code}>
+                {localeLabels[code]}
+              </option>
+            ))}
+          </Select>
           <Textarea
             id={FIELD_IDS.description}
             label={t('description.label')}
             hint={t('description.hint')}
+            lang={textLocale}
+            dir={getDirection(textLocale)}
             value={values.description}
             onChange={(event) => {
               update({ description: event.target.value });

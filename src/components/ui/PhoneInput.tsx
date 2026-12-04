@@ -26,6 +26,7 @@ export type PhoneInputProps = Omit<ComponentProps<'input'>, 'type' | 'inputMode'
  * Champ de téléphone : une liste déroulante de pays (indicatif) puis le numéro. Sur mobile, les deux contrôles sont l'un sous
  * l'autre, en grand ; dès « sm » ils sont côte à côte. La liste est native (la plus accessible et la plus légère). Le libellé
  * désigne le champ du numéro ; la liste porte son propre nom (`dialLabel`). L'aide et l'erreur décrivent le numéro.
+ * En arabe, la liste passe à droite (elle est choisie en premier) et le numéro reste écrit de gauche à droite.
  */
 export function PhoneInput({
   label,
@@ -81,6 +82,7 @@ export function PhoneInput({
           id={ids.control}
           type="tel"
           inputMode="tel"
+          dir="ltr"
           aria-invalid={error ? true : undefined}
           aria-describedby={ids.describedBy}
           className={cn(controlClasses, 'min-w-0 sm:flex-1', error && invalidClasses, className)}

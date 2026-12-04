@@ -4,6 +4,8 @@
  * de la devise (3 000 FCFA = 3000), jamais de flottant ; aucun taux de change.
  */
 
+import { intlLocale } from '@/i18n/formats';
+
 /** Produit facturé : l'abonnement de base d'un restaurant. */
 export const SUBSCRIPTION_PLAN_CODE = 'restaurant_base';
 /** Autre produit : un mois de mise en avant « Sponsorisé » (prompt 22). */
@@ -102,7 +104,7 @@ export function formatMinorAmount(
   locale: string,
 ): string {
   const value = amountMinor / 10 ** decimals;
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(intlLocale(locale), {
     style: 'currency',
     currency: currencyCode,
     minimumFractionDigits: decimals,

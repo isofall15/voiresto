@@ -11,6 +11,7 @@ import { requireUserOrRedirect } from '@/lib/security/page-guard';
 import { listNotifications } from '../queries/notifications';
 import type { NotificationItem } from '../types/notification';
 import { MarkAllReadButton, MarkReadButton } from './MarkReadButtons';
+import { formatLongDate } from '@/i18n/formats';
 
 /** Pictogramme de chaque type : l'icône porte le sens, la couleur ne fait que l'accompagner. */
 const TYPE_ICONS: Record<NotificationItem['type'], IconName> = {
@@ -24,9 +25,7 @@ const TYPE_ICONS: Record<NotificationItem['type'], IconName> = {
 
 /** Date lisible dans la langue de l'interface, en UTC (une date de la plateforme, pas d'un fuseau). */
 function formatDay(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(iso),
-  );
+  return formatLongDate(new Date(iso), locale);
 }
 
 type Translate = Awaited<ReturnType<typeof getTranslations<'notifications'>>>;

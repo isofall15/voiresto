@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { locales } from '@/i18n/config';
 import { emailSchema } from '@/lib/validation/email';
 import { passwordSchema } from '@/lib/validation/password';
 import { fullNameSchema, optionalPhoneSchema } from '@/lib/validation/profile-fields';
@@ -22,6 +23,8 @@ export const signUpSchema = z
     phone: optionalPhoneSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
+    // Langue des écrans au moment de l'inscription (liste blanche) : elle fixe la langue des e-mails du compte.
+    locale: z.enum(locales).optional(),
   })
   .refine((value) => value.password === value.confirmPassword, {
     error: 'mismatch',

@@ -342,6 +342,8 @@ Chaque ligne de la matrice de [roles-permissions.md](roles-permissions.md) est v
 | `restaurant_menus` | Créer | authenticated | Restaurant modifiable par l'appelant (quinze menus au plus par catégorie : déclencheur ; photo et miniature en colonnes de création) | `restaurant_menus_insert_owner` |
 | `restaurant_menus` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_update_owner_or_moderator` |
 | `restaurant_menus` | Supprimer | authenticated | Restaurant modifiable par l'appelant, ou `menus:moderate` | `restaurant_menus_delete_owner_or_moderator` |
+| `menu_translations` | Lire | authenticated | Propriétaire du restaurant du plat, `menus:read_all` ou `menus:moderate` ; aucune écriture pour un client | `menu_translations_select_own_or_admin` |
+| `restaurant_translations` | Lire | authenticated | Propriétaire du restaurant, `restaurants:read_all` ou `restaurants:moderate` ; aucune écriture pour un client | `restaurant_translations_select_own_or_admin` |
 | `restaurant_photos` | Lire | authenticated | Propriétaire du restaurant, `restaurants:read_all` ou `restaurants:moderate` | `restaurant_photos_select_own_or_admin` |
 | `restaurant_photos` | Créer | authenticated | Restaurant modifiable par l'appelant (huit photos au plus : déclencheur ; miniature en colonne de création) | `restaurant_photos_insert_owner` |
 | `restaurant_photos` | Modifier | authenticated | Restaurant modifiable par l'appelant, ou `restaurants:moderate` ; colonnes `position`, `is_primary`, `alt_text` | `restaurant_photos_update_owner_or_moderator` |
@@ -367,7 +369,7 @@ Les tables sans aucune politique d'écriture ne sont écrites que par le serveur
 
 | Table | Colonnes ouvertes à l'écriture | Colonnes jamais ouvertes |
 | --- | --- | --- |
-| `restaurants` | Création : identité, localisation, contact, `owner_id` (imposé par la politique). Modification : les mêmes sans `owner_id`, plus `status` (contrôlé par permission) | `is_publicly_visible`, `published_at`, `archived_at`, dates de modération, `location` |
+| `restaurants` | Création : identité, localisation, contact, `primary_locale`, `owner_id` (imposé par la politique). Modification : les mêmes sans `owner_id`, plus `status` (contrôlé par permission) | `is_publicly_visible`, `published_at`, `archived_at`, dates de modération, `location` |
 | `profiles` | `full_name`, `phone`, `preferred_locale`, `is_active` (contrôlé par permission) | `id`, `email`, dates |
 | `restaurant_photos` | Création : tout sauf `id` et dates. Modification : `position`, `is_primary`, `alt_text` | Chemin, type, dimensions, poids (fichier immuable) |
 | `restaurant_menus` | Création et modification des champs de contenu, `category_id` | `restaurant_id` à la modification |

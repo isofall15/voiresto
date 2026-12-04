@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import type { Messages } from '@/i18n/messages';
+import { formatLongDate } from '@/i18n/formats';
 
 /**
  * Composition des e-mails de notification (phase 19). TEXTE SEUL : léger sur les réseaux faibles, sans risque d'injection de
@@ -62,7 +63,7 @@ function readExpiry(payload: unknown): Date | null {
 
 /** Date lisible dans la langue du destinataire, en UTC (l'échéance est une date de la plateforme, pas d'un fuseau). */
 export function formatEmailDate(date: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(date);
+  return formatLongDate(date, locale);
 }
 
 /** Adresse de la page « Abonnements » du restaurateur, dans sa langue. Aucune donnée variable : jamais d'identifiant dans l'adresse. */

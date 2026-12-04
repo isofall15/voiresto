@@ -37,3 +37,12 @@ export function isSupportedLocale(value: string): value is Locale {
 export function getDirection(locale: Locale): 'ltr' | 'rtl' {
   return locale === 'ar' ? 'rtl' : 'ltr';
 }
+
+/**
+ * Attributs « lang » et « dir » d'un texte rédigé par un restaurateur (description, plats), selon la langue
+ * principale de sa fiche : un texte français reste lu de gauche à droite sur une page arabe. Langue inconnue :
+ * le navigateur déduit le sens du texte.
+ */
+export function contentLanguage(locale: Locale | undefined): { lang?: Locale; dir: 'ltr' | 'rtl' | 'auto' } {
+  return locale ? { lang: locale, dir: getDirection(locale) } : { dir: 'auto' };
+}

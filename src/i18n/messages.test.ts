@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { locales } from './config';
 import { loadMessages, mergeWithFallback } from './messages';
 
@@ -54,9 +54,22 @@ describe('loadMessages', () => {
   it('se replie sur le français pour un texte qui n’est pas encore traduit', async () => {
     const fr = await loadMessages('fr');
 
-    // es, pt et ar n'ont pas encore les titres des espaces : le français est servi à la place.
-    expect((await loadMessages('es')).dashboard.title).toBe(fr.dashboard.title);
-    expect((await loadMessages('pt')).menu.title).toBe(fr.menu.title);
-    expect((await loadMessages('ar')).auth.title).toBe(fr.auth.title);
+    // Les fichiers réels sont complets : le filet de sécurité est essayé sur un fichier incomplet.
+    vi.resetModules();
+    vi.doMock('../messages/pt.json', () => ({ default: { nav: { home: 'Início' } } }));
+    try {
+      const messages = await (await import('./messages')).loadMessages('pt');
+      expect(messages.nav.home).toBe('Início');
+      expect(messages.menu.title).toBe(fr.menu.title);
+    } finally {
+      vi.doUnmock('../messages/pt.json');
+      vi.resetModules();
+    }
+  });
+
+  it('sert chaque titre d’espace dans la langue demandée, sans repli sur le français', async () => {
+    expect((await loadMessages('es')).dashboard.title).toBe('Espacio del restaurador');
+    expect((await loadMessages('pt')).menu.title).toBe('Menus');
+    expect((await loadMessages('ar')).auth.title).toBe('المصادقة');
   });
 });

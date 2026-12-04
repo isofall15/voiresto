@@ -5,9 +5,11 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
 import { RichDescription } from '@/components/ui/RichDescription';
+import { contentLanguage, type Locale } from '@/i18n/config';
 import { endsNextDay } from '../services/times';
 import type { MealService, MenuPhotoView } from '../types/menu';
 import { CATEGORY_ICONS } from './category-icons';
+import { HourRange } from './HourRange';
 
 /** Plat tel que la page publique l'affiche : jamais de statut ni de donnée de gestion. */
 export type PublicMenu = {
@@ -20,6 +22,8 @@ export type PublicMenu = {
 export type MenuSectionProps = {
   category: { kind: MealService; startTime: string | null; endTime: string | null };
   menus: readonly PublicMenu[];
+  /** Langue principale des textes du restaurateur : elle fixe le sens de lecture des plats. */
+  contentLocale?: Locale | undefined;
 };
 
 /**
@@ -31,7 +35,7 @@ export type MenuSectionProps = {
  * Composant d'AFFICHAGE : il reçoit des données déjà filtrées par l'appelant (menus et services actifs seulement, restaurant
  * éligible) et rend `null` s'il n'y a aucun plat. Les textes viennent de l'espace de noms `menus` (`categories`, `section`).
  */
-export function MenuSection({ category, menus }: MenuSectionProps) {
+export function MenuSection({ category, menus, contentLocale }: MenuSectionProps) {
   const t = useTranslations('menus');
   if (menus.length === 0) return null;
 
@@ -55,12 +59,7 @@ export function MenuSection({ category, menus }: MenuSectionProps) {
           {hasHours ? (
             <p className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
               <Icon name="clock" className="text-green-700" />
-              <span className="sr-only">
-                {t('section.hoursLabel', { start: category.startTime ?? '', end: category.endTime ?? '' })}
-              </span>
-              <span aria-hidden="true" dir="ltr">
-                {t('section.hours', { start: category.startTime ?? '', end: category.endTime ?? '' })}
-              </span>
+              <HourRange start={category.startTime ?? ''} end={category.endTime ?? ''} />
               {nextDay ? (
                 <Badge tone="info" icon="sunrise">
                   {t('section.nextDay')}
@@ -86,8 +85,10 @@ export function MenuSection({ category, menus }: MenuSectionProps) {
                 />
               ) : null}
               <CardBody>
-                <Heading level={3}>{menu.name}</Heading>
-                {menu.description ? <RichDescription text={menu.description} /> : null}
+                <div className="flex flex-col gap-3" {...contentLanguage(contentLocale)}>
+                  <Heading level={3}>{menu.name}</Heading>
+                  {menu.description ? <RichDescription text={menu.description} /> : null}
+                </div>
               </CardBody>
             </Card>
           </li>

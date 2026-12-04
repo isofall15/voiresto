@@ -56,6 +56,7 @@ Une migration par sujet cohérent, avec un commentaire d'en-tête qui explique s
 | `20261204100000_admin_management.sql` | Gestion par l'administration (phase 21) : permission `exports:create` ; colonnes de modération (`restaurants`, `restaurant_photos`, `menu_categories`, `restaurant_menus`) ; un compte suspendu masque ses restaurants ; les contenus rejetés ou désactivés quittent les vues publiques et le stockage public ; plus aucune écriture directe d'un statut de restaurant (sauf archivage) ni d'abonnement ; un restaurant désactivé par l'administration n'est ni réactivé ni payé ; fonctions `admin_*` (permission, motif et journal dans la même transaction), statistiques agrégées et trace des exports |
 | `20261204120000_platform_administration.sql` | Administration de la plateforme (phase 22) : journal par déclencheurs de chaque écriture d'un compte sur les référentiels, tarifs, publicités et paramètres ; valeurs des paramètres contrôlées ; réglages publics (`platform_public_settings`) ; limite de photos et jours de rappel lus dans les paramètres ; moyens de paiement réservés à `pricing:manage` ; `admin_create_price_version` ; seau privé `ad-images` |
 | `20261204130000_sponsored_restaurants.sql` | Restaurants sponsorisés (phase 22) : colonnes `offered_by` et `offered_at` ; paiement (`begin_sponsorship_payment`, webhook aiguillé selon le motif du paiement, remboursement total), offre et arrêt par l'administration, liste et recherche des candidats, expiration (`expire_due_sponsorships`), recherche avec la place sponsorisée (`search_nearby_with_sponsored`) |
+| `20261204150000_multilingual.sql` | Multilinguisme (phase 23) : `restaurants.primary_locale` (français par défaut), ajoutée aussi en dernière colonne de `public_restaurants` ; tables `restaurant_translations` et `menu_translations` (lecture au propriétaire et à l'administration, aucune écriture pour un client) ; `handle_new_user` enregistre la langue des écrans dans `profiles.preferred_locale` |
 
 Données de départ (`supabase/seed/`, idempotentes) : `001_currencies.sql` (12 devises), `002_countries.sql` (24 pays), `003_pricing_plans.sql` (prix de base de l'abonnement dans les 12 devises : 3 000 XOF et XAF, équivalent arrondi au-dessus dans les dix autres), `004_country_bounds.sql` (emprises des 24 pays, générée) et `005_geography_<pays>.sql` (niveaux et subdivisions de chacun des 24 pays : 185 pour le Sénégal, 13 721 pour les 23 autres, générés à partir de `scripts/geo/data/<pays>.json`). Leurs sources sont citées dans [geography-strategy.md](geography-strategy.md), sections 4.3 et 4.4, et [pricing-currency-policy.md](pricing-currency-policy.md). **Tarifs des dix devises hors franc CFA** : décidés par le propriétaire le 22/11/2026 ([pricing-currency-policy.md](pricing-currency-policy.md), section 3.1), à réviser. En staging et en production, les graines ne sont pas rejouées par `db push` : voir [runbooks/environments.md](runbooks/environments.md).
 
@@ -81,7 +82,7 @@ Les prompts de réalisation précisent le schéma plus finement que la conceptio
 | Visibilité publique | `visible_until` et prédicat défini une fois | Colonne dérivée `is_publicly_visible` (restaurant actif ET abonnement actif), recalculée par déclencheur ; pas de `visible_until` | Prompt 07. L'expiration dans le temps est portée par la tâche planifiée (phase 9) et par un contrôle de `subscriptions.expires_at` à la recherche (section 0.4) |
 | Localisation du restaurant | `admin_unit_id`, `admin_path` (tableau), `locality_label` | Cinq colonnes `region_id`, `department_id`, `arrondissement_id`, `commune_id`, `locality_id`, plus `manual_locality` et ses dates de signalement | Prompt 07. Un déclencheur vérifie l'existence, le pays, le niveau et la cohérence de la chaîne des ancêtres ; pas de chemin recopié à tenir à jour |
 | Téléphone du restaurant | `phone_country_id` et `phone_e164` | `phone_country_code` et `phone_number` (chiffres, 7 à 15 chiffres au total) | Prompt 07 ; le numéro national et l'indicatif se valident séparément |
-| Colonnes de `restaurants` omises | `description_locale`, `primary_photo_id`, `deleted_at` | Non créées | La photo principale est `restaurant_photos.is_primary` (index unique partiel, sans référence circulaire) ; la langue de la description viendra avec les traductions de contenu |
+| Colonnes de `restaurants` omises | `description_locale`, `primary_photo_id`, `deleted_at` | Non créées ; la langue des textes est `primary_locale` (phase 23) | La photo principale est `restaurant_photos.is_primary` (index unique partiel, sans référence circulaire) ; une seule colonne dit la langue de tous les textes du restaurant (description et plats), d'où son nom |
 | Catégories de menu | Colonne `service` | Colonne `kind` ; quatre catégories créées avec le restaurant | Prompt 07 ; nom plus explicite |
 | Limite de menus | Quinze par catégorie, question ouverte 28 | Quinze par catégorie, tous les menus comptent, actifs ou non | Hypothèse de la conception retenue ; verrou de la catégorie contre les insertions simultanées |
 | Tarifs | `plans`, `plan_prices`, `price_status` | Une table **`pricing_plans`** versionnée (`is_active`, période de validité, exclusion des chevauchements) | Prompt 07. Une version n'est jamais modifiée. Le prix de base est chargé par `supabase/seed/003_pricing_plans.sql` (3 000 en XOF et XAF) ; **les autres devises sont ajoutées par le propriétaire après validation, aucun prix n'est inventé** |
@@ -504,7 +505,7 @@ Index : `(country_id, parent_id, level_id)`, `(country_id, level_id)`, trigramm
 | `id`, `owner_id` | Identifiant et propriétaire principal unique (référence `profiles`) |
 | `slug` | Identifiant d'URL unique, en minuscules, immuable après la première publication |
 | `name` | Nom, obligatoire |
-| `description`, `description_locale` | Description facultative en texte brut, avec la langue de rédaction |
+| `description`, `primary_locale` | Description facultative en texte brut ; langue principale des textes saisis par le restaurateur (description et plats) |
 | `status`, `visible_until` | Statut du restaurant ; fin de visibilité alimentée par la confirmation de paiement |
 | `country_id`, `admin_unit_id`, `admin_path` | Pays ; unité administrative la plus fine connue ; chemin des ancêtres (tableau d'identifiants) maintenu par déclencheur |
 | `locality_label`, `neighborhood` | Ville ou village saisi de façon contrôlée lorsqu'il manque dans les données ; quartier (obligatoire) |
@@ -625,7 +626,7 @@ Chaque table ci-dessous n'est pas dans la liste du cahier ; elle est proposée 
 
 Tables envisagées mais **volontairement différées** :
 
-- `restaurant_translations` et `menu_translations` : le cahier prévoit des traductions ultérieures des contenus rédigés par les restaurateurs (partie 8). La première version stocke une langue principale (`description_locale`) ; la structure de traduction sera ajoutée par migration sans réécriture des tables existantes.
+- `restaurant_translations` et `menu_translations` : **créées en phase 23** (structure seulement). Le cahier prévoit des traductions ultérieures des contenus rédigés par les restaurateurs (partie 8) : la langue principale est dans `restaurants.primary_locale`, et aucune traduction n'est demandée ni écrite pour l'instant.
 - `restaurant_slug_history` : inutile tant que le slug est immuable après publication.
 - Une table `neighborhoods` : le quartier est d'abord un texte contrôlé (question ouverte 15).
 
@@ -716,12 +717,12 @@ Deux seaux : `restaurant-photos` et `menu-photos`. Chemins `{restaurant_id}/{uu
 
 ## 10. Récapitulatif des tables
 
-Les 26 tables réalisées (phases 6, 7 et 14) sont toutes dans le schéma `public`, avec la RLS activée et forcée.
+Les 28 tables réalisées (phases 6, 7, 14, 18, 19 et 23) sont toutes dans le schéma `public`, avec la RLS activée et forcée.
 
 | Origine | Tables |
 | --- | --- |
 | Cahier des charges (15) | `profiles`, `user_roles`, `countries`, `administrative_regions`, `restaurants`, `restaurant_photos`, `restaurant_menus`, `menu_categories`, `subscriptions`, `payments`, `payment_transactions`, `advertisements`, `sponsored_restaurants`, `notifications`, `audit_logs` |
-| Complémentaires réalisées (11) | `permissions`, `role_permissions`, `user_permissions`, `currencies`, `country_admin_levels`, `country_payment_methods`, `pricing_plans`, `refunds`, `webhook_events`, `platform_settings`, `restaurant_drafts` |
+| Complémentaires réalisées (13) | `permissions`, `role_permissions`, `user_permissions`, `currencies`, `country_admin_levels`, `country_payment_methods`, `pricing_plans`, `refunds`, `webhook_events`, `platform_settings`, `restaurant_drafts`, `restaurant_translations`, `menu_translations` |
 
 Tables de la conception initiale **non créées** : `languages` (contrainte sur `profiles.preferred_locale`), `administrative_unit_names` (colonne `translations`), `geo_import_batches` (colonnes `source` et `data_version`), `plans` et `plan_prices` (remplacées par `pricing_plans`), `payment_providers` (code de prestataire contrôlé par un format), `payment_webhook_events` (réalisée sous le nom `webhook_events`). Restent à concevoir avec les phases qui en ont besoin : `administrative_unit_suggestions`, `rate_limit_counters` et `scheduled_job_runs` (schéma `private`).
 
@@ -730,7 +731,7 @@ Les tables du schéma `public` sont exposées par l'API de Supabase et ont donc 
 
 ## 11. Dictionnaire des données
 
-Ce dictionnaire décrit **chaque colonne de chaque table du schéma `public`** (26 tables). Les types, les obligations et les valeurs par défaut sont lus dans le catalogue de la base ; les descriptions reprennent les commentaires de colonne de la base ou, à défaut, les règles des migrations. Il prévaut sur les sections 4 à 9 en cas de différence. Un test (`scripts/__tests__/database-dictionary.test.ts`) échoue si une table ou une colonne des types générés (`src/lib/supabase/database.types.ts`) n'y figure pas : toute migration qui ajoute une colonne oblige à la documenter.
+Ce dictionnaire décrit **chaque colonne de chaque table du schéma `public`** (28 tables). Les types, les obligations et les valeurs par défaut sont lus dans le catalogue de la base ; les descriptions reprennent les commentaires de colonne de la base ou, à défaut, les règles des migrations. Il prévaut sur les sections 4 à 9 en cas de différence. Un test (`scripts/__tests__/database-dictionary.test.ts`) échoue si une table ou une colonne des types générés (`src/lib/supabase/database.types.ts`) n'y figure pas : toute migration qui ajoute une colonne oblige à la documenter.
 
 Les contraintes complètes (formats, bornes, unicités, exclusions) sont dans les migrations de la section 0.1, qui font foi. « Référence » indique la clé étrangère et son comportement à la suppression : `RESTRICT` pour les données financières et d'audit (jamais supprimées en cascade), `CASCADE` pour les dépendances sans valeur propre, `SET NULL` pour l'auteur d'une action dont le compte disparaît.
 
@@ -890,6 +891,7 @@ Un restaurant : identité, localisation, contact, statut de cycle de vie et vis
 | `slug` | `text` | oui |  | Identifiant d'URL (minuscules, chiffres et tirets), unique ; immuable après la première publication. |
 | `name` | `text` | oui |  | Nom du restaurant (1 à 120 caractères, sans balise HTML). |
 | `description` | `text` | non |  | Description en texte brut (2 000 caractères au plus), facultative. |
+| `primary_locale` | `text` | oui | `'fr'` | Langue principale des textes saisis par le restaurateur (`fr`, `en`, `es`, `pt` ou `ar`) : elle fixe leur sens de lecture à l'écran (phase 23). |
 | `country_id` | `uuid` | oui |  | Pays. Référence `countries` (RESTRICT). |
 | `region_id` | `uuid` | non |  | Région (niveau « region » du pays), facultative si le pays n'a pas ce niveau. Référence `administrative_regions` (RESTRICT). |
 | `department_id` | `uuid` | non |  | Département (niveau « department » du pays). Référence `administrative_regions` (RESTRICT). |
@@ -937,6 +939,31 @@ Photos d'un restaurant ; une seule photo principale par restaurant.
 | `reviewed_at` | `timestamptz` | non |  | Photo vérifiée par la modération (phase 21). |
 | `hidden_at` | `timestamptz` | non |  | Photo rejetée : masquée au public (phase 21). |
 | `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+
+#### `restaurant_translations`
+
+Traductions facultatives de la description d'un restaurant (phase 23) ; aucune n'est écrite pour l'instant.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `restaurant_id` | `uuid` | oui |  | Restaurant traduit (avec `locale`, clé primaire). Référence `restaurants` (CASCADE). |
+| `locale` | `text` | oui |  | Langue de la traduction : `fr`, `en`, `es`, `pt` ou `ar`. |
+| `description` | `text` | oui |  | Description traduite, en texte brut (2 000 caractères au plus, sans balise). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
+
+#### `menu_translations`
+
+Traductions facultatives d'un plat (phase 23) ; aucune n'est écrite pour l'instant.
+
+| Colonne | Type | Obligatoire | Défaut | Description |
+| --- | --- | --- | --- | --- |
+| `menu_id` | `uuid` | oui |  | Plat traduit (avec `locale`, clé primaire). Référence `restaurant_menus` (CASCADE). |
+| `locale` | `text` | oui |  | Langue de la traduction : `fr`, `en`, `es`, `pt` ou `ar`. |
+| `name` | `text` | oui |  | Nom traduit (1 à 120 caractères, sans balise). |
+| `description` | `text` | non |  | Description traduite (1 000 caractères au plus, sans balise). |
+| `created_at` | `timestamptz` | oui | `now()` | Date de création (UTC). |
+| `updated_at` | `timestamptz` | oui | `now()` | Date de dernière modification (UTC), tenue par déclencheur. |
 
 #### `restaurant_drafts`
 

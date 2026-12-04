@@ -96,5 +96,6 @@ export function toDraftData(values: RestaurantFormValues): RestaurantDraftData {
   };
   if (/^[A-Z]{2}$/.test(values.phoneCountry)) data.phoneCountry = values.phoneCountry;
   if (values.countryId !== '') data.countryId = values.countryId;
+  if (values.primaryLocale) data.primaryLocale = values.primaryLocale;
   return data;
 }

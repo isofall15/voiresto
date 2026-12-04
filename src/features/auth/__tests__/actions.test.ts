@@ -138,6 +138,20 @@ describe('signUpAction', () => {
     });
   });
 
+  it('la langue des écrans est enregistrée avec le compte (e-mails dans cette langue)', async () => {
+    await signUpAction({ ...validInput, locale: 'ar' });
+
+    const call = authClient.signUp.mock.calls[0]?.[0] as { options: { data: object } };
+    expect(call.options.data).toEqual({ full_name: 'Awa Diop', phone: '+221771234567', locale: 'ar' });
+  });
+
+  it('une langue hors de la liste est refusée : aucun compte créé', async () => {
+    const result = await signUpAction({ ...validInput, locale: 'de' as unknown as 'fr' });
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    expect(authClient.signUp).not.toHaveBeenCalled();
+  });
+
   it('sans téléphone : aucune clé « phone » dans les métadonnées', async () => {
     await signUpAction({ ...validInput, phone: '' });
 

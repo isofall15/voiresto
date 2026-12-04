@@ -320,6 +320,22 @@ Sur accord du propriétaire (« Oui, en ligne » à la question précise posé
 
 Les migrations ont été appliquées **avant** l'envoi du code : elles n'effacent aucune donnée. Aucun prix de mise en avant n'est enregistré : le propriétaire le saisit dans l'administration, « Tarifs et paiements ».
 
+### 04/12/2026 : migration de la phase 23 (multilinguisme), production
+
+Sur accord du propriétaire (« Oui, production » à la question précise posée avant d'écrire). **Production (Irlande) seulement** : la préproduction est en pause et **n’a reçu aucune des migrations des phases 20 à 23**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 40 migrations appliquées ; 1 restaurant, 0 visible, 2 comptes, 0 plat |
+| Identification | La politique de sécurité (CSP) de `www.voiresto.com` désigne le projet visé |
+| Avant écriture (lecture seule) | Une seule migration en attente (`db push --dry-run`), `20261204150000_multilingual` |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (41 migrations) |
+| Contrôles (lecture seule) | [scripts/admin/hosted-check-multilingual.sql](../../scripts/admin/hosted-check-multilingual.sql) : **9 contrôles sur 9 « ok »** (essayé d'abord sur la base locale : 9 sur 9) ; données inchangées (1 restaurant, 2 comptes) |
+| Site après application | Accueil, recherche, inscription et connexion en réponse 200 ; recherche et liste des pays en réponse 200 |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+La migration a été appliquée **avant** l'envoi du code : elle n'efface aucune donnée, et le code précédent continue de fonctionner avec elle. Les modèles et les objets d'e-mail restent à coller dans le tableau de bord après l'envoi du code ([email.md](email.md)).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

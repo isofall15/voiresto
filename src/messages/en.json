@@ -1183,6 +1183,10 @@
         "label": "Restaurant name",
         "placeholder": "Awa’s Kitchen"
       },
+      "textLanguage": {
+        "label": "Language of your texts",
+        "hint": "The language you use for the description and the dishes."
+      },
       "description": {
         "label": "Description (optional)",
         "hint": "A few words about your food."

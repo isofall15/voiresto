@@ -1,4 +1,5 @@
 import type { Database } from '@/lib/supabase/database.types';
+import type { Locale } from '@/i18n/config';
 
 /** Statut d'un restaurant (énumération `restaurant_status` de la base) : cycle de vie décrit dans docs/database.md, section 0.4. */
 export type RestaurantStatus = Database['public']['Enums']['restaurant_status'];
@@ -56,12 +57,16 @@ export type RestaurantDetail = {
   longitude: number;
   /** Présent si l'administration a désactivé le restaurant (ni paiement ni renouvellement ne le réactive). */
   adminHold?: boolean;
+  /** Langue principale des textes saisis (description, plats). */
+  primaryLocale?: Locale;
 };
 
 /** Réponses de l'assistant, en TEXTE (ce que la personne a tapé ou choisi) : valeur de départ d'un brouillon ou d'une modification. */
 export type RestaurantFormValues = {
   name: string;
   description: string;
+  /** Langue des textes ; absente tant que rien n'est choisi (la langue de la page est alors proposée). */
+  primaryLocale?: Locale | undefined;
   /** Pays du numéro (code ISO à deux lettres) : sert à retrouver l'indicatif dans la liste. */
   phoneCountry: string;
   phoneNumber: string;

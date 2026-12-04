@@ -182,6 +182,7 @@ describe('RestaurantWizard : parcours en quatre étapes', () => {
     expect(createRestaurantAction).toHaveBeenCalledWith({
       name: 'Chez Awa',
       description: '',
+      primaryLocale: 'fr',
       phoneCountryCode: '221',
       phoneNumber: '771234567',
       countryId: 'c1',
@@ -337,5 +338,41 @@ describe('RestaurantWizard : modification', () => {
     );
     expect(createRestaurantAction).not.toHaveBeenCalled();
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/restaurants/r-1'));
+  });
+});
+
+describe('RestaurantWizard : langue des textes (prompt 23)', () => {
+  const description = () => screen.getByLabelText(t.description.label, { exact: false }) as HTMLTextAreaElement;
+  const textLanguage = () => screen.getByLabelText(new RegExp(t.textLanguage.label)) as HTMLSelectElement;
+
+  it('propose la langue des écrans, chaque langue nommée dans sa propre langue', () => {
+    renderWizard();
+
+    expect(textLanguage().value).toBe('fr');
+    expect([...textLanguage().options].map((option) => option.textContent)).toEqual([
+      'Français',
+      'English',
+      'Español',
+      'Português',
+      'العربية',
+    ]);
+    expect(description().getAttribute('lang')).toBe('fr');
+    expect(description().getAttribute('dir')).toBe('ltr');
+  });
+
+  it('en arabe, la description s’écrit de droite à gauche et la langue est enregistrée', async () => {
+    const u = user();
+    renderWizard();
+
+    await u.selectOptions(textLanguage(), 'ar');
+    expect(description().getAttribute('lang')).toBe('ar');
+    expect(description().getAttribute('dir')).toBe('rtl');
+
+    await fillIdentity(u);
+    await waitFor(() => expect(saveRestaurantDraftAction).toHaveBeenCalledTimes(1));
+    expect(saveRestaurantDraftAction).toHaveBeenCalledWith({
+      step: 2,
+      data: expect.objectContaining({ primaryLocale: 'ar' }),
+    });
   });
 });

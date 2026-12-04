@@ -19,6 +19,7 @@ import { deleteMenuAction, reorderMenusAction, setMenuActiveAction } from '../ac
 import { HOURS, MINUTE_STEPS, endsNextDay, joinTime, splitTime } from '../services/times';
 import { MAX_MENUS_PER_CATEGORY, type CategoryView, type MenuView } from '../types/menu';
 import { CATEGORY_ICONS } from './category-icons';
+import { HourRange } from './HourRange';
 
 type CategoryBlockProps = {
   restaurantId: string;
@@ -69,7 +70,6 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
   const count = category.menus.length;
   const full = count >= MAX_MENUS_PER_CATEGORY;
   const counter = `${count}/${MAX_MENUS_PER_CATEGORY}`;
-  const hoursText = `${category.startTime ?? ''} – ${category.endTime ?? ''}`;
   const name = t(`categories.${category.kind}`);
   const titleId = `category-${category.kind}`;
 
@@ -231,7 +231,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
       ) : savedHours ? (
         <p className="flex items-center gap-2 font-bold text-ink">
           <Icon name="clock" className="text-green-700" />
-          <span dir="ltr">{hoursText}</span>
+          <HourRange start={category.startTime ?? ''} end={category.endTime ?? ''} withLabel={false} />
           {nextDay ? <Icon name="sunrise" label={t('category.nextDay')} /> : null}
         </p>
       ) : null}

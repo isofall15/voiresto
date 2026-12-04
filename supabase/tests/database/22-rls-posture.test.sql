@@ -225,7 +225,7 @@ select is(
 select is(
   (select string_agg(column_name, ',' order by ordinal_position)
    from information_schema.columns where table_schema = 'public' and table_name = 'public_restaurants'),
-  'id,slug,name,description,country_id,region_id,department_id,arrondissement_id,commune_id,locality_id,neighborhood,manual_locality,phone_country_code,phone_number,latitude,longitude,timezone',
+  'id,slug,name,description,country_id,region_id,department_id,arrondissement_id,commune_id,locality_id,neighborhood,manual_locality,phone_country_code,phone_number,latitude,longitude,timezone,primary_locale',
   'colonnes exactes de public_restaurants (liste fermée : toute nouvelle colonne publique est une décision)');
 
 -- ---------------------------------------------------------------------------------------------------------

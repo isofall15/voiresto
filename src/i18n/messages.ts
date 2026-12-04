@@ -21,8 +21,9 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * Superpose les messages d'une langue (possiblement incomplets) à ceux de la langue de référence.
- * Toute clé absente ou vide dans `override` garde la valeur de `base` : c'est le repli sur le
- * français prévu tant que es, pt et ar ne sont pas entièrement traduits.
+ * Toute clé absente ou vide dans `override` garde la valeur de `base`. Les cinq langues sont
+ * complètes et contrôlées (scripts/check-translations.mjs) : ce repli sur le français reste un
+ * filet de sécurité.
  */
 export function mergeWithFallback<T>(base: T, override: unknown): T {
   // Un texte n'est remplacé que par un autre texte non vide.

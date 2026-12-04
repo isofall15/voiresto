@@ -173,6 +173,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"menu_translations": {
+                  Row: {
+                    "created_at": string,"description": string | null,"locale": string,"menu_id": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"locale": string,"menu_id": string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"locale"?: string,"menu_id"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_translations_menu_id_fkey"
+      columns: ["menu_id"]
+isOneToOne: false
+      referencedRelation: "restaurant_menus"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "channel": Database["public"]['Enums']["notification_channel"],"created_at": string,"dedupe_key": string | null,"delivery_attempts": number,"delivery_error": string | null,"id": string,"locale": string | null,"next_attempt_at": string | null,"payload": NonNullable<Json>,"read_at": string | null,"restaurant_id": string | null,"sent_at": string | null,"type": Database["public"]['Enums']["notification_type"],"user_id": string
@@ -435,16 +455,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"restaurants": {
+                },"restaurant_translations": {
                   Row: {
-                    "archived_at": string | null,"arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"created_at": string,"deactivated_by_admin_at": string | null,"department_id": string | null,"description": string | null,"description_hidden_at": string | null,"description_reviewed_at": string | null,"id": string,"is_publicly_visible": boolean,"latitude": number,"locality_id": string | null,"location": unknown,"longitude": number,"manual_locality": string | null,"manual_locality_flagged_at": string | null,"manual_locality_reviewed_at": string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"published_at": string | null,"region_id": string | null,"reviewed_at": string | null,"slug": string,"status": Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at": string
+                    "created_at": string,"description": string,"locale": string,"restaurant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id": string,"created_at"?: string,"deactivated_by_admin_at"?: string | null,"department_id"?: string | null,"description"?: string | null,"description_hidden_at"?: string | null,"description_reviewed_at"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude": number,"locality_id"?: string | null,"location"?: never,"longitude": number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"published_at"?: string | null,"region_id"?: string | null,"reviewed_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at"?: string
+                    "created_at"?: string,"description": string,"locale": string,"restaurant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string,"created_at"?: string,"deactivated_by_admin_at"?: string | null,"department_id"?: string | null,"description"?: string | null,"description_hidden_at"?: string | null,"description_reviewed_at"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude"?: number,"locality_id"?: string | null,"location"?: never,"longitude"?: number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name"?: string,"neighborhood"?: string,"owner_id"?: string,"phone_country_code"?: string,"phone_number"?: string,"published_at"?: string | null,"region_id"?: string | null,"reviewed_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone"?: string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string,"locale"?: string,"restaurant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restaurant_translations_restaurant_id_fkey"
+      columns: ["restaurant_id"]
+isOneToOne: false
+      referencedRelation: "restaurants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"restaurants": {
+                  Row: {
+                    "archived_at": string | null,"arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"created_at": string,"deactivated_by_admin_at": string | null,"department_id": string | null,"description": string | null,"description_hidden_at": string | null,"description_reviewed_at": string | null,"id": string,"is_publicly_visible": boolean,"latitude": number,"locality_id": string | null,"location": unknown,"longitude": number,"manual_locality": string | null,"manual_locality_flagged_at": string | null,"manual_locality_reviewed_at": string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"primary_locale": string,"published_at": string | null,"region_id": string | null,"reviewed_at": string | null,"slug": string,"status": Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id": string,"created_at"?: string,"deactivated_by_admin_at"?: string | null,"department_id"?: string | null,"description"?: string | null,"description_hidden_at"?: string | null,"description_reviewed_at"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude": number,"locality_id"?: string | null,"location"?: never,"longitude": number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name": string,"neighborhood": string,"owner_id": string,"phone_country_code": string,"phone_number": string,"primary_locale"?: string,"published_at"?: string | null,"region_id"?: string | null,"reviewed_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string,"created_at"?: string,"deactivated_by_admin_at"?: string | null,"department_id"?: string | null,"description"?: string | null,"description_hidden_at"?: string | null,"description_reviewed_at"?: string | null,"id"?: string,"is_publicly_visible"?: boolean,"latitude"?: number,"locality_id"?: string | null,"location"?: never,"longitude"?: number,"manual_locality"?: string | null,"manual_locality_flagged_at"?: string | null,"manual_locality_reviewed_at"?: string | null,"name"?: string,"neighborhood"?: string,"owner_id"?: string,"phone_country_code"?: string,"phone_number"?: string,"primary_locale"?: string,"published_at"?: string | null,"region_id"?: string | null,"reviewed_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["restaurant_status"],"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -690,14 +730,14 @@ isOneToOne: false
                   ]
                 },"public_restaurants": {
                   Row: {
-                    "arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"department_id": string | null,"description": string | null,"id": string,"latitude": number,"locality_id": string | null,"longitude": number,"manual_locality": string | null,"name": string,"neighborhood": string,"phone_country_code": string,"phone_number": string,"region_id": string | null,"slug": string,"timezone": string
+                    "arrondissement_id": string | null,"commune_id": string | null,"country_id": string,"department_id": string | null,"description": string | null,"id": string,"latitude": number,"locality_id": string | null,"longitude": number,"manual_locality": string | null,"name": string,"neighborhood": string,"phone_country_code": string,"phone_number": string,"primary_locale": string,"region_id": string | null,"slug": string,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: never,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
+                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: never,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"primary_locale"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
                          }
                         Update: {
-                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: never,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
+                           "arrondissement_id"?: string | null,"commune_id"?: string | null,"country_id"?: string | null,"department_id"?: string | null,"description"?: never,"id"?: string | null,"latitude"?: number | null,"locality_id"?: string | null,"longitude"?: number | null,"manual_locality"?: string | null,"name"?: string | null,"neighborhood"?: string | null,"phone_country_code"?: string | null,"phone_number"?: string | null,"primary_locale"?: string | null,"region_id"?: string | null,"slug"?: string | null,"timezone"?: string | null
                          }
                         Relationships: [
                     

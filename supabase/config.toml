@@ -261,14 +261,16 @@ max_frequency = "1s"
 otp_length = 6
 otp_expiry = 600
 
+# Objets et modèles dans les cinq langues, choisis d'après la métadonnée « locale » du compte
+# (français par défaut).
 # Les e-mails contiennent le code (variable « {{ .Token }} »), jamais un lien : sans modèle, Supabase
 # enverrait un lien de confirmation et non le code. Modèles complétés dans la phase d'authentification.
 [auth.email.template.confirmation]
-subject = "Votre code de vérification Voiresto"
+subject = '{{ if eq (printf "%v" .Data.locale) "en" }}Your Voiresto verification code{{ else if eq (printf "%v" .Data.locale) "es" }}Tu código de verificación de Voiresto{{ else if eq (printf "%v" .Data.locale) "pt" }}O seu código de verificação do Voiresto{{ else if eq (printf "%v" .Data.locale) "ar" }}رمز التحقق من Voiresto{{ else }}Votre code de vérification Voiresto{{ end }}'
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Votre code de réinitialisation Voiresto"
+subject = '{{ if eq (printf "%v" .Data.locale) "en" }}Your Voiresto reset code{{ else if eq (printf "%v" .Data.locale) "es" }}Tu código de restablecimiento de Voiresto{{ else if eq (printf "%v" .Data.locale) "pt" }}O seu código de redefinição do Voiresto{{ else if eq (printf "%v" .Data.locale) "ar" }}رمز إعادة التعيين من Voiresto{{ else }}Votre code de réinitialisation Voiresto{{ end }}'
 content_path = "./supabase/templates/recovery.html"
 
 # Notification de sécurité (prompt 12) : un e-mail prévient le titulaire à chaque changement de mot de passe, qu'il vienne de
@@ -276,7 +278,7 @@ content_path = "./supabase/templates/recovery.html"
 # l'application). À activer aussi dans le tableau de bord des projets hébergés (docs/runbooks/email.md).
 [auth.email.notification.password_changed]
 enabled = true
-subject = "Votre mot de passe Voiresto a été modifié"
+subject = '{{ if eq (printf "%v" .Data.locale) "en" }}Your Voiresto password has been changed{{ else if eq (printf "%v" .Data.locale) "es" }}Tu contraseña de Voiresto se ha cambiado{{ else if eq (printf "%v" .Data.locale) "pt" }}A sua palavra-passe do Voiresto foi alterada{{ else if eq (printf "%v" .Data.locale) "ar" }}تم تغيير كلمة مرور Voiresto{{ else }}Votre mot de passe Voiresto a été modifié{{ end }}'
 content_path = "./supabase/templates/password_changed_notification.html"
 
 # Use a production-ready SMTP server

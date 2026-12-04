@@ -7,13 +7,15 @@
  *  - valeurs vides ou non textuelles ;
  *  - clés orphelines (présentes dans une langue mais absentes du français) ;
  *  - arguments « {nom} » identiques dans toutes les langues ;
+ *  - formes plurielles propres à chaque langue (dont celles de l'arabe) ;
+ *  - ponctuation propre à chaque langue (anglais, espagnol, portugais, arabe) ;
  *  - présence des espaces de noms obligatoires ;
  *  - règles typographiques françaises dans fr.json (espace insécable avant « : ; ? ! »,
  *    guillemets « », points de suspension « … »).
  *
- * Politique : fr et en sont obligatoires pour chaque nouveau texte. es, pt et ar peuvent être
- * temporairement incomplets (avertissement, repli sur le français) tant que STRICT_LOCALES
- * est désactivé.
+ * Politique (depuis le prompt 23) : les cinq langues sont obligatoires pour chaque nouveau texte
+ * (STRICT_LOCALES activé). STRICT_LOCALES=false rend es, pt et ar facultatifs le temps d'un
+ * développement (avertissement, repli sur le français), jamais dans l'intégration continue.
  *
  * Usage : node scripts/check-translations.mjs [--dir <dossier>] [--strict]
  */
@@ -26,9 +28,9 @@ export { flatten };
 
 /** Langue de référence : chaque nouveau texte y est écrit en premier. */
 export const BASE_LOCALE = 'fr';
-/** Langues obligatoires pour chaque nouveau texte. */
+/** Langues toujours obligatoires, même avec STRICT_LOCALES=false. */
 export const REQUIRED_LOCALES = ['fr', 'en'];
-/** Langues qui peuvent être temporairement incomplètes, avec repli sur le français. */
+/** Langues facultatives seulement avec STRICT_LOCALES=false. */
 export const OPTIONAL_LOCALES = ['es', 'pt', 'ar'];
 /** Espaces de noms obligatoires dans la langue de référence. */
 export const REQUIRED_NAMESPACES = [
@@ -54,11 +56,64 @@ function parseBoolean(value, fallback) {
 }
 
 /**
- * Indicateur STRICT_LOCALES : désactivé pour l'instant. Une fois à « true » (ou avec la variable
- * d'environnement STRICT_LOCALES=true), es, pt et ar deviennent obligatoires comme fr et en.
- * À activer au prompt 23, quand la traduction complète sera livrée.
+ * Indicateur STRICT_LOCALES : activé depuis le prompt 23 (traduction complète). es, pt et ar sont
+ * obligatoires comme fr et en, sauf avec la variable d'environnement STRICT_LOCALES=false.
  */
-export const STRICT_LOCALES = parseBoolean(process.env.STRICT_LOCALES, false);
+export const STRICT_LOCALES = parseBoolean(process.env.STRICT_LOCALES, true);
+
+/** Formes plurielles que chaque langue doit écrire (règles CLDR ; « =1 » vaut « one », « =2 » vaut « two »). */
+export const PLURAL_CATEGORIES = {
+  fr: ['one', 'other'],
+  en: ['one', 'other'],
+  es: ['one', 'other'],
+  pt: ['one', 'other'],
+  ar: ['one', 'two', 'few', 'many', 'other'],
+};
+
+const EXACT_FORMS = { '=1': 'one', '=2': 'two' };
+
+/** Formes plurielles manquantes d'un message (liste vide pour un message sans pluriel). */
+export function missingPluralForms(text, locale) {
+  if (!/\{\s*\w+\s*,\s*plural\s*,/.test(text)) return [];
+  const found = new Set();
+  for (const match of text.matchAll(/(=\d+|\b(?:zero|one|two|few|many|other))\s*\{/g)) {
+    found.add(EXACT_FORMS[match[1]] ?? match[1]);
+  }
+  return (PLURAL_CATEGORIES[locale] ?? []).filter((category) => !found.has(category));
+}
+
+/** Texte affiché d'un message : la syntaxe ICU (arguments, en-têtes et formes des pluriels) est retirée. */
+function visibleText(text) {
+  return text
+    .replace(/\{\s*\w+\s*,\s*(?:plural|select|selectordinal)\s*,/g, ' ')
+    .replace(/(?:=\d+|\b(?:zero|one|two|few|many|other))\s*\{/g, ' ')
+    .replace(/\{\s*\w+\s*\}/g, '§');
+}
+
+const count = (text, sign) => text.split(sign).length - 1;
+
+/** Ponctuation des langues autres que le français. Retourne la liste des problèmes. */
+export function localeTypographyIssues(text, locale) {
+  if (locale === BASE_LOCALE) return [];
+  const issues = [];
+  const shown = visibleText(text);
+
+  if (/\.\.\./.test(shown)) issues.push('trois points : utiliser le caractère « … »');
+  const spaced = shown.match(/[   ]([:;?!،؛؟])(?=\s|$)/);
+  if (spaced) issues.push(`pas d'espace avant « ${spaced[1]} » dans cette langue`);
+
+  if (locale === 'en' && /[«»]/.test(shown)) issues.push('guillemets français : utiliser “ et ”');
+  if (locale === 'es') {
+    if (count(shown, '?') !== count(shown, '¿')) issues.push('chaque « ? » espagnol s’ouvre par « ¿ »');
+    if (count(shown, '!') !== count(shown, '¡')) issues.push('chaque « ! » espagnol s’ouvre par « ¡ »');
+  }
+  if (locale === 'ar') {
+    if (shown.includes('?')) issues.push('point d’interrogation latin : utiliser « ؟ »');
+    if (/[؀-ۿ]\s?,/.test(shown)) issues.push('virgule latine : utiliser « ، »');
+    if (/[؀-ۿ]\s?;/.test(shown)) issues.push('point-virgule latin : utiliser « ؛ »');
+  }
+  return issues;
+}
 
 const NBSP = ' ';
 const NARROW_NBSP = ' ';
@@ -168,6 +223,11 @@ export function checkTranslations({ messagesDir, strictLocales = STRICT_LOCALES 
         errors.push(`[${locale}] clé orpheline (absente du français) : ${key}`);
         continue;
       }
+      const forms = missingPluralForms(text, locale);
+      if (forms.length > 0) errors.push(`[${locale}] forme(s) plurielle(s) manquante(s), ${key} : ${forms.join(', ')}`);
+      for (const issue of localeTypographyIssues(text, locale)) {
+        errors.push(`[${locale}] typographie, ${key} : ${issue}`);
+      }
       const expected = [...placeholders(baseFlat.get(key))].sort().join(',');
       const actual = [...placeholders(text)].sort().join(',');
       if (expected !== actual) {
@@ -214,8 +274,8 @@ function main() {
   for (const error of errors) console.error(`ERREUR ${error}`);
 
   const mode = strictLocales
-    ? 'strict (es, pt et ar obligatoires)'
-    : 'standard (fr et en obligatoires)';
+    ? 'strict (les cinq langues obligatoires)'
+    : 'assoupli (fr et en obligatoires)';
   if (errors.length > 0) {
     console.error(
       `\nTraductions : ${errors.length} erreur(s), ${warnings.length} avertissement(s), mode ${mode}.`,

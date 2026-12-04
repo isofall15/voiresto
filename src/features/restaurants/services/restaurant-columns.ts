@@ -1,10 +1,12 @@
 import type { LocationSlots } from '@/features/geography/services/chain';
+import type { Locale } from '@/i18n/config';
 import type { TablesUpdate } from '@/lib/supabase/database.types';
 
 /** Champs VALIDÉS de la fiche (sortie des schémas Zod), tels que l'action les reçoit. */
 export type RestaurantFieldsInput = {
   name: string;
   description: string | null;
+  primaryLocale?: Locale | undefined;
   phoneCountryCode: string;
   phoneNumber: string;
   countryId: string;
@@ -40,10 +42,13 @@ export function toRestaurantColumns(
     | 'latitude'
     | 'longitude'
   >
-> {
+> &
+  Pick<TablesUpdate<'restaurants'>, 'primary_locale'> {
   return {
     name: input.name,
     description: input.description,
+    // Absente : la colonne n'est pas écrite (la fiche garde sa langue ; le français à la création).
+    ...(input.primaryLocale ? { primary_locale: input.primaryLocale } : {}),
     country_id: input.countryId,
     region_id: slots.regionId,
     department_id: slots.departmentId,

@@ -11,6 +11,7 @@ import { localizedName } from '@/features/geography/services/localize';
 import { RestaurantStatusBadge, SubscriptionBadge } from '@/features/restaurants/components/StatusBadges';
 import type { RestaurantStatus, SubscriptionStatus } from '@/features/restaurants/types/restaurant';
 import type { Locale } from '@/i18n/config';
+import { intlLocale } from '@/i18n/formats';
 import { formatMinorAmount } from '@/lib/payments/pricing';
 import type { Statistics } from '../queries/get-statistics';
 import type { Period } from '../schemas/period';
@@ -70,7 +71,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 /** Statistiques globales : grands chiffres, répartitions en tableaux avec des barres légères, revenus par mois et devise. */
 export async function StatisticsView({ locale, period, statistics }: StatisticsViewProps) {
   const t = await getTranslations('admin.stats');
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(intlLocale(locale));
   const { users, restaurants, subscriptions, revenue } = statistics;
   const subscriptionTotal = Object.values(subscriptions).reduce((total, value) => total + value, 0);
 

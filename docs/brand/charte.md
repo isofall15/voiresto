@@ -179,7 +179,7 @@ Exemptions assumées : les bordures **décoratives** (cartes, séparateurs, bord
 
 ### Typographie (mobile d'abord, légèreté maximale)
 
-- **Pile de polices système**, aucun téléchargement : `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif`. Le nom dessiné dans le logo est une image, pas une police. Aucune police auto-hébergée n'est ajoutée sans votre accord. La police arabe est traitée avec la traduction complète.
+- **Pile de polices système**, aucun téléchargement : `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif`. Le nom dessiné dans le logo est une image, pas une police. Aucune police auto-hébergée n'est ajoutée sans votre accord. En arabe (`:root:lang(ar)` dans `src/app/globals.css`), la police est celle du système (`Noto Sans Arabic`, `Segoe UI`, `Geeza Pro` selon l’appareil), toujours sans téléchargement ; le corps de base passe à 106,25 % et les interlignes sont agrandis (1,75 pour le texte courant) pour la lisibilité. Toutes les tailles en « rem » suivent, logo compris, sans déformation (phase 23).
 - **Deux graisses seulement : 400 et 700.** La classe `font-semibold` (demandée pour h2 et h3) est donc alignée sur 700 : la hiérarchie vient de la taille et de la couleur.
 - **Échelle fixe :**
 

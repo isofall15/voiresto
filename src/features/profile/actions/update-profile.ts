@@ -1,6 +1,7 @@
 'use server';
 
 import { NotFoundError } from '@/lib/security/errors';
+import { logger } from '@/lib/security/logger';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { profileUpdateSchema } from '../schemas/profile';
@@ -36,6 +37,15 @@ export const updateProfileAction = safeAction({
 
     if (error) throw new Error(`Modification du profil impossible (code ${error.code})`);
     if (!data) throw new NotFoundError('Profil non modifiable par ce compte');
+
+    // Les e-mails d'authentification lisent la langue dans les métadonnées du compte, pas dans « profiles » : on la
+    // recopie. Le profil est déjà enregistré ; un échec ici n'annule rien (journalisé sans aucune donnée personnelle).
+    try {
+      const synced = await auth.supabase.auth.updateUser({ data: { locale: input.preferredLocale } });
+      if (synced.error) logger.warn('profile.email_locale_not_synced', { code: synced.error.code });
+    } catch {
+      logger.warn('profile.email_locale_not_synced');
+    }
     return { userId: auth.userId };
   },
   audit: {

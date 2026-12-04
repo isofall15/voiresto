@@ -1,9 +1,10 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { openStateNow, type TimedService } from '../services/open-now';
+import { formatServiceTime } from '@/i18n/formats';
 import { CATEGORY_ICONS } from '@/features/menus/components/category-icons';
 
 type OpenNowIndicatorProps = {
@@ -31,6 +32,7 @@ const noTime = () => null;
 export function OpenNowIndicator({ timezone, services }: OpenNowIndicatorProps) {
   const t = useTranslations('publicPages.openNow');
   const tMenus = useTranslations('menus.categories');
+  const locale = useLocale();
   const minute = useSyncExternalStore(subscribe, minuteNow, noTime);
 
   const state = minute === null ? null : openStateNow(services, timezone, new Date(minute * 60_000));
@@ -45,7 +47,7 @@ export function OpenNowIndicator({ timezone, services }: OpenNowIndicatorProps) 
             {t('open')}
           </Badge>
           <span className="text-base text-ink">
-            {t('until', { service: tMenus(state.kind), time: state.closesAt })}
+            {t('until', { service: tMenus(state.kind), time: formatServiceTime(state.closesAt, locale) })}
           </span>
         </>
       ) : (
@@ -55,7 +57,7 @@ export function OpenNowIndicator({ timezone, services }: OpenNowIndicatorProps) 
           </Badge>
           {state.next ? (
             <span className="text-base text-ink">
-              {t('next', { service: tMenus(state.next.kind), time: state.next.opensAt })}
+              {t('next', { service: tMenus(state.next.kind), time: formatServiceTime(state.next.opensAt, locale) })}
             </span>
           ) : null}
         </>

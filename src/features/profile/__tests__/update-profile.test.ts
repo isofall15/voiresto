@@ -26,7 +26,9 @@ vi.mock('@/lib/security/services', () => ({
 type Call = { table: string; payload?: unknown; eq?: [string, unknown] };
 let calls: Call[];
 let outcome: { data: { id: string } | null; error: { code: string; message: string } | null };
+const updateUser = vi.fn();
 const supabase = {
+  auth: { updateUser },
   from: (table: string) => ({
     update: (payload: unknown) => {
       const call: Call = { table, payload };
@@ -62,6 +64,7 @@ beforeEach(() => {
   limiter = new MemoryRateLimiter();
   calls = [];
   outcome = { data: { id: USER_ID }, error: null };
+  updateUser.mockReset().mockResolvedValue({ data: {}, error: null });
   requireUser.mockReset().mockResolvedValue({ userId: USER_ID, roles: ['restaurateur'], supabase });
   auditLog.mockReset().mockResolvedValue(true);
   logged = [];
@@ -89,6 +92,33 @@ describe('updateProfileAction : modification de MON profil', () => {
         eq: ['id', USER_ID],
       },
     ]);
+  });
+
+  it('recopie la langue choisie dans le compte : les e-mails d’authentification la suivent', async () => {
+    await updateProfileAction({ ...valid, preferredLocale: 'ar' });
+
+    expect(updateUser).toHaveBeenCalledOnce();
+    expect(updateUser).toHaveBeenCalledWith({ data: { locale: 'ar' } });
+  });
+
+  it.each([
+    ['erreur renvoyée', () => updateUser.mockResolvedValue({ data: {}, error: { code: 'unexpected_failure', message: 'Awa Diop' } })],
+    ['service injoignable', () => updateUser.mockRejectedValue(new Error('fetch failed pour Awa Diop'))],
+  ])('recopie impossible (%s) : le profil reste enregistré, l’échec est journalisé sans détail', async (_label, fail) => {
+    fail();
+
+    const result = await updateProfileAction(valid);
+
+    expect(result).toEqual({ ok: true, data: { userId: USER_ID } });
+    expect(logged.some((entry) => entry.event === 'profile.email_locale_not_synced')).toBe(true);
+  });
+
+  it('profil non modifié (RLS) : la langue du compte n’est pas touchée', async () => {
+    outcome = { data: null, error: null };
+
+    await updateProfileAction(valid);
+
+    expect(updateUser).not.toHaveBeenCalled();
   });
 
   it('téléphone vidé : la colonne est mise à nul', async () => {

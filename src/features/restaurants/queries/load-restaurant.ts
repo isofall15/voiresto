@@ -2,7 +2,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 import { listRestaurantPhotos } from '@/features/restaurant-photos/queries/photo-views';
 import type { PhotoView } from '@/features/restaurant-photos/types/photos';
-import type { Locale } from '@/i18n/config';
+import { isSupportedLocale, type Locale } from '@/i18n/config';
 import { NotFoundError } from '@/lib/security/errors';
 import { assertRestaurantOwnership } from '@/lib/security/guards';
 import { requireUserOrRedirect } from '@/lib/security/page-guard';
@@ -27,7 +27,7 @@ export async function loadOwnerRestaurant(
   const { data, error } = await auth.supabase
     .from('restaurants')
     .select(
-      'id, name, description, status, phone_country_code, phone_number, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, manual_locality, neighborhood, latitude, longitude, deactivated_by_admin_at, subscriptions(status)',
+      'id, name, description, primary_locale, status, phone_country_code, phone_number, country_id, region_id, department_id, arrondissement_id, commune_id, locality_id, manual_locality, neighborhood, latitude, longitude, deactivated_by_admin_at, subscriptions(status)',
     )
     .eq('id', restaurantId)
     .eq('owner_id', auth.userId)
@@ -60,6 +60,7 @@ export async function loadOwnerRestaurant(
       latitude: Number(data.latitude),
       longitude: Number(data.longitude),
       ...(data.deactivated_by_admin_at ? { adminHold: true } : {}),
+      ...(isSupportedLocale(data.primary_locale ?? '') ? { primaryLocale: data.primary_locale as Locale } : {}),
     },
     photos,
   };

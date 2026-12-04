@@ -33,6 +33,7 @@ export async function EditRestaurantScreen({
   const initial: RestaurantFormValues = {
     name: restaurant.name,
     description: restaurant.description ?? '',
+    primaryLocale: restaurant.primaryLocale,
     phoneCountry: splitPhone(`+${restaurant.phoneCountryCode}${restaurant.phoneNumber}`, dialOptions).iso2,
     phoneNumber: restaurant.phoneNumber,
     countryId: restaurant.countryId,

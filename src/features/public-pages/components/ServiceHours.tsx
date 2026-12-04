@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
 import { CATEGORY_ICONS } from '@/features/menus/components/category-icons';
+import { HourRange } from '@/features/menus/components/HourRange';
 import { endsNextDay } from '@/features/menus/services/times';
 import { MEAL_SERVICES } from '@/features/menus/types/menu';
 import type { PublicService } from '../types/public-pages';
@@ -12,8 +13,8 @@ type ServiceHoursProps = { services: readonly PublicService[] };
 /**
  * Horaires de service des QUATRE catégories (petit déjeuner, déjeuner, goûter, dîner), toujours toutes les quatre, dans l'ordre de la
  * journée : un service que le restaurant ne propose pas (désactivé, donc absent des vues publiques) est dit « Non proposé » plutôt
- * que passé sous silence. Heures locales du restaurant, écrites « 11:00 – 15:00 » (de gauche à droite même en arabe), avec la
- * mention « jusqu'au lendemain » si le service passe minuit.
+ * que passé sous silence. Heures locales du restaurant, écrites selon la langue (« 11:00 – 15:00 » en français, composant
+ * `HourRange`), avec la mention « jusqu'au lendemain » si le service passe minuit.
  */
 export function ServiceHours({ services }: ServiceHoursProps) {
   const t = useTranslations('publicPages.restaurant.hours');
@@ -40,12 +41,7 @@ export function ServiceHours({ services }: ServiceHoursProps) {
               {timed ? (
                 <span className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
                   <Icon name="clock" className="text-green-700" />
-                  <span className="sr-only">
-                    {tMenus('section.hoursLabel', { start: service.startTime ?? '', end: service.endTime ?? '' })}
-                  </span>
-                  <span aria-hidden="true" dir="ltr">
-                    {tMenus('section.hours', { start: service.startTime ?? '', end: service.endTime ?? '' })}
-                  </span>
+                  <HourRange start={service.startTime ?? ''} end={service.endTime ?? ''} />
                   {endsNextDay(service.startTime, service.endTime) ? (
                     <Badge tone="info" icon="sunrise">
                       {tMenus('section.nextDay')}

@@ -75,6 +75,9 @@
       "retry": "Tentar novamente"
     }
   },
+  "subscription": {
+    "title": "Subscrição"
+  },
   "errors": {
     "notFound": {
       "title": "Página não encontrada",
@@ -105,6 +108,7 @@
     "defaultDescription": "Encontre os restaurantes mais próximos de você."
   },
   "auth": {
+    "title": "Autenticação",
     "signup": {
       "title": "Criar a minha conta",
       "intro": "Bastam alguns dados. Receberá um código de verificação por e-mail.",
@@ -306,10 +310,17 @@
     }
   },
   "dashboard": {
+    "title": "Espaço do restaurador",
     "welcome": "Bem-vindo(a), {name}!",
     "intro": "Gira os dados da sua conta.",
     "profileLink": "O meu perfil",
-    "subscriptionsLink": "Assinaturas e pagamentos"
+    "subscriptionsLink": "Subscrições e pagamentos"
+  },
+  "restaurant": {
+    "title": "Restaurante"
+  },
+  "menu": {
+    "title": "Menus"
   },
   "profile": {
     "title": "O meu perfil",
@@ -441,11 +452,11 @@
       "archived": "Arquivado"
     },
     "subscription": {
-      "pending": "Assinatura pendente",
-      "active": "Assinatura ativa",
-      "expired": "Assinatura expirada",
-      "suspended": "Assinatura suspensa",
-      "canceled": "Assinatura cancelada",
+      "pending": "Subscrição pendente",
+      "active": "Subscrição ativa",
+      "expired": "Subscrição expirada",
+      "suspended": "Subscrição suspensa",
+      "canceled": "Subscrição cancelada",
       "payment_failed": "Pagamento falhou"
     },
     "wizard": {
@@ -461,6 +472,10 @@
       "name": {
         "label": "Nome do restaurante",
         "placeholder": "Casa da Awa"
+      },
+      "textLanguage": {
+        "label": "Língua dos seus textos",
+        "hint": "A língua em que escreve a descrição e os pratos."
       },
       "description": {
         "label": "Descrição (opcional)",
@@ -498,11 +513,11 @@
       "back": "Voltar aos meus restaurantes",
       "edit": "Modificar",
       "contact": "Contacto",
-      "paymentHint": "O seu restaurante ficará visível depois do pagamento da assinatura.",
+      "paymentHint": "O seu restaurante ficará visível depois do pagamento da subscrição.",
       "suspendedHint": "Este restaurante está suspenso. Já não o pode modificar.",
       "archivedHint": "Este restaurante está arquivado. Já não está visível.",
       "editLocked": "Este restaurante já não pode ser modificado.",
-      "payLink": "Pagar a assinatura"
+      "payLink": "Pagar a subscrição"
     },
     "archive": {
       "open": "Arquivar",
@@ -731,8 +746,8 @@
     }
   },
   "subscriptions": {
-    "title": "Assinaturas",
-    "intro": "Pague a assinatura de cada restaurante para que os clientes o vejam.",
+    "title": "Subscrições",
+    "intro": "Pague a subscrição de cada restaurante para que os clientes o vejam.",
     "back": "Voltar ao início",
     "empty": "Você não tem nenhum restaurante para pagar por enquanto.",
     "paymentsClosed": "O pagamento online abrirá em breve. Seus restaurantes continuam salvos.",
@@ -779,13 +794,13 @@
     },
     "return": {
       "title": "Seu pagamento",
-      "back": "Voltar às assinaturas",
+      "back": "Voltar às subscrições",
       "waiting": "Aguardamos a confirmação…",
       "waitingHint": "Leva alguns segundos. Você pode fechar esta página: seu restaurante será ativado assim que for confirmado.",
       "stalled": "A confirmação está demorando. Verifique de novo em alguns minutos.",
       "check": "Verificar agora",
       "succeededTitle": "Pagamento recebido. Obrigado!",
-      "succeededBody": "Sua assinatura está ativa até {date}.",
+      "succeededBody": "A sua subscrição está ativa até {date}.",
       "refundedTitle": "Pagamento reembolsado.",
       "refundedBody": "O prestador de pagamento devolveu a você o valor reembolsado.",
       "failedTitle": "O pagamento não foi concluído.",
@@ -797,7 +812,7 @@
       "reference": "Referência: {reference}",
       "sponsorshipSucceededBody": "O seu restaurante está em destaque até {date}."
     },
-    "expiredNotice": "Esta assinatura expirou. O seu restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço. Renove-a a qualquer momento.",
+    "expiredNotice": "Esta subscrição expirou. O seu restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço. Renove-a a qualquer momento.",
     "sponsorship": {
       "title": "Destacar o meu restaurante",
       "intro": "Um mês como «Patrocinado»: o seu restaurante pode aparecer em segundo lugar para os clientes próximos.",
@@ -816,7 +831,7 @@
     "markRead": "Marcar como lida",
     "markAllRead": "Marcar todas como lidas",
     "unread": "Não lida",
-    "viewSubscriptions": "Ver as minhas assinaturas",
+    "viewSubscriptions": "Ver as minhas subscrições",
     "thisRestaurant": "o seu restaurante",
     "expiresOn": "Data de expiração: {date}",
     "bell": {
@@ -824,8 +839,8 @@
       "labelUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}"
     },
     "item": {
-      "subscription_expiring": "A assinatura de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}. Renove-a para que o restaurante continue visível.",
-      "subscription_expired": "A assinatura de {restaurant} expirou. O restaurante já não aparece nas pesquisas. Pode renová-la a qualquer momento.",
+      "subscription_expiring": "A subscrição de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}. Renove-a para que o restaurante continue visível.",
+      "subscription_expired": "A subscrição de {restaurant} expirou. O restaurante já não aparece nas pesquisas. Pode renová-la a qualquer momento.",
       "restaurant_reactivated": "Obrigado! {restaurant} voltou a estar visível.",
       "other": "Nova notificação."
     },
@@ -834,12 +849,12 @@
       "signature": "A equipa Voiresto",
       "reason": "Recebe esta mensagem porque gere este restaurante no Voiresto.",
       "subscription_expiring": {
-        "subject": "Voiresto: a sua assinatura expira {days, plural, one {em # dia} other {em # dias}}",
-        "body": "A assinatura de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}, a {date}.\n\nPara que o seu restaurante continue visível nas pesquisas, renove-a antes dessa data:\n{link}"
+        "subject": "Voiresto: a sua subscrição expira {days, plural, one {em # dia} other {em # dias}}",
+        "body": "A subscrição de {restaurant} expira {days, plural, one {em # dia} other {em # dias}}, a {date}.\n\nPara que o seu restaurante continue visível nas pesquisas, renove-a antes dessa data:\n{link}"
       },
       "subscription_expired": {
-        "subject": "Voiresto: a assinatura de {restaurant} expirou",
-        "body": "A assinatura de {restaurant} expirou a {date}. O restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço.\n\nPode renová-la a qualquer momento; o restaurante volta a ficar visível assim que o pagamento for confirmado:\n{link}"
+        "subject": "Voiresto: a subscrição de {restaurant} expirou",
+        "body": "A subscrição de {restaurant} expirou a {date}. O restaurante já não aparece nas pesquisas, mas mantém o acesso ao seu espaço.\n\nPode renová-la a qualquer momento; o restaurante volta a ficar visível assim que o pagamento for confirmado:\n{link}"
       }
     },
     "back": "Voltar ao início"

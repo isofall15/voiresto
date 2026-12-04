@@ -234,3 +234,31 @@ describe('page publique des menus', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('textes du restaurateur dans leur langue (prompt 23)', () => {
+  const about = () => document.querySelector('section[aria-labelledby="restaurant-about"] > div') as HTMLElement;
+  const dishBlock = () => screen.getByRole('heading', { name: 'Plat 1' }).closest('[dir]') as HTMLElement;
+
+  it('la description et les plats portent la langue du restaurant et son sens, pas ceux de l’écran', async () => {
+    await renderPage({ primaryLocale: 'ar' });
+
+    expect(about().getAttribute('lang')).toBe('ar');
+    expect(about().getAttribute('dir')).toBe('rtl');
+    expect(dishBlock().getAttribute('lang')).toBe('ar');
+    expect(dishBlock().getAttribute('dir')).toBe('rtl');
+  });
+
+  it('page des menus : même règle', async () => {
+    await renderMenus({ primaryLocale: 'es' });
+
+    expect(dishBlock().getAttribute('lang')).toBe('es');
+    expect(dishBlock().getAttribute('dir')).toBe('ltr');
+  });
+
+  it('langue inconnue : le navigateur devine le sens d’après le texte', async () => {
+    await renderPage({ primaryLocale: undefined });
+
+    expect(about().getAttribute('dir')).toBe('auto');
+    expect(about().getAttribute('lang')).toBeNull();
+  });
+});

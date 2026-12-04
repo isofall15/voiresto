@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { RichDescription } from '@/components/ui/RichDescription';
 import { Text } from '@/components/ui/Text';
 import { MenuSection } from '@/features/menus/components/MenuSection';
-import type { Locale } from '@/i18n/config';
+import { contentLanguage, type Locale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { locationText } from '../services/location-text';
 import { RESTAURANT_PAGE_MENU_PREVIEW, type PublicRestaurantSnapshot } from '../types/public-pages';
@@ -67,6 +67,7 @@ export async function RestaurantPage({ restaurant, locale }: RestaurantPageProps
             {menusWithDishes.map((service) => (
               <MenuSection
                 key={service.id}
+                contentLocale={restaurant.primaryLocale}
                 category={{ kind: service.kind, startTime: service.startTime, endTime: service.endTime }}
                 menus={service.menus.slice(0, RESTAURANT_PAGE_MENU_PREVIEW).map((dish) => ({
                   id: dish.id,
@@ -99,7 +100,9 @@ export async function RestaurantPage({ restaurant, locale }: RestaurantPageProps
             <Heading level={2} id="restaurant-about">
               {t('about.title')}
             </Heading>
-            <RichDescription text={restaurant.description} />
+            <div {...contentLanguage(restaurant.primaryLocale)}>
+              <RichDescription text={restaurant.description} />
+            </div>
           </section>
         ) : null}
       </Container>

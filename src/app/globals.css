@@ -71,7 +71,7 @@
   --color-danger-active: #64150f;
 
   /* Typographie : pile de polices système, aucun téléchargement. Deux graisses seulement (400 et 700) :
-     « semibold » est donc alignée sur 700. La police arabe est traitée avec la traduction complète. */
+     « semibold » est donc alignée sur 700. L'arabe a ses propres réglages, plus bas. */
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
   --font-weight-normal: 400;
@@ -124,6 +124,27 @@
     outline: 2px solid var(--color-green-700);
     outline-offset: 2px;
   }
+}
+
+/*
+ * Arabe : polices système (aucun téléchargement), texte un peu plus grand et interlignes aérés, car
+ * les lettres arabes paraissent plus petites à taille égale et portent des points et des signes
+ * au-dessus et au-dessous de la ligne.
+ */
+:root:lang(ar) {
+  font-size: 106.25%;
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Geeza Pro',
+    Tahoma, Arial, sans-serif;
+  --text-sm--line-height: 1.65;
+  --text-base--line-height: 1.75;
+  --text-lg--line-height: 1.7;
+  --text-xl--line-height: 1.6;
+  --text-2xl--line-height: 1.5;
+  --text-4xl--line-height: 1.4;
+  --leading-tight: 1.4;
+  --leading-snug: 1.5;
+  --leading-relaxed: 1.85;
 }
 
 /* Respect de prefers-reduced-motion : plus d'animation ni de défilement animé. */

@@ -202,6 +202,8 @@ describe('SignUpForm : envoi', () => {
       phone: '+221 77 123 45 67',
       password: PASSWORD,
       confirmPassword: PASSWORD,
+      // La langue des écrans (ici le français) accompagne l'inscription (prompt 23).
+      locale: 'fr',
     });
   });
 
@@ -406,6 +408,8 @@ describe('SignUpForm : téléphone avec indicatif choisi dans la liste', () => {
       'confirmPassword',
       'email',
       'fullName',
+      // La langue des écrans, ajoutée au prompt 23 (e-mails dans cette langue).
+      'locale',
       'password',
       'phone',
     ]);

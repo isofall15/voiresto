@@ -88,7 +88,8 @@ grant execute on function pg_temp.run_as(text, text) to public;
 -- ---------------------------------------------------------------------------------------------------------
 select columns_are('public', 'public_restaurants',
   array['id', 'slug', 'name', 'description', 'country_id', 'region_id', 'department_id', 'arrondissement_id', 'commune_id', 'locality_id',
-        'neighborhood', 'manual_locality', 'phone_country_code', 'phone_number', 'latitude', 'longitude', 'timezone'],
+        'neighborhood', 'manual_locality', 'phone_country_code', 'phone_number', 'latitude', 'longitude', 'timezone',
+        'primary_locale'],
   'public_restaurants : colonnes exactes (ni propriétaire, ni statut, ni visibilité, ni abonnement)');
 select columns_are('public', 'public_restaurant_photos',
   array['id', 'restaurant_id', 'storage_path', 'alt_text', 'position', 'is_primary', 'width', 'height', 'thumbnail_path'],

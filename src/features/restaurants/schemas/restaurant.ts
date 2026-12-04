@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { geoSelectionSchema, MAX_CHAIN_LENGTH } from '@/features/geography/schemas/geography';
+import { locales } from '@/i18n/config';
 import { latitudeSchema, longitudeSchema } from '@/lib/validation/coordinates';
 import { uuidSchema } from '@/lib/validation/identifiers';
 import { dialCodeSchema, nationalNumberSchema } from '@/lib/validation/phone';
@@ -22,7 +23,8 @@ export { normalizeMultiLine, normalizeSingleLine };
  *
  * Champs obligatoires : nom, indicatif, numéro, pays, quartier, latitude et longitude. Les niveaux administratifs (région à ville
  * ou village) sont obligatoires SELON LE PAYS : la chaîne est contrôlée avec l'état courant de la base (`checkGeoChain`), qui
- * n'impose jamais un niveau que le pays n'a pas. Facultatifs : description, localité saisie à la main.
+ * n'impose jamais un niveau que le pays n'a pas. Facultatifs : description, localité saisie à la main, langue des textes
+ * (liste fermée ; absente, la fiche garde la sienne, le français à la création).
  */
 
 export const RESTAURANT_NAME_MAX = 120;
@@ -35,6 +37,8 @@ const descriptionSchema = optionalMultiLineText(RESTAURANT_DESCRIPTION_MAX);
 const fieldShape = {
   name: singleLineText(RESTAURANT_NAME_MAX),
   description: descriptionSchema,
+  // Langue principale des textes saisis (description, plats).
+  primaryLocale: z.enum(locales).optional(),
   // Contact : indicatif (chiffres, sans « + ») et numéro national (chiffres) ; téléphone ET WhatsApp.
   phoneCountryCode: dialCodeSchema,
   phoneNumber: nationalNumberSchema,
@@ -110,6 +114,7 @@ function draftText(max: number, multiline = false) {
 export const restaurantDraftDataSchema = z.strictObject({
   name: draftText(RESTAURANT_NAME_MAX).optional(),
   description: draftText(RESTAURANT_DESCRIPTION_MAX, true).optional(),
+  primaryLocale: z.enum(locales).optional(),
   phoneCountry: z
     .string()
     .regex(/^[A-Z]{2}$/)

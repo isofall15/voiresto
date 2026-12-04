@@ -41,7 +41,8 @@ export function PasswordInput({
           {hint}
         </Text>
       ) : null}
-      <div className="relative">
+      {/* Un mot de passe s'écrit de gauche à droite : le champ et son bouton gardent ce sens en arabe. */}
+      <div className="relative" dir="ltr">
         <input
           id={ids.control}
           type={visible ? 'text' : 'password'}

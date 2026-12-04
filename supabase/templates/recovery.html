@@ -1,9 +1,47 @@
 <!doctype html>
-<html lang="fr">
+{{ if eq (printf "%v" .Data.locale) "en" }}
+<html lang="en" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Reset your password</h1>
+    <p>Enter this six-digit code in Voiresto to choose a new password. It is valid for ten minutes.</p>
+    <p>Your reset code: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>If you did not request this, ignore this message: your password stays the same.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "es" }}
+<html lang="es" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Restablece tu contraseña</h1>
+    <p>Escribe este código de seis dígitos en Voiresto para elegir una nueva contraseña. Es válido durante diez minutos.</p>
+    <p>Tu código de restablecimiento: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Si no has pedido este mensaje, ignóralo: tu contraseña no cambia.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "pt" }}
+<html lang="pt" dir="ltr">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>Redefina a sua palavra-passe</h1>
+    <p>Introduza este código de seis algarismos no Voiresto para escolher uma nova palavra-passe. É válido durante dez minutos.</p>
+    <p>O seu código de redefinição: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Se não fez este pedido, ignore esta mensagem: a sua palavra-passe mantém-se.</p>
+  </body>
+</html>
+{{ else if eq (printf "%v" .Data.locale) "ar" }}
+<html lang="ar" dir="rtl">
+  <body style="font-family: system-ui, sans-serif; color: #14201b;">
+    <h1>أعد تعيين كلمة المرور</h1>
+    <p>اكتب هذا الرمز المكوّن من ستة أرقام في Voiresto لاختيار كلمة مرور جديدة. صلاحيته عشر دقائق.</p>
+    <p>رمز إعادة التعيين: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>إذا لم تطلب ذلك، فتجاهل هذه الرسالة: تبقى كلمة مرورك كما هي.</p>
+  </body>
+</html>
+{{ else }}
+<html lang="fr" dir="ltr">
   <body style="font-family: system-ui, sans-serif; color: #14201b;">
     <h1>Réinitialisez votre mot de passe</h1>
     <p>Saisissez ce code à six chiffres dans Voiresto pour choisir un nouveau mot de passe. Il est valable dix minutes.</p>
-    <p>Votre code de réinitialisation : <strong style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
-    <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.</p>
+    <p>Votre code de réinitialisation : <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.</p>
   </body>
 </html>
+{{ end }}

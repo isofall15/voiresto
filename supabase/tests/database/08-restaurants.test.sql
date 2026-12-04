@@ -37,7 +37,7 @@ select columns_are(
     'manual_locality_flagged_at', 'manual_locality_reviewed_at', 'phone_country_code', 'phone_number',
     'latitude', 'longitude', 'location', 'status', 'is_publicly_visible', 'timezone', 'published_at',
     'archived_at', 'created_at', 'updated_at',
-    'deactivated_by_admin_at', 'reviewed_at', 'description_reviewed_at', 'description_hidden_at'
+    'deactivated_by_admin_at', 'reviewed_at', 'description_reviewed_at', 'description_hidden_at', 'primary_locale'
   ],
   'restaurants : colonnes exactes'
 );

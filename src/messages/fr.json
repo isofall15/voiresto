@@ -1183,6 +1183,10 @@
         "label": "Nom du restaurant",
         "placeholder": "Chez Awa"
       },
+      "textLanguage": {
+        "label": "Langue de vos textes",
+        "hint": "La langue dans laquelle vous écrivez la description et les plats."
+      },
       "description": {
         "label": "Description (facultative)",
         "hint": "Quelques mots sur votre cuisine."
