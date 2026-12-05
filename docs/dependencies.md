@@ -89,6 +89,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@next/env` | 16.4.6 | Phase 25 : le script du service worker lit les variables d’environnement comme Next.js. Même version que `next`. |
 | `axe-core` | 4.14.0 | Phase 4 : moteur d'accessibilité des tests de composants (Vitest et jsdom). `@axe-core/playwright` l'embarque déjà pour les parcours, mais les tests de composants l'appellent directement : version identique, déclarée explicitement pour ne pas dépendre d'un paquet transitif. Licence MPL-2.0 : développement uniquement, non distribué. |
 | `@lhci/cli` | 0.16.1 | Phase 26 : **Lighthouse CI**, demandé par le prompt 26 (« Lighthouse CI sur les pages clés avec seuils »), installé avec votre accord (05/12/2026). **Justification :** les notes de Lighthouse (rapidité, accessibilité, bonnes pratiques, référencement) ne se reproduisent pas à la main ; les budgets Playwright, déjà en place, mesurent le poids et les temps mais pas ces notes. Outil officiel de Google, apporte `lighthouse` 13.6.0 (la 13.7.0, trop récente, est écartée par `min-release-age`). Développement et intégration continue seulement : rien n’est livré aux visiteurs. **Aucun envoi :** ni publication de rapports, ni rapport d’erreur (`tests/performance/lighthouse-config.test.ts`). **Coût :** environ 280 paquets de plus à installer. |
+| `@vitest/coverage-v8` | 5.1.0 | Phase 27 : mesure de la **couverture** des tests unitaires et de composants (« rapport de couverture » exigé par le prompt 27), installé avec votre accord (05/12/2026). **Justification :** Vitest ne mesure rien sans ce complément officiel (même dépôt, même version exacte) ; la mesurer à la main est impossible. Développement seulement : rien n’est livré aux visiteurs. Huit paquets ajoutés. Commande : `npm run test:coverage`. |
 
 ### Vérifications effectuées (développement)
 
@@ -113,6 +114,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
 | `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
 | `@lhci/cli` (0.16.1) | Apache-2.0 | 11/11/2026 | 11/11/2026 | 2 784 873 | 99 Ko (plus `lighthouse` 13.6.0 : 19,4 Mo) | 14 |
+| `@vitest/coverage-v8` (5.1.0) | MIT | 02/11/2026 | 30/11/2026 | 68 783 253 | 30 Ko | 8 |
 | `serwist` | MIT | 25/11/2026 | non relevée | 1 019 000 environ | 1,1 Mo | 2 |
 | `esbuild` | MIT | 08/08/2026 | non relevée | 439 000 000 environ | 147 Ko (plus le binaire de la plateforme) | 0 |
 | `@next/env` (16.4.6) | MIT | avec `next` 16.4.6 | non relevée | non relevé | 12 Ko | 0 |

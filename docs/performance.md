@@ -251,3 +251,45 @@ lente », la valeur simulée n'a pas changé.
 
 **Non retenu :** des logos plus petits (environ 5 Ko « en trop » chacun sur un écran moyen) : leur taille sert les écrans à haute
 densité.
+
+## 13. Essais de charge (prompt 27)
+
+**Écart au prompt, décidé par le propriétaire le 05/12/2026.** Le prompt demandait k6 contre la préproduction. La préproduction
+est en veille et en retard de plusieurs migrations ; les essais sont donc joués **sur le poste**, sans rien installer
+(`fetch` de Node, pilotés par Playwright). Ils ne mesurent ni Vercel ni la base hébergée : ils détectent les erreurs sous
+charge, les dégradations et les défauts de traitement simultané.
+
+**Reproduire** : `npm run build` puis `npm run test:load` (garde-fou d'environnement compris). Réglages facultatifs :
+`LOAD_USERS` (10) et `LOAD_SECONDS` (20). Résultats dans `test-results/load/report.json`. La cible est toujours ce poste
+(adresse contrôlée). Les essais ne font pas partie de la suite ordinaire : des seuils de temps sur une machine partagée
+échoueraient au hasard.
+
+**Scénarios** : recherche « autour de moi » (positions tirées au hasard parmi 20 restaurants publiés), page publique d'un
+restaurant, et 40 paiements dont chaque notification signée est livrée trois fois, en désordre et en même temps. Chaque
+requête porte une adresse de visiteur différente.
+
+**Seuils** (`tests/performance/load-thresholds.ts`, 10 visiteurs simultanés) :
+
+| Scénario | Temps de réponse (95e centile) | Erreurs tolérées |
+| --- | --- | --- |
+| Recherche | 2 000 ms | 1 % |
+| Page d'un restaurant | 1 000 ms | 1 % |
+| Notifications de paiement | 3 000 ms | aucune |
+
+**Résultats du 05/12/2026** (portable à 4 cœurs, 8 Go ; serveur, base et générateur de charge sur la même machine, environ 1 Go
+de mémoire libre) :
+
+| Scénario | Visiteurs | Requêtes par seconde | Médiane | 95e centile | 99e centile | Erreurs |
+| --- | --- | --- | --- | --- | --- | --- |
+| Recherche | 10 | 112 | 73 ms | 158 ms | 346 ms | 0 |
+| Recherche | 50 | 131 | 331 ms | 708 ms | 1 023 ms | 0 |
+| Recherche | 100 | 98 | 887 ms | 1 655 ms | 3 160 ms | 0 |
+| Page d'un restaurant | 10 | 340 | 24 ms | 44 ms | 65 ms | 0 |
+| Page d'un restaurant | 50 | 222 | 167 ms | 285 ms | 2 928 ms | 0 |
+| Page d'un restaurant | 100 | 383 | 227 ms | 370 ms | 1 638 ms | 0 |
+| Notifications (120) | 10 | 115 | 73 ms | 247 ms | 268 ms | 0 |
+| Notifications (120) | 50 | 66 | 584 ms | 1 445 ms | 1 450 ms | 0 |
+| Notifications (120) | 100 | 58 | 1 730 ms | 2 054 ms | 2 055 ms | 0 |
+
+Dans chaque essai de paiement : **40 confirmations, 80 doublons reconnus**, un seul mois accordé à chaque restaurant.
+Lecture et limites : [scalability.md](scalability.md), section 15.

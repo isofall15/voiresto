@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useRouter } from '@/i18n/navigation';
 import type { ActionResult } from '@/lib/security/safe-action';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import type { AdminOutcome } from '../schemas/outcomes';
 import type { Problem } from './ActionProblem';
 
@@ -21,7 +21,7 @@ export type AdminSubmitState = {
  * `submit` rend vrai quand l'action a réussi (pour vider le formulaire).
  */
 export function useAdminSubmit() {
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const hydrated = useIsHydrated();
   const lock = useRef(false);
   const [pending, setPending] = useState(false);
@@ -44,10 +44,10 @@ export function useAdminSubmit() {
       } else if (result.data.outcome === 'done') {
         setDone(true);
         succeeded = true;
-        router.refresh();
+        refresh();
       } else {
         setRefused(result.data.outcome);
-        router.refresh();
+        refresh();
       }
     } catch {
       setProblem('OFFLINE');
@@ -57,5 +57,6 @@ export function useAdminSubmit() {
     return succeeded;
   }
 
-  return { state: { hydrated, pending, done, refused, problem } satisfies AdminSubmitState, submit };
+  // L'envoi reste « en cours » tant que la page à jour n'est pas affichée.
+  return { state: { hydrated, pending: pending || refreshing, done, refused, problem } satisfies AdminSubmitState, submit };
 }

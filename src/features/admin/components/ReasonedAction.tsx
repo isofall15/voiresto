@@ -9,9 +9,9 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
 import { Textarea } from '@/components/ui/Textarea';
-import { useRouter } from '@/i18n/navigation';
 import type { ActionResult } from '@/lib/security/safe-action';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import { REASON_MAX, REASON_MIN, type AdminOutcome } from '../schemas/outcomes';
 import { ActionProblem, type Problem } from './ActionProblem';
 
@@ -68,7 +68,7 @@ export function ReasonedAction({
 }: ReasonedActionProps) {
   const t = useTranslations('admin.action');
   const outcomes = useTranslations('admin.outcome');
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<'form' | 'final'>('form');
@@ -134,10 +134,10 @@ export function ReasonedAction({
         setDone(doneMessage);
         setReason('');
         setDays('');
-        router.refresh();
+        refresh();
       } else {
         setRefused(result.data.outcome);
-        router.refresh();
+        refresh();
       }
     } catch {
       setProblem('OFFLINE');
@@ -162,7 +162,7 @@ export function ReasonedAction({
       {refused ? <Alert tone="warning">{outcomes(refused)}</Alert> : null}
       {problem ? <ActionProblem problem={problem} /> : null}
       {hidden ? null : (
-        <Button variant={variant} icon={icon} fullWidth disabled={!hydrated} onClick={() => setOpen(true)}>
+        <Button variant={variant} icon={icon} fullWidth disabled={!hydrated || refreshing} onClick={() => setOpen(true)}>
           {label}
         </Button>
       )}

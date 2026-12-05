@@ -159,6 +159,7 @@ Tout dépassement bloque la livraison de la page concernée, ou doit être justi
 - Les données de test sont synthétiques ; aucune donnée réelle n'est copiée en préproduction.
 - L'outil de génération de charge sera choisi en phase 12 (un outil autonome, non ajouté au `package.json` sauf justification).
 - Les scripts et les rapports résident dans `tests/performance`.
+- **Choix fait au prompt 27** : aucun outil ajouté (`fetch` de Node piloté par Playwright, `tests/performance/load.spec.ts`), essais sur le poste ; résultats en section 15.
 
 ## 12. Choix d'hébergement et latence
 
@@ -320,3 +321,23 @@ Mesure : 30 appels successifs de `search_nearby_restaurants` par l'API publique
 2. **Les fonctions du serveur sont placées à Dublin (`dub1`)**, dans la région de la base de production, par `vercel.json` (un test vérifie ce réglage). Sans ce réglage, les fonctions tournent à Washington par défaut : chaque recherche ferait deux allers-retours transatlantiques en série (la fonction SQL, puis la signature des miniatures), soit de l'ordre de 150 ms perdus pour rien (ordre de grandeur, non mesuré). Avec les deux dans la même région, l'aller-retour entre la fonction et la base se compte en millisecondes ; ce qui reste est la distance entre le visiteur et Dublin, réduite par le cache du réseau de diffusion pour les pages et les recherches publiques.
 3. **La préproduction (Oregon) est cinq fois plus lente depuis l'Afrique** : acceptable pour les essais fonctionnels, **à ne pas utiliser pour valider des budgets de latence**. La recréer en Irlande est possible si une validation de latence devient nécessaire ; aucun intérêt avant la phase 12.
 4. **Non mesuré** : la latence depuis les autres villes cibles (question ouverte 21), les régions de Vercel et de Supabase proposées au moment du lancement, le plan retenu. Le réglage `dub1` est à revoir si la base est un jour déplacée.
+
+## 15. Charge de l'application complète (prompt 27, 05/12/2026)
+
+Méthode, seuils et tableau des résultats : [performance.md](performance.md), section 13. La section 14 mesurait la base seule sur
+un million de restaurants ; celle-ci mesure l'application (serveur Next.js, règles d'accès, base) sur un petit jeu de données.
+
+**Observé.**
+
+- **Aucune erreur** jusqu'à 100 visiteurs simultanés, sur les trois scénarios.
+- **Recherche** : le débit plafonne autour de 100 à 130 requêtes par seconde sur ce poste ; au-delà de 10 visiteurs simultanés,
+  le temps de réponse grandit avec la file d'attente (95e centile : 0,16 s à 10, 0,7 s à 50, 1,7 s à 100).
+- **Page d'un restaurant** : préparée à l'avance, elle reste sous 0,4 s au 95e centile ; quelques réponses isolées de 2 à 6 s
+  apparaissent sous forte charge (processeur partagé avec le générateur).
+- **Notifications de paiement** : traitées sans perte ; les livraisons répétées et simultanées sont reconnues comme doublons.
+  Le délai atteint 2 s à 100 envois simultanés, loin des conditions réelles d'un prestataire.
+
+**Limites de la mesure.** Une seule machine pour tout ; base presque vide ; pas de réseau de diffusion, pas de fonctions Vercel,
+pas de base hébergée ; durée courte (20 s par scénario). Ces chiffres ne disent donc **pas** combien de visiteurs le site en
+ligne supporte. Reste à faire avant une montée en audience : rejouer ces scénarios sur une préproduction remise à jour, avec les
+plans d'hébergement réellement choisis (section 14.8, point 5).

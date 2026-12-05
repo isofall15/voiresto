@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Heading } from '@/components/ui/Heading';
 import { Icon } from '@/components/ui/Icon';
+import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import { formatSavedDate } from '../services/format-date';
 import { readRecent, type RecentRestaurant } from '../services/recent-store';
 
@@ -15,6 +16,7 @@ import { readRecent, type RecentRestaurant } from '../services/recent-store';
 export function RecentRestaurants({ retryLabel }: { retryLabel: string }) {
   const t = useTranslations('pwa.recent');
   const language = useLocale();
+  const hydrated = useIsHydrated();
   const [entries, setEntries] = useState<RecentRestaurant[] | null>(null);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function RecentRestaurants({ retryLabel }: { retryLabel: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="outline" icon="refresh" className="self-center" onClick={() => window.location.reload()}>
+      <Button variant="outline" icon="refresh" className="self-center" disabled={!hydrated} onClick={() => window.location.reload()}>
         {retryLabel}
       </Button>
 

@@ -14,8 +14,13 @@ const turnstilePort = 3199;
 const developmentSpec = /design-system-dev\.spec\.ts$/;
 // Tests qui changent un réglage commun à tout le site (langue, pays, tarif, publicité) : ils tournent SEULS, après les autres.
 const exclusiveSpec = /\.exclusive\.spec\.ts$/;
-// Parcours du référencement : il publie des restaurants visibles. La recherche « autour de moi » n'a pas de rayon et son
-// parcours compte les siens : il tourne donc APRÈS les groupes mobile et ordinateur (tests/security/e2e-search-isolation.test.ts).
+// La recherche « autour de moi » n'a pas de rayon et son parcours compte les restaurants qu'il a créés : il tourne EN PREMIER
+// et SEUL, sur téléphone puis sur ordinateur, avant les parcours qui publient des restaurants visibles
+// (tests/security/e2e-search-isolation.test.ts).
+const searchSpec = /[\\/]search\.spec\.ts$/;
+// Trois profils d'appareil et cinq langues (prompt 27) : le parcours fixe lui-même ses écrans, il n'est joué qu'une fois.
+const profilesSpec = /[\\/]profiles\.spec\.ts$/;
+// Parcours du référencement : il publie des restaurants visibles, après les groupes mobile et ordinateur.
 const seoSpec = /[\\/]seo\.spec\.ts$/;
 // Application installable (prompt 25) : seuls parcours qui autorisent le service worker. Ils publient un restaurant et
 // réécrivent public/sw.js (essai de mise à jour) : ils tournent en tout dernier.
@@ -30,6 +35,9 @@ export default defineConfig({
   workers: 2,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // La seconde tentative sert à garder une trace de diagnostic, jamais à faire passer un test instable (prompt 27) : un
+  // parcours réussi seulement à la reprise fait échouer l'exécution.
+  failOnFlakyTests: Boolean(process.env.CI),
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${productionPort}`,
@@ -50,27 +58,41 @@ export default defineConfig({
   },
   // Mobile d'abord (CLAUDE.md, section 7), puis ordinateur.
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec, pwaSpec] },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [developmentSpec, exclusiveSpec, seoSpec, pwaSpec] },
+    // Pour ne lancer qu'un des groupes suivants sans la recherche : --no-deps.
+    { name: 'search-mobile', testMatch: searchSpec, use: { ...devices['Pixel 7'] } },
+    { name: 'search-desktop', testMatch: searchSpec, use: { ...devices['Desktop Chrome'] }, dependencies: ['search-mobile'] },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testIgnore: [developmentSpec, searchSpec, profilesSpec, exclusiveSpec, seoSpec, pwaSpec],
+      dependencies: ['search-desktop'],
+    },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [developmentSpec, searchSpec, profilesSpec, exclusiveSpec, seoSpec, pwaSpec],
+      dependencies: ['search-desktop'],
+    },
+    { name: 'profiles', testMatch: profilesSpec, use: { ...devices['Desktop Chrome'] }, dependencies: ['search-desktop'] },
     {
       // Après les parcours de recherche (voir seoSpec). Pour ne lancer que ce groupe : --project=seo-mobile --no-deps.
       name: 'seo-mobile',
       testMatch: seoSpec,
       use: { ...devices['Pixel 7'] },
-      dependencies: ['mobile', 'desktop', 'dev'],
+      dependencies: ['search-mobile', 'search-desktop', 'mobile', 'desktop', 'profiles', 'dev'],
     },
     {
       name: 'seo-desktop',
       testMatch: seoSpec,
       use: { ...devices['Desktop Chrome'] },
-      dependencies: ['mobile', 'desktop', 'dev'],
+      dependencies: ['search-mobile', 'search-desktop', 'mobile', 'desktop', 'profiles', 'dev'],
     },
     {
       // Après tous les autres (dépendances). Pour ne lancer que ce projet : --project=exclusive --no-deps.
       name: 'exclusive',
       testMatch: exclusiveSpec,
       use: { ...devices['Pixel 7'] },
-      dependencies: ['mobile', 'desktop', 'dev', 'seo-mobile', 'seo-desktop'],
+      dependencies: ['mobile', 'desktop', 'profiles', 'dev', 'seo-mobile', 'seo-desktop'],
     },
     {
       // En tout dernier (voir pwaSpec). Pour ne lancer que ce projet : --project=pwa --no-deps.

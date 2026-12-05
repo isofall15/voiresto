@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { useRouter } from '@/i18n/navigation';
+import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
@@ -38,11 +39,13 @@ function useMarkRead(run: () => Promise<{ ok: boolean }>) {
 export function MarkReadButton({ id }: { id: string }) {
   const t = useTranslations('notifications');
   const { trigger, pending, failed } = useMarkRead(() => markNotificationReadAction({ id }));
+  const hydrated = useIsHydrated();
   return (
     <div className="flex flex-col gap-2">
       <Button
         variant="outline"
         icon="success"
+        disabled={!hydrated}
         loading={pending}
         loadingLabel={t('markRead')}
         onClick={trigger}
@@ -57,11 +60,13 @@ export function MarkReadButton({ id }: { id: string }) {
 export function MarkAllReadButton() {
   const t = useTranslations('notifications');
   const { trigger, pending, failed } = useMarkRead(() => markAllNotificationsReadAction({}));
+  const hydrated = useIsHydrated();
   return (
     <div className="flex flex-col gap-2">
       <Button
         variant="outline"
         icon="success"
+        disabled={!hydrated}
         loading={pending}
         loadingLabel={t('markAllRead')}
         onClick={trigger}

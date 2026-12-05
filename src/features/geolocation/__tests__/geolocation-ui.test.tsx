@@ -213,6 +213,33 @@ describe('useGeolocation', () => {
     expect(result.current.position).toEqual({ latitude: 14.693, longitude: -17.447 });
   });
 
+  it('« Actualiser ma position » exige une mesure NEUVE : jamais la position gardée par le navigateur (défaut du 05/12/2026)', async () => {
+    const getCurrentPosition = stubGeolocation('granted');
+    const { result } = renderHook(() => useGeolocation());
+
+    // Première demande : une position récente du navigateur suffit (batterie).
+    await act(async () => result.current.locate());
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    // Le visiteur a une position et demande à l'actualiser : sans cela, le bouton ne fait rien pendant cinq minutes.
+    await act(async () => result.current.locate());
+
+    const options = getCurrentPosition.mock.calls.map((call) => (call as unknown[])[2] as PositionOptions);
+    expect(options.map((option) => option.maximumAge)).toEqual([5 * 60_000, 0]);
+  });
+
+  it('une position mémorisée d’une visite précédente est, elle aussi, mesurée de nouveau quand on l’actualise', async () => {
+    const getCurrentPosition = stubGeolocation('granted');
+    window.localStorage.setItem(
+      STORED_POSITION_KEY,
+      JSON.stringify({ latitude: 14.693, longitude: -17.447, savedAt: Date.now() - 120_000 }),
+    );
+    const { result } = renderHook(() => useGeolocation());
+
+    await act(async () => result.current.locate());
+
+    expect(((getCurrentPosition.mock.calls[0] as unknown[])[2] as PositionOptions).maximumAge).toBe(0);
+  });
+
   it('forget() : efface la mémoire et revient à « idle »', async () => {
     window.localStorage.setItem(
       STORED_POSITION_KEY,

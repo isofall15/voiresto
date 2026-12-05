@@ -10,9 +10,9 @@ import { Heading } from '@/components/ui/Heading';
 import { Modal } from '@/components/ui/Modal';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import {
   deleteRestaurantPhotoAction,
   reorderRestaurantPhotosAction,
@@ -102,7 +102,7 @@ export function PhotoManager({
   max = MAX_PHOTOS_PER_RESTAURANT,
 }: PhotoManagerProps) {
   const t = useTranslations('restaurantPhotos');
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const hydrated = useIsHydrated();
   const inputRef = useRef<HTMLInputElement>(null);
   const busyLock = useRef(false);
@@ -112,6 +112,8 @@ export function PhotoManager({
   const [toDelete, setToDelete] = useState<PhotoView | null>(null);
 
   const remaining = max - photos.length;
+  // Les commandes attendent la fin de l'opération ET l'affichage des photos à jour.
+  const waiting = busy || refreshing;
 
   /** Une opération à la fois : verrou posé avant tout `await` (double clic, deux fichiers choisis coup sur coup). */
   async function run(task: () => Promise<void>) {
@@ -193,7 +195,7 @@ export function PhotoManager({
         setProgress({ done: added, total: files.length });
       }
 
-      if (added > 0) router.refresh();
+      if (added > 0) refresh();
       setMessage(
         failure
           ? { tone: 'error', key: failure }
@@ -212,7 +214,7 @@ export function PhotoManager({
   async function act(action: () => Promise<{ ok: true } | { ok: false; error: FailureShape }>) {
     await run(async () => {
       const result = await action();
-      if (result.ok) router.refresh();
+      if (result.ok) refresh();
       else setMessage({ tone: 'error', key: messageForFailure(result.error) });
     });
   }
@@ -258,7 +260,7 @@ export function PhotoManager({
           <Button
             icon="plus"
             fullWidth
-            disabled={!hydrated || busy || remaining <= 0}
+            disabled={!hydrated || waiting || remaining <= 0}
             onClick={() => inputRef.current?.click()}
           >
             {t('add')}
@@ -292,7 +294,7 @@ export function PhotoManager({
                     <Button
                       variant="outline"
                       icon="check"
-                      disabled={busy}
+                      disabled={!hydrated || waiting}
                       onClick={() =>
                         void act(() =>
                           setPrimaryRestaurantPhotoAction({ restaurantId, photoId: photo.id }),
@@ -307,18 +309,18 @@ export function PhotoManager({
                       variant="outline"
                       icon="arrowBack"
                       aria-label={t('moveEarlier')}
-                      disabled={busy || index === 0}
+                      disabled={!hydrated || waiting || index === 0}
                       onClick={() => move(photo, -1)}
                     />
                     <Button
                       variant="outline"
                       icon="arrowForward"
                       aria-label={t('moveLater')}
-                      disabled={busy || index === photos.length - 1}
+                      disabled={!hydrated || waiting || index === photos.length - 1}
                       onClick={() => move(photo, 1)}
                     />
                   </div>
-                  <Button variant="danger" icon="close" disabled={busy} onClick={() => setToDelete(photo)}>
+                  <Button variant="danger" icon="close" disabled={!hydrated || waiting} onClick={() => setToDelete(photo)}>
                     {t('delete')}
                   </Button>
                 </div>
@@ -339,7 +341,7 @@ export function PhotoManager({
           <Button
             variant="danger"
             icon="close"
-            disabled={busy}
+            disabled={waiting}
             onClick={() => {
               const target = toDelete;
               setToDelete(null);

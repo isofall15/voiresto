@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils/cn';
 import { localeLabels, locales, type Locale } from '@/i18n/config';
@@ -15,12 +17,28 @@ type LanguageSwitcherProps = {
 
 /**
  * Sélecteur de langue : une simple liste de liens, qui fonctionne sans JavaScript.
- * Chaque langue est nommée dans sa propre langue ; le lien conserve la page courante.
+ * Chaque langue est nommée dans sa propre langue ; le lien conserve la page courante et les paramètres de son adresse.
  * La langue courante est en gras, avec le filet or de 2 px de la charte.
+ *
+ * Les paramètres ne sont connus que dans le navigateur : sur une page préparée à l'avance, la liste est d'abord écrite sans
+ * eux (limite « Suspense »), ce qui garde la page statique.
  */
-export function LanguageSwitcher({ label, available = locales }: LanguageSwitcherProps) {
+export function LanguageSwitcher(props: LanguageSwitcherProps) {
+  return (
+    <Suspense fallback={<LanguageList {...props} query="" />}>
+      <LanguageListWithQuery {...props} />
+    </Suspense>
+  );
+}
+
+function LanguageListWithQuery(props: LanguageSwitcherProps) {
+  return <LanguageList {...props} query={useSearchParams()?.toString() ?? ''} />;
+}
+
+function LanguageList({ label, available = locales, query }: LanguageSwitcherProps & { query: string }) {
   const current = useLocale();
   const pathname = usePathname();
+  const href = query ? `${pathname}?${query}` : pathname;
 
   return (
     <nav aria-label={label}>
@@ -30,7 +48,7 @@ export function LanguageSwitcher({ label, available = locales }: LanguageSwitche
           return (
             <li key={code}>
               <Link
-                href={pathname}
+                href={href}
                 locale={code}
                 lang={code}
                 hrefLang={code}

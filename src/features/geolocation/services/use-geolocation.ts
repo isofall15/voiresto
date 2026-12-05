@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { LatLng } from '@/lib/utils/coordinates';
 import type { GeolocationFailure } from '../types/geolocation';
-import { requestPosition } from './request-position';
+import { GEOLOCATION_OPTIONS, REFRESH_OPTIONS, requestPosition } from './request-position';
 import {
   clearStoredPosition,
   decodeStoredPosition,
@@ -47,10 +47,16 @@ export function useGeolocation(): GeolocationState & { locate: () => void; forge
   // Une réponse arrivée après une demande plus récente est ignorée.
   const generation = useRef(0);
 
+  const position: LatLng | null =
+    attempt.position ?? (stored ? { latitude: stored.latitude, longitude: stored.longitude } : null);
+  // Une position est déjà connue : le visiteur demande à l'ACTUALISER, il faut une mesure neuve (sinon le navigateur rend la
+  // même pendant cinq minutes et le bouton semble ne rien faire).
+  const refreshing = position !== null;
+
   const locate = useCallback(() => {
     const mine = ++generation.current;
     setAttempt({ phase: 'locating', position: null });
-    void requestPosition().then((outcome) => {
+    void requestPosition(undefined, undefined, refreshing ? REFRESH_OPTIONS : GEOLOCATION_OPTIONS).then((outcome) => {
       if (mine !== generation.current) return;
       if (outcome.status === 'granted') {
         saveStoredPosition(outcome.position);
@@ -59,7 +65,7 @@ export function useGeolocation(): GeolocationState & { locate: () => void; forge
         setAttempt({ phase: outcome.status, position: null });
       }
     });
-  }, []);
+  }, [refreshing]);
 
   const forget = useCallback(() => {
     generation.current++;
@@ -67,8 +73,6 @@ export function useGeolocation(): GeolocationState & { locate: () => void; forge
     setAttempt(IDLE);
   }, []);
 
-  const position: LatLng | null =
-    attempt.position ?? (stored ? { latitude: stored.latitude, longitude: stored.longitude } : null);
   const phase: GeolocationPhase =
     attempt.phase !== 'idle' ? attempt.phase : stored ? 'ready' : 'idle';
   // Mesure fraîche : pas de date de mémorisation à montrer.

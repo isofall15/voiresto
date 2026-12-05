@@ -7,9 +7,9 @@ import { Button, type ButtonVariant } from '@/components/ui/Button';
 import type { IconName } from '@/components/ui/icon-data';
 import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
-import { useRouter } from '@/i18n/navigation';
 import type { ActionResult } from '@/lib/security/safe-action';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import { ActionProblem, type Problem } from './ActionProblem';
 
 type ConfirmActionProps = {
@@ -39,7 +39,7 @@ export function ConfirmAction({
   run,
 }: ConfirmActionProps) {
   const t = useTranslations('admin.user');
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function ConfirmAction({
       const result = await run();
       if (result.ok) {
         setDone(doneMessage);
-        router.refresh();
+        refresh();
       } else {
         setProblem(result.error.code);
       }
@@ -77,7 +77,7 @@ export function ConfirmAction({
         variant={variant}
         icon={icon}
         fullWidth
-        disabled={!hydrated}
+        disabled={!hydrated || refreshing}
         onClick={() => setOpen(true)}
       >
         {label}

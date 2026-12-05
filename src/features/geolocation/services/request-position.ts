@@ -9,7 +9,8 @@ import type { GeolocationOutcome } from '../types/geolocation';
  *  - précision MODESTE (`enableHighAccuracy: false` : réseau et Wi-Fi, pas de puce GPS allumée) : suffisant pour classer des
  *    restaurants à une centaine de mètres près ;
  *  - délai de 10 secondes une fois l'autorisation donnée ;
- *  - position de moins de 5 minutes réutilisable (`maximumAge`) : pas de nouvelle mesure si le visiteur relance aussitôt.
+ *  - position de moins de 5 minutes réutilisable (`maximumAge`) pour une première demande ;
+ *  - mais « Actualiser ma position » (une position est déjà connue) exige une mesure NEUVE (`REFRESH_OPTIONS`).
  *
  * La position est ARRONDIE à trois décimales (environ 110 m) dès la réponse : la valeur précise ne quitte pas cette fonction.
  */
@@ -18,6 +19,9 @@ export const GEOLOCATION_OPTIONS: PositionOptions = {
   timeout: 10_000,
   maximumAge: 5 * 60_000,
 };
+
+/** Actualisation demandée par le visiteur : jamais la position gardée par le navigateur. */
+export const REFRESH_OPTIONS: PositionOptions = { ...GEOLOCATION_OPTIONS, maximumAge: 0 };
 
 /**
  * Garde-fou global : le délai du navigateur ne court qu'APRÈS l'autorisation. Si le visiteur ignore la demande d'autorisation (certains
@@ -36,6 +40,7 @@ function browserGeolocation(): GeolocationLike | undefined {
 export function requestPosition(
   geolocation: GeolocationLike | undefined = browserGeolocation(),
   overallTimeoutMs: number = OVERALL_TIMEOUT_MS,
+  options: PositionOptions = GEOLOCATION_OPTIONS,
 ): Promise<GeolocationOutcome> {
   if (!geolocation) return Promise.resolve({ status: 'unsupported' });
 
@@ -76,7 +81,7 @@ export function requestPosition(
                 : { status: 'unavailable' },
           );
         },
-        GEOLOCATION_OPTIONS,
+        options,
       );
     } catch {
       // Certains navigateurs lèvent une exception (contexte non sécurisé, politique de permissions).

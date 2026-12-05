@@ -12,8 +12,9 @@ import { Modal } from '@/components/ui/Modal';
 import { RichDescription } from '@/components/ui/RichDescription';
 import { Select } from '@/components/ui/Select';
 import { Text } from '@/components/ui/Text';
-import { Link, useRouter } from '@/i18n/navigation';
+import { Link } from '@/i18n/navigation';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import { updateMenuCategoryAction } from '../actions/menu-category';
 import { deleteMenuAction, reorderMenusAction, setMenuActiveAction } from '../actions/menu-crud';
 import { HOURS, MINUTE_STEPS, endsNextDay, joinTime, splitTime } from '../services/times';
@@ -51,7 +52,7 @@ function messageForFailure(error: FailureShape): MessageKey {
  */
 export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlockProps) {
   const t = useTranslations('menus');
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const hydrated = useIsHydrated();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +62,8 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
   const [endHour, setEndHour] = useState(splitTime(category.endTime).hour);
   const [endMinute, setEndMinute] = useState(splitTime(category.endTime).minute);
   const [toDelete, setToDelete] = useState<MenuView | null>(null);
+  // Les commandes attendent la fin de l'opération ET l'affichage du nouvel état.
+  const waiting = busy || refreshing;
 
   const start = joinTime(startHour, startMinute);
   const end = joinTime(endHour, endMinute);
@@ -92,7 +95,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
   async function act(action: () => Promise<{ ok: true } | { ok: false; error: FailureShape }>) {
     await run(async () => {
       const result = await action();
-      if (result.ok) router.refresh();
+      if (result.ok) refresh();
       else setMessage({ tone: 'error', key: messageForFailure(result.error) });
     });
   }
@@ -116,7 +119,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
       });
       if (result.ok) {
         setMessage({ tone: 'success', key: 'saved' });
-        router.refresh();
+        refresh();
       } else {
         setMessage({ tone: 'error', key: messageForFailure(result.error) });
       }
@@ -185,7 +188,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
             aria-label={t('actionFor', { name, action: t('category.switchLabel') })}
             variant={category.isActive ? 'primary' : 'outline'}
             icon={category.isActive ? 'check' : 'eyeOff'}
-            disabled={!hydrated || busy || !savedHours}
+            disabled={!hydrated || waiting || !savedHours}
             onClick={toggleCategory}
           >
             {category.isActive ? t('category.stateOn') : t('category.stateOff')}
@@ -220,8 +223,8 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
           <Button
             variant="outline"
             icon="clock"
-            disabled={!hydrated || busy || !dirty}
-            loading={busy}
+            disabled={!hydrated || waiting || !dirty}
+            loading={waiting}
             loadingLabel={t('category.saving')}
             onClick={saveHours}
           >
@@ -279,7 +282,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
                       aria-label={t('actionFor', { name: menu.name, action: t('menu.toggleLabel') })}
                       variant={menu.isActive ? 'primary' : 'outline'}
                       icon={menu.isActive ? 'eye' : 'eyeOff'}
-                      disabled={busy}
+                      disabled={!hydrated || waiting}
                       onClick={() =>
                         void act(() => setMenuActiveAction({ restaurantId, menuId: menu.id, isActive: !menu.isActive }))
                       }
@@ -290,14 +293,14 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
                       variant="outline"
                       icon="arrowUp"
                       aria-label={t('actionFor', { name: menu.name, action: t('menu.moveEarlier') })}
-                      disabled={busy || index === 0}
+                      disabled={!hydrated || waiting || index === 0}
                       onClick={() => move(menu, -1)}
                     />
                     <Button
                       variant="outline"
                       icon="arrowDown"
                       aria-label={t('actionFor', { name: menu.name, action: t('menu.moveLater') })}
-                      disabled={busy || index === category.menus.length - 1}
+                      disabled={!hydrated || waiting || index === category.menus.length - 1}
                       onClick={() => move(menu, 1)}
                     />
                     <Link
@@ -312,7 +315,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
                       variant="danger"
                       icon="trash"
                       aria-label={t('actionFor', { name: menu.name, action: t('menu.delete') })}
-                      disabled={busy}
+                      disabled={!hydrated || waiting}
                       onClick={() => setToDelete(menu)}
                     />
                   </div>
@@ -356,7 +359,7 @@ export function CategoryBlock({ restaurantId, category, canEdit }: CategoryBlock
           <Button
             variant="danger"
             icon="trash"
-            disabled={busy}
+            disabled={waiting}
             onClick={() => {
               const target = toDelete;
               setToDelete(null);

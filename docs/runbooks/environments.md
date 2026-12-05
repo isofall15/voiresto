@@ -358,6 +358,22 @@ La migration a été appliquée **avant** l’envoi du code : elle n’ajoute qu
 
 **Google Search Console (04/12/2026) :** propriété « domaine » `voiresto.com` validée par un enregistrement TXT `google-site-verification` ajouté chez Vercel par le propriétaire (**ne jamais le supprimer**) ; plan de site `/sitemap/0.xml` envoyé. Google affichait aussitôt « Impossible de récupérer le sitemap » alors que le fichier répond correctement : à revérifier quelques jours plus tard (si le message reste : « Inspection de l’URL », test en ligne).
 
+### 05/12/2026 : migration de la phase 26 (performance), production
+
+Sur accord du propriétaire (« Oui, production » à la question précise posée avant d’écrire). **Production (Irlande) seulement** : la préproduction **n’a reçu aucune des migrations des phases 20 à 26**.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 42 migrations appliquées ; 79 politiques d’accès, dont 10 politiques de lecture « propriété puis permission » |
+| Identification | La politique de sécurité (CSP) de `www.voiresto.com` désigne le projet visé (nommé « voiresto » dans Supabase) |
+| Avant écriture (lecture seule) | Une seule migration en attente (`db push --dry-run`), `20261205090000_rls_permission_first` ; les 10 politiques avaient exactement les mêmes conditions que la version testée en local, à l’ordre près ; retour arrière préparé |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (43 migrations) |
+| Contrôles (lecture seule) | Les 10 politiques examinent la permission d’abord, texte identique à la base locale testée ; toujours 79 politiques, mêmes noms, tables, commandes et rôles |
+| Site après application | Accueil, recherche, connexion, plan de site, liste des pays et recherche de proximité en réponse 200 |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+Non vérifié en ligne : l’affichage des listes par un compte connecté (restaurateur ou administrateur).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |

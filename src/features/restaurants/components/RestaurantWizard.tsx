@@ -257,6 +257,7 @@ export function RestaurantWizard({ locale, countries, dialOptions, mode }: Resta
   return (
     <form onSubmit={handleSubmit} method="post" noValidate className="flex flex-col gap-6">
       <Progress
+        ready={hydrated}
         step={step}
         label={t('progress', { current: step, total: WIZARD_STEPS.length })}
         names={WIZARD_STEPS.map((item) => t(`steps.${STEP_KEYS[item]}`))}
@@ -507,10 +508,12 @@ type ProgressProps = {
   names: readonly string[];
   /** Modification : chaque pastille mène à son étape. Création : parcours linéaire, pastilles non cliquables. */
   onSelect: ((step: WizardStep) => void) | undefined;
+  /** Faux tant que la page n'est pas prête : les pastilles restent inactives. */
+  ready: boolean;
 };
 
 /** Indicateur de progression : une pastille par étape (numéro et couleur), jamais la couleur seule ; l'étape courante est annoncée. */
-function Progress({ step, label, names, onSelect }: ProgressProps) {
+function Progress({ step, label, names, onSelect, ready }: ProgressProps) {
   return (
     <nav aria-label={label} className="flex flex-col gap-2">
       <Text className="font-bold" aria-live="polite">
@@ -532,6 +535,7 @@ function Progress({ step, label, names, onSelect }: ProgressProps) {
               {onSelect ? (
                 <button
                   type="button"
+                  disabled={!ready}
                   className={classes}
                   aria-label={names[item - 1]}
                   aria-current={current ? 'step' : undefined}

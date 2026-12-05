@@ -302,7 +302,7 @@ export function MenuForm({
             <Button
               variant="outline"
               icon="trash"
-              disabled={submitting}
+              disabled={!hydrated || submitting}
               onClick={() => {
                 if (pending) URL.revokeObjectURL(pending.preview);
                 setPending(null);
@@ -321,6 +321,7 @@ export function MenuForm({
         aria-label={t('actionFor', { name: t('form.active.label'), action: isActive ? t('menu.visible') : t('menu.hidden') })}
         variant={isActive ? 'primary' : 'outline'}
         icon={isActive ? 'eye' : 'eyeOff'}
+        disabled={!hydrated}
         onClick={() => setIsActive((value) => !value)}
       >
         {isActive ? t('menu.visible') : t('menu.hidden')}

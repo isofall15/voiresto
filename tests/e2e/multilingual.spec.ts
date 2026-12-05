@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import type { Page } from '@playwright/test';
 import { createAccount, deleteCreatedAccounts, logIn, type TestAccount } from './helpers/accounts';
 import { expect, test } from './helpers/fixtures';
 import { adminClient } from './helpers/local-stack';
+import { expectTranslatedPage, LOCALES, text } from './helpers/translations';
 
 // Multilinguisme (prompt 23), de bout en bout : les pages clés dans les cinq langues (attributs « lang » et « dir », titre dans la
 // bonne langue, aucune clé de traduction affichée, aucun défilement horizontal), la mise en page de droite à gauche (champs saisis de
@@ -11,43 +9,6 @@ import { adminClient } from './helpers/local-stack';
 
 const admin = adminClient();
 const runId = Date.now().toString(36);
-const LOCALES = ['fr', 'en', 'es', 'pt', 'ar'] as const;
-type Locale = (typeof LOCALES)[number];
-const direction = (locale: Locale) => (locale === 'ar' ? 'rtl' : 'ltr');
-
-type Messages = Record<string, unknown>;
-const messages = Object.fromEntries(
-  LOCALES.map((locale) => [
-    locale,
-    JSON.parse(readFileSync(join(process.cwd(), 'src', 'messages', `${locale}.json`), 'utf8')) as Messages,
-  ]),
-) as Record<Locale, Messages>;
-
-function text(locale: Locale, path: string): string {
-  const value = path.split('.').reduce<unknown>((node, key) => (node as Messages)[key], messages[locale]);
-  expect(typeof value, `${locale} : ${path}`).toBe('string');
-  return value as string;
-}
-
-/** Une clé brute ressemble à « espace.cle » : on la reconnaît à son premier mot, l'un des espaces de noms des traductions. */
-const RAW_KEY = new RegExp(`(?<![\\w@./-])(?:${Object.keys(messages.fr).join('|')})\\.[a-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)*`, 'g');
-
-async function expectTranslatedPage(page: Page, locale: Locale) {
-  await expect(page.locator('html')).toHaveAttribute('lang', locale);
-  await expect(page.locator('html')).toHaveAttribute('dir', direction(locale));
-
-  const shown = await page.evaluate(() => {
-    const attributes = [...document.querySelectorAll('[aria-label],[placeholder],[title],[alt]')].flatMap((element) =>
-      ['aria-label', 'placeholder', 'title', 'alt'].map((name) => element.getAttribute(name) ?? ''),
-    );
-    return [document.title, document.body.innerText, ...attributes].join('\n');
-  });
-  expect(shown.match(RAW_KEY), `clé de traduction affichée (${locale}, ${page.url()})`).toBeNull();
-
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow, `défilement horizontal (${locale}, ${page.url()})`).toBeLessThanOrEqual(0);
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // Données d'essai : un restaurant public dont les textes sont en français, autour d'un point isolé.
 // ---------------------------------------------------------------------------------------------------------

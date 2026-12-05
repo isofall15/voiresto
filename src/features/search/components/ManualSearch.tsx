@@ -13,6 +13,7 @@ import { GeoSelect, type GeoSelectValue } from '@/features/geography/components/
 import { fetchGeoCountries } from '@/features/geography/services/geo-client';
 import type { GeoCountry } from '@/features/geography/types/geography';
 import type { Locale } from '@/i18n/config';
+import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import { SEARCH_NAME_MAX_LENGTH, SEARCH_NAME_MIN_LENGTH } from '../types/search';
 
 /** Critères de la recherche manuelle : un nom, un pays, la zone la plus fine choisie, un quartier (chaînes vides si absents). */
@@ -35,6 +36,7 @@ type ManualSearchProps = {
  */
 export function ManualSearch({ locale, hasPosition, initialName = '', onSearch }: ManualSearchProps) {
   const t = useTranslations('search.manual');
+  const hydrated = useIsHydrated();
   const tGeo = useTranslations('geography.select');
   const [countries, setCountries] = useState<GeoCountry[] | null>(null);
   const [countriesFailed, setCountriesFailed] = useState(false);
@@ -154,7 +156,7 @@ export function ManualSearch({ locale, hasPosition, initialName = '', onSearch }
       {problem === 'needCriterion' ? <FieldError>{t('needCriterion')}</FieldError> : null}
       {problem === 'needScope' ? <FieldError>{t('needScope')}</FieldError> : null}
 
-      <Button type="submit" icon="search" fullWidth>
+      <Button type="submit" icon="search" fullWidth disabled={!hydrated}>
         {t('submit')}
       </Button>
     </form>

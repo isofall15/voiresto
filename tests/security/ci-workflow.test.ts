@@ -81,6 +81,17 @@ describe('workflow CI : étapes Supabase', () => {
     expect(verify).toContain('npm run scan:secrets');
   });
 
+  it('le job de vérification prouve que le projet compile : lint, types, tests puis build', () => {
+    const verify = job('verify');
+    const commands = [...verify.matchAll(/run: (npm .+)$/gm)].map((match) => match[1]!.trim());
+
+    expect(commands).toEqual(
+      expect.arrayContaining(['npm run lint', 'npm run typecheck', 'npm test', 'npm run build', 'npm run test:build-output']),
+    );
+    // Aucune étape ne peut échouer sans arrêter le job.
+    expect(verify).not.toContain('continue-on-error');
+  });
+
   it('garde des droits en lecture seule et des actions figées sur une empreinte de commit', () => {
     expect(workflow).toMatch(/permissions:\n {2}contents: read/);
 

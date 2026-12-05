@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils/cn';
+import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import { FieldError } from './FieldError';
 import { controlClasses, invalidClasses, useFieldIds, type IconFieldProps } from './field-utils';
 import { Icon } from './Icon';
@@ -29,6 +30,7 @@ export function PasswordInput({
   ...rest
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+  const hydrated = useIsHydrated();
   const ids = useFieldIds(id, { hint, error });
 
   return (
@@ -53,6 +55,7 @@ export function PasswordInput({
         />
         <button
           type="button"
+          disabled={!hydrated}
           aria-label={visible ? hideLabel : showLabel}
           onClick={() => setVisible((value) => !value)}
           className="absolute inset-y-0 end-0 flex min-w-12 items-center justify-center rounded-lg text-ink-muted hover:text-ink"

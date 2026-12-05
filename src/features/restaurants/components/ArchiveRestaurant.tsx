@@ -7,8 +7,8 @@ import { feedbackFor, type FormFeedback } from '@/features/auth/services/action-
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Text } from '@/components/ui/Text';
-import { useRouter } from '@/i18n/navigation';
 import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
+import { useServerRefresh } from '@/lib/utils/use-server-refresh';
 import { archiveRestaurantAction } from '../actions/archive-restaurant';
 
 /**
@@ -17,7 +17,7 @@ import { archiveRestaurantAction } from '../actions/archive-restaurant';
  */
 export function ArchiveRestaurant({ restaurantId }: { restaurantId: string }) {
   const t = useTranslations('manageRestaurants.archive');
-  const router = useRouter();
+  const { refreshing, refresh } = useServerRefresh();
   const hydrated = useIsHydrated();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function ArchiveRestaurant({ restaurantId }: { restaurantId: string }) {
       const result = await archiveRestaurantAction({ restaurantId, confirm: true });
       if (result.ok) {
         setOpen(false);
-        router.refresh();
+        refresh();
       } else {
         setFeedback(feedbackFor(result.error));
       }
@@ -46,7 +46,7 @@ export function ArchiveRestaurant({ restaurantId }: { restaurantId: string }) {
 
   return (
     <>
-      <Button variant="danger" icon="close" disabled={!hydrated} onClick={() => setOpen(true)}>
+      <Button variant="danger" icon="close" disabled={!hydrated || refreshing} onClick={() => setOpen(true)}>
         {t('open')}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('title')} closeLabel={t('close')}>

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
+import { useIsHydrated } from '@/lib/utils/use-is-hydrated';
 import type { GeolocationPhase } from '../services/use-geolocation';
 
 type LocateButtonProps = {
@@ -16,6 +17,8 @@ type LocateButtonProps = {
  */
 export function LocateButton({ phase, onLocate }: LocateButtonProps) {
   const t = useTranslations('geolocation');
+  // Inactif tant que la page n'est pas prête : sur un réseau lent, un appui ne ferait rien.
+  const hydrated = useIsHydrated();
   const label =
     phase === 'ready' ? t('refresh') : phase === 'idle' || phase === 'locating' ? t('button') : t('retry');
 
@@ -24,6 +27,7 @@ export function LocateButton({ phase, onLocate }: LocateButtonProps) {
       <Button
         icon="locate"
         fullWidth
+        disabled={!hydrated}
         loading={phase === 'locating'}
         loadingLabel={t('locating')}
         onClick={onLocate}

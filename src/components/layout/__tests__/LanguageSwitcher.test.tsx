@@ -9,6 +9,8 @@ import { LanguageSwitcher } from '../LanguageSwitcher';
 // La navigation de next-intl dépend du routeur de Next.js : on la remplace par un lien simple
 // qui construit l'adresse /<langue><page>, comme le ferait le vrai composant.
 vi.mock('next-intl', () => ({ useLocale: () => 'fr' }));
+const address = vi.hoisted(() => ({ query: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(address.query) }));
 vi.mock('@/i18n/navigation', () => ({
   usePathname: () => '/search',
   Link: ({
@@ -33,6 +35,7 @@ vi.mock('@/i18n/navigation', () => ({
 
 afterEach(() => {
   cleanup();
+  address.query = '';
   document.cookie = `${localeCookieName}=; Path=/; Max-Age=0`;
 });
 
@@ -61,6 +64,15 @@ describe('LanguageSwitcher', () => {
 
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).toEqual(['/fr/search', '/en/search', '/es/search', '/pt/search', '/ar/search']);
+  });
+
+  it('conserve aussi les paramètres de l’adresse : sinon la page de retour d’un paiement devient introuvable (prompt 27)', () => {
+    address.query = 'ref=PAY-0123456789ABCDEF0123';
+    render(<LanguageSwitcher label="Langue" />);
+
+    expect(screen.getByRole('link', { name: 'English' }).getAttribute('href')).toBe(
+      '/en/search?ref=PAY-0123456789ABCDEF0123',
+    );
   });
 
   it('indique la langue courante et elle seule', () => {

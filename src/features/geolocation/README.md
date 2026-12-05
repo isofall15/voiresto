@@ -10,7 +10,7 @@ Client de géolocalisation du navigateur (phase 16) : bouton « Autour de moi »
 Règles à retenir :
 
 - **La demande d'autorisation n'est faite qu'après un geste du visiteur** (clic sur le bouton), jamais au chargement de la page.
-- **Précision modeste** (`enableHighAccuracy: false`), délai de 10 secondes, position de moins de 5 minutes réutilisable : économie de batterie. Un garde-fou global de 45 secondes évite l'attente infinie quand le visiteur ignore la demande d'autorisation.
+- **Précision modeste** (`enableHighAccuracy: false`), délai de 10 secondes, position de moins de 5 minutes réutilisable pour une première demande : économie de batterie. « Actualiser ma position » exige en revanche une mesure neuve. Un garde-fou global de 45 secondes évite l'attente infinie quand le visiteur ignore la demande d'autorisation.
 - **Quatre issues expliquées** : accordée, refusée, indisponible, délai dépassé (et « sans géolocalisation » pour un navigateur ou un contexte non sécurisé).
 - **La position est arrondie** à trois décimales (environ 110 m) **dès la réponse du navigateur** : la valeur précise ne quitte pas `requestPosition`.
 - **Mémoire locale** (`localStorage`, clé `nearesto:last-position`) : position arrondie et date ; valable **24 heures** ; lue sans nouvelle demande d'autorisation ; effaçable par le visiteur. Un stockage bloqué (navigation privée) ne fait jamais échouer la recherche. Le serveur ne la reçoit jamais autrement que dans une recherche, arrondie, et ne l'enregistre pas.

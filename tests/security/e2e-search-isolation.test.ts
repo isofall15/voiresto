@@ -31,7 +31,17 @@ describe('isolement du parcours de recherche', () => {
   const seoProjects = projectsRunning('seo.spec.ts');
 
   it('la recherche est jouée sur téléphone et sur ordinateur', () => {
-    expect(searchProjects).toEqual(['mobile', 'desktop']);
+    expect(searchProjects).toEqual(['search-mobile', 'search-desktop']);
+    expect(projectsRunning('search.spec.ts').map((project) => project.use?.isMobile ?? false)).toEqual([true, false]);
+  });
+
+  // Prompt 27 : d'autres parcours (boutons, pages publiques, langues) publient aussi des restaurants visibles.
+  it('la recherche est jouée seule : un appareil après l’autre, avant les parcours des deux appareils', () => {
+    const dependsOn = (name: string) => projects.find((project) => project.name === name)?.dependencies ?? [];
+    expect(dependsOn('search-mobile')).toEqual([]);
+    expect(dependsOn('search-desktop')).toEqual(['search-mobile']);
+    expect(dependsOn('mobile')).toContain('search-desktop');
+    expect(dependsOn('desktop')).toContain('search-desktop');
   });
 
   it('le référencement reste joué sur les deux appareils', () => {

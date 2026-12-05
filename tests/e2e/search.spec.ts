@@ -5,7 +5,7 @@ import { adminClient } from './helpers/local-stack';
 
 // Recherche géographique (prompt 16), de bout en bout : vrai navigateur, vrai serveur de production, vraie base. La géolocalisation
 // est SIMULÉE (Playwright) : accordée, refusée, indisponible, absente. Les restaurants d'essai sont créés avec la clé secrète autour
-// d'un point isolé de l'océan Indien (propre à chaque projet : mobile et ordinateur tournent en parallèle) et supprimés à la fin.
+// d'un point isolé de l'océan Indien (propre à chaque appareil) et supprimés à la fin. Ce parcours est joué seul, avant les autres.
 //
 // Les douze restaurants sont nommés « Resto 12 », « Resto 11 »... du PLUS PROCHE au plus loin : l'ordre par distance est donc
 // l'inverse de l'ordre alphabétique, ce qui permet de savoir à coup sûr quel classement la page a appliqué.
@@ -96,7 +96,8 @@ async function cleanup() {
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({}, testInfo) => {
-  await seed(testInfo.project.name);
+  // Groupes « search-mobile » et « search-desktop » (playwright.config.ts) : un point d'essai par appareil.
+  await seed(testInfo.project.name.replace('search-', ''));
 });
 test.afterAll(async () => {
   await cleanup();
