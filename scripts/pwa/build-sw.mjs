@@ -7,12 +7,12 @@
  * fichiers qu'elle charge, et l'icône de l'application. Le reste est gardé au fil des visites (src/app/sw.ts).
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import nextEnv from '@next/env';
 import { build } from 'esbuild';
-import { assetsOf, isRendered } from './lib/pages.mjs';
+import { assetsOf, isRendered, prerenderedBase } from './lib/pages.mjs';
 
 const root = process.cwd();
 const locales = ['fr', 'en', 'es', 'pt', 'ar'];
@@ -26,14 +26,17 @@ const revisionOf = (content) => createHash('sha256').update(content).digest('hex
 const entries = [];
 const assets = new Set();
 const offlineLocales = [];
+// Fichier HTML de chaque page hors connexion gardée, pour la mesure du poids plus bas.
+const offlinePages = new Map();
 for (const locale of locales) {
-  const page = join(root, '.next', 'server', 'app', locale, 'offline');
-  if (!existsSync(`${page}.html`)) throw new Error(`Page hors connexion non pré-rendue : ${page}.html`);
+  const page = prerenderedBase(join(root, '.next', 'server'), `/${locale}/offline`);
+  if (!page) throw new Error(`Page hors connexion non pré-rendue dans .next/server : /${locale}/offline`);
   // Langue désactivée par l'administration au moment de la construction : sa page n'est qu'un renvoi vers le français. La
   // garder reviendrait à enregistrer l'accueil à sa place : cette langue utilisera la page hors connexion française.
   if (!isRendered(JSON.parse(readFileSync(`${page}.meta`, 'utf8')))) continue;
   offlineLocales.push(locale);
   const html = readFileSync(`${page}.html`, 'utf8');
+  offlinePages.set(`/${locale}/offline`, `${page}.html`);
   entries.push({ url: `/${locale}/offline`, revision: revisionOf(html) });
   for (const asset of assetsOf(html)) assets.add(asset);
 }
@@ -64,9 +67,7 @@ let precached = 0;
 for (const { url } of entries) {
   const path = url.startsWith('/_next/')
     ? join(root, '.next', decodeURIComponent(url.slice('/_next/'.length)))
-    : url.endsWith('/offline')
-      ? join(root, '.next', 'server', 'app', `${url.slice(1)}.html`)
-      : join(root, 'public', url.slice(1));
+    : (offlinePages.get(url) ?? join(root, 'public', url.slice(1)));
   precached += gzipSync(readFileSync(path)).length;
 }
 const worker = gzipSync(readFileSync(outfile)).length;

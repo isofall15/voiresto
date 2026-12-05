@@ -25,6 +25,8 @@ npm run build   # next build && node scripts/pwa/build-sw.mjs
 - Une langue désactivée dans l'administration au moment de la construction n'a pas de page hors connexion gardée : ses adresses utilisent la page française, comme en ligne. La réactivation est prise en compte au déploiement suivant.
 - `/sw.js` est servi sans cache (`next.config.ts`) : une nouvelle version est vue dès la visite suivante.
 - Le service worker n'est enregistré qu'en production (`npm run build` puis `npm run start`), jamais avec `npm run dev`.
+- **Chez Vercel, « next build » range les pages préparées ailleurs.** Vercel construit avec un adaptateur de Next (variable `NEXT_ADAPTER_PATH`) : les pages sont alors sous `.next/server/route-cache/APP_PAGE/<empreinte>/$/` et non sous `.next/server/app/`. Le script cherche aux deux endroits (`scripts/pwa/lib/pages.mjs`, `prerenderedBase`). Le premier déploiement de la phase 25 a échoué pour cette raison (« Page hors connexion non pré-rendue »), alors que le poste et GitHub réussissaient.
+- **Reproduire cette construction sur le poste**, après toute montée de version de Next ou tout changement de ce script : créer un fichier `.mjs` contenant `export default { name: 'essai' };`, puis lancer `npm run build` avec `NEXT_ADAPTER_PATH` égal à son chemin complet.
 - Après un déploiement, vérifier `https://www.voiresto.com/sw.js` et `/fr/manifest.webmanifest`.
 
 ## 3. Ce qui est gardé, et comment

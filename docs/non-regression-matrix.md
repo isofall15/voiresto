@@ -303,6 +303,7 @@ Ces lignes ne figurent pas à la partie 16 du cahier ; elles protègent des rè
 | NR-T256 | Application | Installation et mise à jour | Invitation quand le navigateur le permet, « Plus tard » respecté 30 jours ; nouvelle version annoncée, appliquée seulement sur « Mettre à jour », sans perte de saisie. | 25 | Vitest, Playwright | [runbooks/pwa.md](runbooks/pwa.md) §5 | `src/features/offline/__tests__/components.test.tsx`, `tests/e2e/pwa.spec.ts` | 04/12/2026 |
 | NR-T257 | Performance | Poids du mode hors connexion | Service worker de 20 Ko au plus et 320 Ko au plus à l’installation (compressés) ; seules les pages hors connexion sont gardées d’avance. | 25 | Vitest (après build) | [runbooks/pwa.md](runbooks/pwa.md) §6 | `tests/security/build-output.test.ts`, `src/features/offline/__tests__/build-pages.test.ts` | 04/12/2026 |
 | NR-T258 | Qualité | Isolement des parcours | Service workers bloqués dans tous les parcours sauf le groupe « pwa », joué en dernier. | 25 | Vitest | — | `tests/security/e2e-search-isolation.test.ts` | 04/12/2026 |
+| NR-T259 | Application | Construction chez l’hébergeur | La construction du service worker trouve les pages préparées là où « next build » les range, avec ou sans adaptateur (Vercel). | 25 | Vitest | [runbooks/pwa.md](runbooks/pwa.md) §2 | `src/features/offline/__tests__/build-pages.test.ts` | 04/12/2026 |
 
 D’autres lignes seront ajoutées au fil des prompts : une par fonctionnalité livrée.
 
