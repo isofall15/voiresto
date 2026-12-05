@@ -73,6 +73,7 @@ flowchart LR
 - L'application utilise la bibliothèque cliente de Supabase, qui appelle l'API de la base par HTTP : le nombre de connexions directes à PostgreSQL reste faible et géré côté Supabase.
 - Si un composant devait se connecter directement à PostgreSQL depuis un environnement sans serveur (non prévu), il utiliserait le mode « transaction » du mutualiseur de connexions de Supabase, adapté aux fonctions éphémères, en tenant compte de l'absence de prise en charge des requêtes préparées dans ce mode. Les migrations et les outils utilisent une connexion directe ou en mode « session ».
 - Les limites de connexions dépendent de la taille de la base : elles sont suivies par la supervision et déclenchent le passage au palier suivant.
+- **Requêtes sous règles d'accès (prompt 26)** : toute lecture d'un restaurateur filtre sur ses restaurants (la règle d'accès seule examine la table entière) ; dans une politique, la permission est écrite avant la vérification de propriété, appelée à chaque ligne. Mesures : [performance.md](performance.md), section 8.
 
 ## 6. Images et stockage
 
@@ -125,6 +126,8 @@ Tout dépassement bloque la livraison de la page concernée, ou doit être justi
 - **Aucun préchargement en arrière-plan des liens vers l'espace professionnel** (`prefetch={false}`) : il tirait trois fois la page de connexion (11 Ko) à chaque ouverture de l'accueil.
 - **Images** : photo principale de 1 200 px au plus (une seule chargée tout de suite, priorité), vignettes de 400 px chargées à la demande ; plats en vignettes carrées. Les images de l'essai sont minuscules : le poids réel dépend des photos des restaurateurs (limites de la section 6).
 
+
+**Budgets définitifs (prompt 26, 05/12/2026).** Ils sont définis dans `tests/performance/budgets.ts` et contrôlés par l'intégration continue ; valeurs, mesures et justification (dont l'objectif de 100 Ko, non atteignable avec Next.js) : [performance.md](performance.md). Le tableau de départ ci-dessus est conservé pour mémoire.
 
 ## 10. Supervision
 

@@ -104,11 +104,12 @@ jobs:
       - name: Tests de connexion à Supabase local
         run: npm run test:supabase
 
+  # Les parcours se terminent par les budgets de performance puis par Lighthouse CI (phase 26), joués seuls : d'où le délai.
   e2e-tests:
     name: Tests de parcours (Playwright)
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

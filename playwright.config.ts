@@ -80,6 +80,32 @@ export default defineConfig({
       dependencies: ['exclusive'],
     },
     {
+      // En-têtes de cache (prompt 26). Pour ne lancer que ce projet : --project=cache --no-deps.
+      name: 'cache',
+      testDir: './tests/performance',
+      testMatch: /cache\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['pwa'],
+    },
+    {
+      // Mesures et budgets de performance (prompt 26) : après tout le reste et SEULS, pour ne rien fausser (le groupe publie des
+      // restaurants) et pour mesurer une application au repos. Pour ne lancer que ce projet : --project=perf --no-deps.
+      name: 'perf',
+      testDir: './tests/performance',
+      testMatch: /pages\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['cache'],
+    },
+    {
+      // Lighthouse CI (prompt 26) : après les budgets, SEUL pour la même raison. Pour ne lancer que ce projet :
+      // --project=lighthouse --no-deps.
+      name: 'lighthouse',
+      testDir: './tests/performance',
+      testMatch: /lighthouse\.spec\.ts$/,
+      use: { ...devices['Pixel 7'] },
+      dependencies: ['perf'],
+    },
+    {
       // Le serveur de développement compile chaque page à la première visite : délais élargis.
       name: 'dev',
       testMatch: developmentSpec,

@@ -73,4 +73,27 @@ test.describe("page d'accueil", () => {
 
     expect(response.status()).toBe(404);
   });
+
+  test('réseau lent : rien n’est téléchargé avant l’appui, et l’appui reçoit un retour immédiat', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const asked: string[] = [];
+    // La page demandée est retenue, comme sur un réseau très lent.
+    await page.route(/\/fr\/search(\?|$)/, async (route) => {
+      asked.push(route.request().url());
+      await held;
+      await route.continue();
+    });
+    await page.goto('/fr', { waitUntil: 'networkidle' });
+    expect(asked, 'aucun téléchargement à l’avance').toEqual([]);
+
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Recherche' }).click();
+    await expect(page.getByTestId('link-pending')).toBeVisible();
+
+    release();
+    await expect(page).toHaveURL(/\/fr\/search$/);
+    await expect(page.getByTestId('link-pending')).toHaveCount(0);
+  });
 });

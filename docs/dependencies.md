@@ -88,6 +88,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `esbuild` | 0.28.2 | Phase 25 : assemble `src/app/sw.ts` en un seul fichier après `next build`. Déjà présent dans l’arbre par l’outillage de test, déclaré pour ne pas dépendre d’un paquet transitif. Script d’installation **refusé** (`allowScripts`) : le binaire vient du paquet facultatif `@esbuild/<plateforme>`. |
 | `@next/env` | 16.4.6 | Phase 25 : le script du service worker lit les variables d’environnement comme Next.js. Même version que `next`. |
 | `axe-core` | 4.14.0 | Phase 4 : moteur d'accessibilité des tests de composants (Vitest et jsdom). `@axe-core/playwright` l'embarque déjà pour les parcours, mais les tests de composants l'appellent directement : version identique, déclarée explicitement pour ne pas dépendre d'un paquet transitif. Licence MPL-2.0 : développement uniquement, non distribué. |
+| `@lhci/cli` | 0.16.1 | Phase 26 : **Lighthouse CI**, demandé par le prompt 26 (« Lighthouse CI sur les pages clés avec seuils »), installé avec votre accord (05/12/2026). **Justification :** les notes de Lighthouse (rapidité, accessibilité, bonnes pratiques, référencement) ne se reproduisent pas à la main ; les budgets Playwright, déjà en place, mesurent le poids et les temps mais pas ces notes. Outil officiel de Google, apporte `lighthouse` 13.6.0 (la 13.7.0, trop récente, est écartée par `min-release-age`). Développement et intégration continue seulement : rien n’est livré aux visiteurs. **Aucun envoi :** ni publication de rapports, ni rapport d’erreur (`tests/performance/lighthouse-config.test.ts`). **Coût :** environ 280 paquets de plus à installer. |
 
 ### Vérifications effectuées (développement)
 
@@ -111,6 +112,7 @@ Existence confirmée par `npm view` le 19/11/2026 pour tous les paquets ci-desso
 | `@axe-core/playwright` | MPL-2.0 | 15/10/2026 | 18/11/2026 | 25 880 193 | 47 Ko | 1 |
 | `prettier` | MIT | 12/11/2026 | 19/11/2026 | 190 412 734 | 10,9 Mo | 0 |
 | `axe-core` | MPL-2.0 | 05/10/2026 | 18/11/2026 | 121 682 553 | 3,4 Mo | 0 |
+| `@lhci/cli` (0.16.1) | Apache-2.0 | 11/11/2026 | 11/11/2026 | 2 784 873 | 99 Ko (plus `lighthouse` 13.6.0 : 19,4 Mo) | 14 |
 | `serwist` | MIT | 25/11/2026 | non relevée | 1 019 000 environ | 1,1 Mo | 2 |
 | `esbuild` | MIT | 08/08/2026 | non relevée | 439 000 000 environ | 147 Ko (plus le binaire de la plateforme) | 0 |
 | `@next/env` (16.4.6) | MIT | avec `next` 16.4.6 | non relevée | non relevé | 12 Ko | 0 |
@@ -160,7 +162,7 @@ Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (se
 
 | Sujet | Constat | Suite |
 | --- | --- | --- |
-| Vulnérabilités | `npm audit` : **0 en production**, 7 modérées en développement. Elles viennent de `typescript-eslint` 8.72.2 (via `eslint-config-next`), qui embarque `minimatch` 10.2.x (risque de déni de service par amplification de motifs de fichiers). Aucun risque pour le site livré : outil d'analyse, entrées de confiance | `typescript-eslint` 8.73.0 (publié le 19/11/2026) passe à `minimatch ^11.0.1`. Il a moins de sept jours : à installer dès qu'il atteindra ce délai (`npm audit fix`), puis relancer les tests |
+| Vulnérabilités | `npm audit` au 05/12/2026 : **0 en production**. En développement : **1 critique** (`cross-spawn` avant 7.1.1, commandes Windows ; dépendance d’outils, jamais exécutée par le site), 7 modérées venues de `typescript-eslint` (via `eslint-config-next`, motifs de fichiers de `minimatch`) et 4 modérées venues de `@lhci/cli` (`chrome-launcher` 0.13 → `rimraf` 3 → `glob` 7 : outil de mesure, entrées de confiance) | `cross-spawn` : à mettre à jour dès que la version corrigée atteint sept jours (à partir du 06/12/2026). Les autres : `npm audit fix` quand les versions corrigées sont admises ; **jamais** `--force` (il ramènerait `@lhci/cli` à une très ancienne version) |
 | ESLint 9 « déprécié » | npm indique que la version 9.39.5 n'est plus prise en charge | Outil de développement seulement. Migration vers ESLint 10 dès que `eslint-plugin-jsx-a11y` le permettra |
 | `eslint-plugin-jsx-a11y` peu publié | Dernière version publiée le 26/10/2024 ; le dépôt reste actif (06/01/2026) | À surveiller ; l'accessibilité est aussi contrôlée par `@axe-core/playwright` |
 | `@supabase/ssr` en version 0.x | L'API peut changer entre versions mineures | Versions exactes + tests de parcours d'authentification |
@@ -169,6 +171,7 @@ Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (se
 | Poids dans le navigateur | Non mesuré à ce stade (une seule page provisoire) | Mesure à chaque ajout de dépendance côté client, contre les budgets de [scalability.md](scalability.md) |
 | Service externe Upstash | Compte et base à créer par vous ; l'application ne dépend de lui qu'à partir de la limitation de débit | Voir la section 6, point 8 |
 | Dépendances de `next-intl` | 10 dépendances directes, dont `@swc/core`, `@parcel/watcher` et des paquets `@eloqnt/*` créés en août 2026 par le même mainteneur (outils d'extraction de messages). npm 12 bloque leurs scripts d'installation | Scripts refusés explicitement (`allowScripts` dans `package.json`) : le build, les tests et les parcours passent sans eux. À revoir si l'extraction de messages est un jour utilisée |
+| Dépendances de Lighthouse | `lighthouse` embarque un envoi d’erreurs à Sentry (désactivé : `enableErrorReporting: false`) et, par lui, `sentry` 0.50.0, sous licence FSL-1.1 (source disponible, usage concurrent interdit). Outil de développement, ni distribué ni appelé par le projet. Sa présence fait aussi installer `@opentelemetry/api`, facultatif pour Next.js et Supabase : sans collecteur déclaré, il ne fait rien | À revoir si Lighthouse change ses dépendances |
 
 ## 8. Procédure pour toute nouvelle dépendance
 

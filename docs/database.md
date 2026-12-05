@@ -716,6 +716,7 @@ Elle s'ajoute à la liste fermée des fonctions exposées à `anon` et `authenti
 - RLS activée et forcée sur chaque table ; aucune politique signifie aucun accès.
 - Chaque politique cite explicitement le rôle visé (`anon`, `authenticated`) et l'opération (lecture, insertion, modification, suppression).
 - L'identité est lue par un appel de sous-requête unique par instruction pour permettre au moteur de la mettre en cache.
+- Quand une politique de lecture réunit une permission et la propriété, la **permission est écrite en premier** : évaluée une fois par requête, elle évite à l'administration un contrôle de propriété à chaque ligne (migration `20261205090000_rls_permission_first.sql`, test pgTAP 40 ; mesures : [performance.md](performance.md), section 8).
 - La propriété se vérifie à partir de `owner_id` et des clés étrangères, jamais d'une valeur envoyée par le client ; les politiques d'insertion et de modification utilisent aussi une clause de contrôle (ce qui est écrit doit rester conforme).
 - Les vues qui s'appuient sur des tables protégées s'exécutent avec les droits de l'appelant, sauf les vues publiques volontairement à privilèges élevés (ADR-009).
 - Les fonctions à privilèges élevés fixent leur chemin de recherche, valident leurs arguments et n'accordent l'exécution qu'aux rôles prévus.

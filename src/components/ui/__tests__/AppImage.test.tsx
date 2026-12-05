@@ -68,6 +68,14 @@ describe('AppImage', () => {
     expect(container.querySelector('img')?.getAttribute('loading')).not.toBe('lazy');
   });
 
+  it('demande l’image principale en priorité haute, et elle seule', () => {
+    const { container, rerender } = render(<AppImage src="/a.jpg" alt="Photo" ratio="card" />);
+    expect(container.querySelector('img')?.getAttribute('fetchpriority')).toBeNull();
+
+    rerender(<AppImage src="/a.jpg" alt="Photo" ratio="card" priority />);
+    expect(container.querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
+  });
+
   it('ne présente aucune violation d’accessibilité', async () => {
     const { container } = render(<AppImage src="/a.jpg" alt="Photo du plat" ratio="dish" />);
 

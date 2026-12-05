@@ -37,6 +37,8 @@ export default defineConfig({
       'src/**/*.{test,spec}.{ts,tsx}',
       'scripts/**/*.test.ts',
       'tests/security/**/*.test.ts',
+      // Contrôles de performance sans navigateur (prompt 26) ; les mesures (*.spec.ts) sont des parcours Playwright.
+      'tests/performance/**/*.test.ts',
       // Nécessitent la pile Supabase locale : lancés par « npm run test:supabase », exclus de « npm test ».
       'tests/supabase/**/*.test.ts',
     ],

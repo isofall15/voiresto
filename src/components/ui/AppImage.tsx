@@ -74,6 +74,9 @@ export function AppImage({
         fill
         sizes={sizes}
         priority={priority}
+        // « priority » seul ne demande pas la priorité haute au navigateur (Next.js 16) : sans elle, la photo principale partage
+        // le réseau avec tous les scripts, ce qui retarde l'affichage sur une connexion lente.
+        fetchPriority={priority ? 'high' : undefined}
         unoptimized={unoptimized}
         className="object-cover"
       />
