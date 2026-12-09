@@ -55,6 +55,14 @@ jobs:
       - name: Analyse des secrets (historique complet)
         run: npm run scan:secrets
 
+      # Chaque paquet déclaré existe réellement, vient du registre officiel et d'un éditeur reconnu.
+      - name: Contrôle des dépendances
+        run: npm run check:dependencies
+
+      # Failles connues, au niveau « élevé » et au-dessus.
+      - name: Audit des dépendances
+        run: npm audit --audit-level=high
+
       - name: Lint
         run: npm run lint
 

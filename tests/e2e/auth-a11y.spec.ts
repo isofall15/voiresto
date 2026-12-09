@@ -49,6 +49,9 @@ for (const locale of ['fr', 'ar']) {
     await page.locator('form button[type="submit"]').click();
     // Le message d'erreur du champ (et non l'annonceur de navigation de Next.js, lui aussi de rôle « alert » mais vide).
     await expect(page.locator('[role="alert"]').filter({ hasText: /\S/ }).first()).toBeVisible();
+    // Après une navigation sans rechargement, Next.js pose le titre de l'onglet après le contenu : il manque pendant quelques
+    // centaines de millisecondes (constaté le 05/12/2026). On l'attend avant l'analyse ; un titre absent pour de bon échoue ici.
+    await expect(page).toHaveTitle(/\S/);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     const profile = await admin.from('profiles').select('id').eq('email', email).maybeSingle();

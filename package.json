@@ -35,6 +35,8 @@
     "test:coverage": "npm run guard:env && vitest run --coverage --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.reporter=text-summary --coverage.reporter=json-summary --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\"",
     "test:load": "npm run guard:env && playwright test -c tests/performance/load.config.ts",
     "check:sync": "node scripts/check-repo-sync.mjs",
+    "check:dependencies": "node scripts/verify-dependencies.mjs",
+    "check:guards": "node scripts/check-guards.mjs",
     "test:build-output": "npm run guard:env && vitest run tests/security/build-output.test.ts tests/security/client-bundle.test.ts",
     "test:supabase": "npm run guard:env && vitest run tests/supabase --no-file-parallelism",
     "test:e2e": "npm run guard:env && playwright test",

@@ -1,0 +1,110 @@
+{
+  "@axe-core/playwright": [
+    "publication de confiance : github"
+  ],
+  "@lhci/cli": [
+    "publication de confiance : github"
+  ],
+  "@next/env": [
+    "publication de confiance : github"
+  ],
+  "@playwright/test": [
+    "publication de confiance : github"
+  ],
+  "@supabase/ssr": [
+    "publication de confiance : github"
+  ],
+  "@supabase/supabase-js": [
+    "publication de confiance : github"
+  ],
+  "@tailwindcss/postcss": [
+    "publication de confiance : github"
+  ],
+  "@testing-library/dom": [
+    "publication de confiance : github"
+  ],
+  "@testing-library/react": [
+    "publication de confiance : github"
+  ],
+  "@testing-library/user-event": [
+    "publication de confiance : github"
+  ],
+  "@types/node": [
+    "types"
+  ],
+  "@types/react": [
+    "types"
+  ],
+  "@types/react-dom": [
+    "types"
+  ],
+  "@upstash/ratelimit": [
+    "publication de confiance : github"
+  ],
+  "@upstash/redis": [
+    "publication de confiance : github"
+  ],
+  "@vitest/coverage-v8": [
+    "publication de confiance : github"
+  ],
+  "axe-core": [
+    "publication de confiance : github"
+  ],
+  "esbuild": [
+    "publication de confiance : github"
+  ],
+  "eslint": [
+    "eslintbot"
+  ],
+  "eslint-config-next": [
+    "publication de confiance : github"
+  ],
+  "eslint-plugin-jsx-a11y": [
+    "ljharb"
+  ],
+  "jsdom": [
+    "publication de confiance : github"
+  ],
+  "next": [
+    "publication de confiance : github"
+  ],
+  "next-intl": [
+    "publication de confiance : github"
+  ],
+  "nodemailer": [
+    "publication de confiance : github"
+  ],
+  "prettier": [
+    "publication de confiance : github"
+  ],
+  "react": [
+    "publication de confiance : github"
+  ],
+  "react-dom": [
+    "publication de confiance : github"
+  ],
+  "server-only": [
+    "sebmarkbage"
+  ],
+  "serwist": [
+    "publication de confiance : github"
+  ],
+  "sharp": [
+    "publication de confiance : github"
+  ],
+  "supabase": [
+    "publication de confiance : github"
+  ],
+  "tailwindcss": [
+    "publication de confiance : github"
+  ],
+  "typescript": [
+    "typescript-bot"
+  ],
+  "vitest": [
+    "publication de confiance : github"
+  ],
+  "zod": [
+    "publication de confiance : github"
+  ]
+}

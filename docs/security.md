@@ -687,10 +687,10 @@ Règle de CLAUDE.md, section 2 : aucune nouvelle dépendance sans justification
 
 - Fichier `package-lock.json` versionné ; installation reproductible par `npm ci` dans l'intégration continue.
 - Interdiction de `--force` et de `--legacy-peer-deps`, sauf conflit précis documenté.
-- `npm audit` dans l'intégration continue, bloquant au niveau « élevé » ; correction des dépendances à risque avant la mise en ligne.
+- `npm audit` dans l'intégration continue, bloquant au niveau « élevé » ; correction des dépendances à risque avant la mise en ligne. **Réalisé au prompt 28** (l'étape manquait).
 - Mises à jour de sécurité surveillées par le mécanisme natif de GitHub (alertes et mises à jour automatiques).
 - Contrôle des paquets au nom proche d'un paquet connu (usurpation de nom), des scripts d'installation et des licences.
-- Un script d'outillage (`scripts/`) vérifie l'existence de chaque dépendance déclarée.
+- Un script d'outillage vérifie chaque dépendance directe au registre npm (existence, âge, téléchargements, éditeur, empreinte) et la provenance de tout le verrou : `scripts/verify-dependencies.mjs`, exécuté par l'intégration continue (`npm run check:dependencies`). Les éditeurs reconnus sont dans `scripts/dependency-publishers.json` : un nouvel éditeur se relit avant d'être enregistré (`--record`).
 - Les versions exactes sont arrêtées en phase 2 ; aucune version n'est supposée dans ce document.
 
 ## 15. Correspondance avec la liste de contrôle du cahier (partie 10)
@@ -779,20 +779,20 @@ Exigence : sauvegardes régulières et procédure de restauration éprouvée. L
 
 ## 18. Correspondance avec l'OWASP Top 10
 
-Correspondance fondée sur les catégories de l'édition 2021, dont l'intitulé reste stable ; l'édition en vigueur sera revérifiée avant la mise en ligne.
+Édition 2025, vérifiée le 5 décembre 2026 sur <https://top10.owasp.org/2025/>. Les contrôles, les tests et les points à surveiller, catégorie par catégorie, sont dans [security/audit-interne.md](security/audit-interne.md), point 12.
 
 | Catégorie | Mesures |
 | --- | --- |
-| A01 Contrôle d'accès défaillant | RLS, double contrôle, propriété vérifiée en base (M1, M2) |
-| A02 Défaillances cryptographiques | HTTPS et HSTS, mots de passe gérés par Supabase Auth, secrets hors du code, condensés HMAC |
-| A03 Injection | Requêtes paramétrées, Zod, absence de HTML saisi (M9, M10) |
-| A04 Conception non sécurisée | Modèle de menaces, refus par défaut, idempotence des paiements |
-| A05 Mauvaise configuration de sécurité | Contrôles automatiques, en-têtes, séparation des environnements (M18) |
-| A06 Composants vulnérables ou obsolètes | Audit des dépendances, mises à jour surveillées (M15) |
-| A07 Identification et authentification défaillantes | Supabase Auth, vérification d'e-mail, limites, second facteur recommandé (M6 à M8) |
-| A08 Défaillances d'intégrité des logiciels et des données | Verrouillage des dépendances, signature des webhooks, journaux en ajout seul |
-| A09 Journalisation et supervision insuffisantes | Politique d'audit, alertes (sections 10 et 11) |
-| A10 Falsification de requêtes côté serveur | Aucune récupération d'URL fournie par l'utilisateur (M13) |
+| A01 Contrôle d'accès défaillant (SSRF comprise) | RLS, double contrôle, propriété vérifiée en base (M1, M2) |
+| A02 Mauvaise configuration de sécurité | Contrôles automatiques, en-têtes, séparation des environnements (M18) |
+| A03 Défaillances de la chaîne d'approvisionnement | Section 14 |
+| A04 Défaillances cryptographiques | HTTPS et HSTS, mots de passe gérés par Supabase Auth, secrets hors du code, condensés HMAC |
+| A05 Injection | Requêtes paramétrées, Zod, absence de HTML saisi (M9, M10) |
+| A06 Conception non sécurisée | Modèle de menaces, refus par défaut, idempotence des paiements |
+| A07 Défaillances d'authentification | Supabase Auth, second facteur, limites de tentatives, expiration des sessions (sections 6, 8 et 9) |
+| A08 Défauts d'intégrité des logiciels et des données | Signature des webhooks, valeurs signées par le serveur, audit en ajout seul |
+| A09 Défaillances de journalisation et d'alerte | Sections 10 et 11 ; **aucune alerte automatique** à ce jour |
+| A10 Mauvaise gestion des situations exceptionnelles | Refus par défaut, délais bornés, erreurs génériques (sections 9 et 11) |
 
 ## 19. Plan de tests de sécurité
 

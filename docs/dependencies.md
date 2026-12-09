@@ -16,6 +16,8 @@
 | `engine-strict=true` (`.npmrc`) et `engines.node = 26.x` | Refus d'installer avec une version de Node incompatible |
 | `package-lock.json` versionné, `npm ci` dans l'intégration continue | Installation reproductible |
 | Actions GitHub figées par empreinte de commit | Chaîne d'approvisionnement de l'intégration continue |
+| `npm run check:dependencies` (prompt 28), dans l'intégration continue | Refus d'un paquet introuvable, créé depuis moins de 90 jours, téléchargé moins de 1 000 fois par semaine, publié depuis moins de sept jours, à l'empreinte différente ou publié par un éditeur non enregistré (`scripts/dependency-publishers.json`, mis à jour par `--record` après relecture) |
+| `npm audit --audit-level=high` (prompt 28), dans l'intégration continue | Une faille élevée ou critique arrête l'intégration |
 
 ## 2. Environnement d'exécution
 
@@ -143,6 +145,8 @@ Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (se
 
 12. **Phase 5 : CLI `supabase` 3.1.0 (et non 3.2.0, dernière version).** Existence vérifiée par `npm view supabase` le 19/11/2026 : licence MIT, dépôt `supabase/cli` actif (dernier envoi le jour même) et non archivé, environ 9,3 millions de téléchargements par semaine, aucun script d'installation (le binaire de la plateforme est un paquet optionnel `@supabase/cli-<plateforme>`). La version 3.2.0 date du 16/11/2026 : le délai de sept jours (`min-release-age`) l'écarte, donc la 3.1.0 (09/11/2026) est installée, sans contournement. La ligne 3.x est celle qui est maintenue (`latest`) ; la ligne 2.x (`v2.stable`, 2.122.1) ne reçoit plus que des correctifs. Poids : 143 Mo décompressés par plateforme, sans conséquence puisque c'est une dépendance de développement qui n'entre jamais dans le bundle. Les 7 alertes `npm audit` (modérées) concernent `typescript-eslint` et `minimatch`, antérieures à cette installation et sans lien avec la CLI. La télémétrie de la CLI a été désactivée (`supabase telemetry disable`). Les clés de `supabase/config.toml` ont été vérifiées sur le fichier généré par `supabase init` de cette version (la section du courrier de test s'appelle `[local_smtp]`, plus `[inbucket]`).
 
+13. **Mise à jour de `cross-spawn` (dépendance indirecte d'`eslint`) : 7.0.6 → 7.1.2, le 09/12/2026.** Justification : trois failles Windows (injection de commandes et d'arguments : GHSA-ghv9-86vm-4v8m critique, GHSA-m6qr-m48x-3xhh et GHSA-w3gc-668g-rf8f élevées) corrigées en 7.1.0 et 7.1.1 ; la 7.1.2 corrige un défaut sans lien avec la sécurité (dossier courant des fichiers de commandes), sans changement cassant. Vérifications : même éditeur (`satazor`) et même dépôt (`moxystudio/node-cross-spawn`) que la 7.0.6, mêmes dépendances (`path-key`, `shebang-command`, `which`), versions publiées les 28 et 29 novembre 2026 (plus de sept jours), failles confirmées par des avis publics. Seul `package-lock.json` change (3 lignes) ; `package.json` est inchangé ; aucun `--force`. Contrôles : `npm ci`, `npm run check` et `npm run check:dependencies` verts ; `npm audit` : 0 critique, 0 élevée.
+
 ### Pairs vérifiés
 
 | Paquet | Pair déclaré | Version installée |
@@ -164,7 +168,7 @@ Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (se
 
 | Sujet | Constat | Suite |
 | --- | --- | --- |
-| Vulnérabilités | `npm audit` au 05/12/2026 : **0 en production**. En développement : **1 critique** (`cross-spawn` avant 7.1.1, commandes Windows ; dépendance d’outils, jamais exécutée par le site), 7 modérées venues de `typescript-eslint` (via `eslint-config-next`, motifs de fichiers de `minimatch`) et 4 modérées venues de `@lhci/cli` (`chrome-launcher` 0.13 → `rimraf` 3 → `glob` 7 : outil de mesure, entrées de confiance) | `cross-spawn` : à mettre à jour dès que la version corrigée atteint sept jours (à partir du 06/12/2026). Les autres : `npm audit fix` quand les versions corrigées sont admises ; **jamais** `--force` (il ramènerait `@lhci/cli` à une très ancienne version) |
+| Vulnérabilités | `npm audit` au 09/12/2026 : **0 en production**. En développement : **0 critique, 0 élevée, 11 modérées** : 7 venues de `typescript-eslint` (via `eslint-config-next`, motifs de fichiers de `minimatch`) et 4 venues de `@lhci/cli` (`chrome-launcher` 0.13 → `rimraf` 3 → `glob` 7 : outil de mesure, entrées de confiance). Le critique du 05/12/2026, `cross-spawn` 7.0.6 (commandes Windows ; dépendance d’outils), a été mis à jour en 7.1.2 le 09/12/2026 (voir la décision 13) | Les modérées : `npm audit fix` quand les versions corrigées sont admises ; **jamais** `--force` (il ramènerait `@lhci/cli` à une très ancienne version) |
 | ESLint 9 « déprécié » | npm indique que la version 9.39.5 n'est plus prise en charge | Outil de développement seulement. Migration vers ESLint 10 dès que `eslint-plugin-jsx-a11y` le permettra |
 | `eslint-plugin-jsx-a11y` peu publié | Dernière version publiée le 26/10/2024 ; le dépôt reste actif (06/01/2026) | À surveiller ; l'accessibilité est aussi contrôlée par `@axe-core/playwright` |
 | `@supabase/ssr` en version 0.x | L'API peut changer entre versions mineures | Versions exactes + tests de parcours d'authentification |
@@ -191,6 +195,7 @@ Aucune. `serwist`, annoncé ici en phase 2, est installé depuis la phase 25 (se
 npm ci               # installation reproductible depuis package-lock.json
 npm ls --depth=0     # versions installées
 npm audit            # vulnérabilités connues
+npm run check:dependencies   # existence, âge, téléchargements, éditeur et empreinte
 npm outdated         # versions plus récentes disponibles
 npm view <paquet>    # existence, version, licence, pairs, taille
 ```

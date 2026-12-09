@@ -89,6 +89,19 @@ export function hmacKey(): string {
   return key;
 }
 
+/** Valeurs secrètes de l'environnement de test, pour vérifier qu'aucune n'apparaît dans le journal du serveur. */
+export function secretValues(): string[] {
+  return [
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'SECURITY_HMAC_KEY',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'CRON_SECRET',
+    'SMTP_PASSWORD',
+    'SAASPAY_API_KEY',
+    'SAASPAY_WEBHOOK_SECRET',
+  ].flatMap((name) => (env[name] ? [env[name]] : []));
+}
+
 /** Client administrateur (clé de service locale) : vérifie le contenu de la base, crée des comptes déjà confirmés. */
 export function adminClient(): SupabaseClient {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;

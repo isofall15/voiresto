@@ -28,6 +28,8 @@ const pwaSpec = /[\\/]pwa\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // Après les derniers parcours, le journal entier du serveur est relu : aucune donnée personnelle ni secret (prompt 28).
+  globalTeardown: './tests/e2e/helpers/server-log-teardown.ts',
   fullyParallel: true,
   // Deux navigateurs en parallèle au plus. Avec davantage (moitié des cœurs par défaut), un poste de 8 Go qui
   // fait aussi tourner Docker sature : des tests aléatoires dépassent alors leur délai de 30 s (constaté le
