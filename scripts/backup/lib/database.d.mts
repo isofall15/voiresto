@@ -15,3 +15,4 @@ export function countRows(target: DatabaseTarget, tables: string[]): Record<stri
 export function psqlImage(): string;
 export function urlForContainer(url: string): string;
 export function runSqlFile(target: { url: string }, file: string): void;
+export function pgDumpArgs(kind: 'data' | 'schema'): string[];

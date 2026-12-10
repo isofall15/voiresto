@@ -70,35 +70,77 @@ function cli(args, target, step) {
   return clean;
 }
 
+/**
+ * Arguments de pg_dump. `data` : les DONNÉES au format COPY (comptage exact des lignes, voir manifest.mjs) des trois
+ * schémas, sauf les tables exclues ; `schema` : la structure de `public` (information : la restauration repose sur les
+ * migrations). Aucun changement de rôle : « supabase db dump » prend le rôle « postgres » (SET ROLE), qu'un rôle de
+ * lecture seule ne peut pas prendre et ne doit pas pouvoir prendre.
+ */
+export function pgDumpArgs(kind) {
+  // --quote-all-identifiers : le comptage du manifeste lit les en-têtes « COPY "schéma"."table" (...) » (manifest.mjs).
+  const common = ['--no-owner', '--no-privileges', '--quote-all-identifiers', '--lock-wait-timeout=60000'];
+  if (kind === 'data') {
+    return [
+      '--data-only',
+      ...DATA_SCHEMAS.map((schema) => `--schema=${schema}`),
+      ...EXCLUDED_TABLES.map((table) => `--exclude-table-data=${table}`),
+      ...common,
+    ];
+  }
+  if (kind === 'schema') return ['--schema-only', '--schema=public', ...common];
+  throw new Error(`Type d'export inconnu : ${String(kind)}.`);
+}
+
+/** Dans le conteneur, l'hôte local de la machine s'appelle host.docker.internal. */
+export function urlForContainer(url) {
+  const parsed = new URL(url);
+  if (['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname)) {
+    parsed.hostname = 'host.docker.internal';
+  }
+  return parsed.toString();
+}
+
+/** Adresse de la cible pour un programme lancé dans Docker. */
+function containerUrl(target) {
+  return urlForContainer(target.local ? localDatabaseUrl() : target.url);
+}
+
+/**
+ * Lance pg_dump dans l'image Docker de Supabase (celle de la base locale si elle tourne, sinon la version figée) et
+ * écrit sa sortie TELLE QUELLE dans `file`. L'adresse de la base passe par une variable d'environnement du conteneur,
+ * jamais par une ligne de commande lisible ; seuls les messages d'erreur (stderr) sont expurgés.
+ */
+function runPgDump(target, kind, file, step) {
+  if (!target.local && !target.url) throw new Error('Adresse de la base absente (variable BACKUP_DB_URL ou RESTORE_DB_URL).');
+  const url = containerUrl(target);
+  const result = execute(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '--add-host=host.docker.internal:host-gateway',
+      '-e',
+      'DATABASE_URL',
+      psqlImage(),
+      'sh',
+      '-c',
+      'exec pg_dump "$DATABASE_URL" "$@"',
+      'pg_dump',
+      ...pgDumpArgs(kind),
+    ],
+    { env: { DATABASE_URL: url }, stdoutFile: file, secrets: [target.url, url] },
+  );
+  if (result.status !== 0) throw stepFailure(step, result);
+}
+
 /** Export de la structure du schéma `public` (information : la restauration repose sur les migrations). */
 export function dumpSchema(target, file) {
-  // --keep-comments : sans lui la CLI retire les commentaires, dont la ligne de fin de pg_dump qui prouve que l'export est complet.
-  cli(
-    ['db', 'dump', '--keep-comments', '-s', 'public', '-f', file, ...targetArgs(target)],
-    target,
-    'export de la structure',
-  );
+  runPgDump(target, 'schema', file, 'export de la structure');
 }
 
 /** Export des DONNÉES au format COPY (comptage exact des lignes, voir manifest.mjs). */
 export function dumpData(target, file) {
-  cli(
-    [
-      'db',
-      'dump',
-      '--data-only',
-      '--use-copy',
-      '-s',
-      DATA_SCHEMAS.join(','),
-      '--exclude',
-      EXCLUDED_TABLES.join(','),
-      '-f',
-      file,
-      ...targetArgs(target),
-    ],
-    target,
-    'export des données',
-  );
+  runPgDump(target, 'data', file, 'export des données');
 }
 
 /**
@@ -181,15 +223,6 @@ export function psqlImage() {
     // Docker absent ou arrêté : l'image figée est utilisée.
   }
   return FALLBACK_PSQL_IMAGE;
-}
-
-/** Dans le conteneur, l'hôte local de la machine s'appelle host.docker.internal. */
-export function urlForContainer(url) {
-  const parsed = new URL(url);
-  if (['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname)) {
-    parsed.hostname = 'host.docker.internal';
-  }
-  return parsed.toString();
 }
 
 /**
