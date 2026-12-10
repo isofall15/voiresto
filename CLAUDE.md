@@ -66,7 +66,7 @@ Règles : aucune logique métier dans src/app (les pages ne font qu'assembler de
 ## 5. Sécurité permanente (non négociable)
 
 - Aucun secret dans le code. Tout est dans des variables d'environnement validées au démarrage. .env* est dans .gitignore, seul .env.example est versionné.
-- La clé service_role n'est utilisée que dans src/lib/supabase/admin.ts (import "server-only"), uniquement dans les webhooks, les tâches planifiées et les opérations d'administration après contrôle des permissions.
+- La clé service_role n'est utilisée que dans src/lib/supabase/admin.ts (import "server-only"), uniquement dans les webhooks, les tâches planifiées et les opérations d'administration après contrôle des permissions. Deux exceptions documentées (docs/security.md, section 21.1, règle 6), toutes deux exécutées APRÈS la garde de propriété : les transitions de statut d'un restaurant (src/features/restaurants/services/restaurant-status.ts, phase 14) et l'enregistrement des photos par le serveur (src/features/restaurant-photos/services/photo-registry.ts, phase 29, constat F7). Toute nouvelle exception exige une décision écrite du propriétaire et une ligne dans docs/security.md.
 - Toute table exposée a la RLS activée dès sa création. Sans politique, l'accès est refusé.
 - Toute donnée venant du navigateur est non fiable : validation Zod côté serveur, vérification de l'identité et des autorisations sur CHAQUE action serveur, route API et page privée. Le middleware ne sert que de complément et n'est jamais l'unique protection.
 - Côté serveur, utiliser auth.getUser() (jamais getSession() seul) pour authentifier.
