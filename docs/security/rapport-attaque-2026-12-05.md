@@ -12,7 +12,7 @@ comptes et des restaurants inventés. Le site en ligne et les services hébergé
 - **La partie « injections » n'a pas été faite** par un agent (section 5).
 - **F2 à F5 sont corrigées dans le code envoyé sur GitHub le 10 décembre 2026** (contrôles verts). Les migrations de F3 et de F7 sont appliquées à la production depuis le 10 décembre 2026 ; les réglages de la console Supabase (F1, F4, F5) ont été vérifiés ou faits le même jour (section 11).
 - **La deuxième vague (section 10) a montré que ces corrections étaient partielles** : elles protégeaient le site, mais F2, F3 et F4 pouvaient encore être contournées par quelqu'un qui parle directement aux services de Supabase (F7 et F8). Elle n'a trouvé aucune nouvelle faille critique ou élevée.
-- **F7 est corrigée (option A que vous avez choisie)** : le propriétaire n'écrit plus lui-même les photos, le serveur seul les enregistre après relecture (section 10). En production depuis le 10 décembre 2026 ; pas encore attaquée par de nouveaux agents.
+- **F7 est corrigée (option A que vous avez choisie)** : le propriétaire n'écrit plus lui-même les photos, le serveur seul les enregistre après relecture (section 10). En production depuis le 10 décembre 2026, **revérifiée par deux agents neufs** : aucune faille (section 12).
 - **F8 est réduite par le site (option B, choisie le 10 décembre 2026)** : une durée minimale commune masque l'indice de temps à la connexion. L'indice qui reste pour qui appelle directement le service de comptes est accepté et confié au test d'intrusion professionnel (sections 10 et 11).
 
 | N° | Faille | Gravité | Vérification | État au 10 décembre 2026 |
@@ -445,8 +445,8 @@ C'est le fonctionnement des jetons sans liste de révocation ; le risque est co
 | F4 | Réduite | Oui (« Confirm phone » vérifié) | Indice des appels directs (F8, accepté) |
 | F5 | Corrigée | Oui (jeton à 900 secondes depuis le 10 décembre 2026) | Rien (jeton valable 15 minutes après déconnexion : connu) |
 | F6 | Corrigée | Oui | Rien |
-| F7 | Corrigée (option A) | Oui (migration appliquée le 10 décembre 2026) | Nouvelle vérification par des agents neufs |
-| F8 | Réduite par le site (option B) | À la fusion de la demande de la correction | Indice des appels directs accepté ; option A possible plus tard |
+| F7 | Corrigée (option A), **revérifiée par deux agents neufs le 10 décembre 2026 : aucune faille** (section 12) | Oui (migration appliquée le 10 décembre 2026) | Rien |
+| F8 | Réduite par le site (option B) | Oui (fusionnée le 10 décembre 2026, test de fumée de la production 14 sur 14) | Indice des appels directs accepté ; option A possible plus tard |
 
 **Critère « aucune faille élevée ouverte » : atteint.** F1, la seule élevée, était « à confirmer » : la console de production est
 conforme au guide.
@@ -454,5 +454,26 @@ conforme au guide.
 **Ce que cet exercice ne prouve pas, et qui reste à faire** :
 
 - **Les injections et l'infrastructure n'ont pas été attaquées** par un agent (arrêtées par la protection de l'outil, jamais relancées). **Je recommande un test d'intrusion professionnel**, qui couvre aussi la résistance à un volume d'attaque et les appels directs aux services de Supabase.
-- **F7 n'a pas été attaquée par de nouveaux agents** depuis sa correction : elle est vérifiée par des tests de base (un test échouait avant la migration) et par des essais d'intégration qui rejouent l'attaque, pas par une nouvelle vague.
+- **F7 a été revérifiée** par deux agents neufs le 10 décembre 2026 (section 12) : aucune faille. Ces agents n'ont pas rejoué les actions du site depuis un vrai navigateur ni les plafonds de huit photos et de soixante fichiers jusqu'au bout (code relu et tests de base).
 - **La règle du projet sur la clé de service** (CLAUDE.md, section 5) ne prévoit pas l'exception de F7 (enregistrement des photos par le serveur, `photo-registry.ts`). Je n'ai pas modifié CLAUDE.md : une phrase est proposée dans le rapport de fin de phase, à votre validation.
+
+## 12. Troisième vague : revérification de F7 (10 décembre 2026)
+
+Deux agents neufs, sans mémoire des vagues précédentes, ont attaqué la correction de F7 sur l'ordinateur seulement (terrain neuf, base remise à neuf, comptes et restaurants inventés, même garde-fou : la commande « canari » a été refusée chez les deux). L'un visait les photos de restaurant, les miniatures et les plats (fichiers), l'autre les droits d'un restaurateur sur ses propres données en appelant directement la base (droits d'accès). Les agents « injections » et « infrastructure » n'ont **pas** été relancés. Après la campagne, le dépôt est resté strictement identique (empreintes vérifiées) et l'état de la victime aussi.
+
+| Agent | Essais | Résultat |
+|---|---|---|
+| Fichiers | Écriture directe des lignes et des colonnes de photo ; appel direct des deux fonctions d'enregistrement ; écrasement d'un fichier enregistré (remplacement, `x-upsert`) ; suppression puis redépôt sous le même nom ; dossier d'un autre restaurant, adresse d'envoi signée pour ce dossier, remontée de dossier, nom hors format, extension `.svg` ; lecture de la photo d'un restaurant non publié | **Aucune faille.** Tout refusé (403, « existe déjà », ligne non touchée, « introuvable ») |
+| Droits d'accès | Environ 65 essais directs (API, fonctions, stockage, vues publiques, recherche géographique, énumération) : lecture et écriture des données d'un autre, activation ou publication de son propre restaurant, suspension, rôle d'administrateur, changement de propriétaire, fonctions réservées au serveur, fonctions d'administration | **Aucune faille.** Tout refusé ou sans ligne touchée |
+
+**Ce qui n'a pas pu être éprouvé** (limites déclarées par les agents) : les actions du site rejouées depuis un vrai navigateur avec un en-tête falsifié ; les plafonds de huit photos par restaurant et de soixante fichiers, non rejoués jusqu'au bout (code relu : navigateur, action du serveur et déclencheur de la base) ; la lecture, par un compte de modération ou d'administration, de fichiers non enregistrés (aucun compte d'administration pour le rejouer) ; le canal de temps réel.
+
+**Remarques de durcissement, sans conséquence prouvée, et décisions** :
+
+- **L'en-tête `X-Content-Type-Options: nosniff` est absent des réponses du stockage.** Ces réponses viennent du service hébergé de Supabase, que le site ne peut pas configurer. Sans conséquence démontrée : seul un fichier relu et enregistré par le serveur devient public. **Accepté** ; à confier au test d'intrusion professionnel.
+- **Le seau n'accepte un dépôt que d'après le type annoncé, jamais le contenu réel.** Un propriétaire peut donc garder, dans son propre dossier, des octets qui ne sont pas une image (jusqu'au plafond de fichiers). Ils ne sont jamais lisibles par le public tant que le serveur ne les a pas relus et enregistrés. **Accepté.**
+- **Retirer le droit d'exécution des fonctions d'administration (`admin_*`) au rôle des utilisateurs connectés** : **non retenu.** Le site les appelle avec la session de l'administrateur lui-même, donc le retirer casserait l'administration. Leur protection est le contrôle de permission fait à l'intérieur de chaque fonction, que les agents ont vérifié (refus sans la permission exacte) et que les tests de base couvrent déjà.
+- **`payment_transactions` répond 403 à une lecture de toutes les colonnes** (la colonne `payload` n'est pas lisible) : comportement voulu, sans conséquence de sécurité.
+- **Un fichier supprimé directement dans le stockage laisse une photo cassée** : droit normal du propriétaire sur ses propres données ; le site supprime les deux ensemble.
+
+**Conclusion** : la correction de F7 tient face à des agents neufs. Aucune faille critique, élevée ou moyenne ouverte à ce jour dans le périmètre attaqué. Les injections et l'infrastructure restent à couvrir par un test d'intrusion professionnel.
