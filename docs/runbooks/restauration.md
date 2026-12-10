@@ -73,15 +73,32 @@ Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production �
 
 | ☐ | Étape | Qui |
 | --- | --- | --- |
-| ☐ | Créer le dépôt GitHub **privé** des copies (nom proposé : `voiresto-sauvegardes`), sans README ni fichier | Propriétaire (ou l'assistant, après accord) |
-| ☐ | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
-| ☐ | Essayer le rôle de lecture seule sur la **préproduction** : droits, lecture des tables protégées par la sécurité par ligne, passage par le serveur de connexions de Supabase (IPv4) | L'assistant, sur la préproduction |
+| ☑ 10/12/2026 | Créer le dépôt GitHub **privé** des copies (`isofall15/voiresto-sauvegardes`), avec un simple fichier de présentation : GitHub refuse de créer une « release » dans un dépôt sans aucun commit | L'assistant, après accord |
+| ☑ 10/12/2026 (génération) ☐ (rangement) | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
+| ☑ 10/12/2026 | Essayer le rôle de lecture seule sur la **préproduction** : droits, lecture des tables protégées par la sécurité par ligne, passage par le serveur de connexions de Supabase (IPv4) ; sauvegarde réelle réussie (section 9) | L'assistant, sur la préproduction |
 | ☐ | Production : créer le rôle de lecture seule | L'assistant, après « Oui, production » |
 | ☐ | Créer le jeton à granularité fine limité au dépôt des copies | Propriétaire |
 | ☐ | Saisir dans GitHub (Settings, Secrets and variables, Actions) : secrets `BACKUP_DB_URL` et `BACKUP_REPO_TOKEN`, variables `BACKUP_REPO` et `BACKUP_AGE_RECIPIENT` | **Propriétaire** (jamais l'assistant) |
 | ☐ | Lancer une première exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) | Propriétaire ou assistant |
 | ☐ | Vérifier la release et jouer la **restauration complète sur la préproduction** (section 7, scénario B) | L'assistant, avec accord pour écrire sur la préproduction |
 | ☐ | Consigner date, durée et résultat dans la section 9 | L'assistant |
+
+### 6.1 Le rôle de lecture seule, tel qu'il a été éprouvé sur la préproduction
+
+À créer avec la CLI (`npx supabase db query --remote=<référence> --yes --file <fichier>`), le mot de passe étant **aléatoire** (48 caractères hexadécimaux, sans caractère à encoder dans une adresse) et jamais affiché :
+
+```sql
+create role backup_reader login bypassrls nosuperuser nocreatedb nocreaterole noreplication noinherit connection limit 3 password '<mot de passe>';
+alter role backup_reader set default_transaction_read_only = on;
+alter role backup_reader set statement_timeout = '30min';
+grant pg_read_all_data to backup_reader with inherit true;
+```
+
+- **Pourquoi `pg_read_all_data` :** le rôle `postgres` de Supabase n'est pas propriétaire du schéma `auth` et ne peut pas en donner l'accès (« permission denied for schema auth »). Le rôle prédéfini de PostgreSQL donne la lecture de **toutes** les tables et séquences, **y compris celles que les prochaines migrations créeront** : aucune mise à jour des droits n'est à prévoir. Il ne donne **aucun droit d'écriture**, et la session est de plus en lecture seule.
+- **Pourquoi `bypassrls` :** sans lui, la sécurité par ligne ferait lire **moins de lignes que la base n'en contient**, sans aucune erreur : une sauvegarde incomplète sans bruit. Le rôle `postgres` de Supabase a le droit de créer un tel rôle (vérifié sur la préproduction).
+- **Adresse de connexion :** `postgresql://backup_reader.<référence>:<mot de passe>@aws-0-<région>.pooler.supabase.com:5432/postgres` (serveur de connexions mutualisé, mode « session », IPv4 : indispensable pour GitHub). Le nom d'utilisateur porte la référence du projet. L'hôte exact (`aws-0-…` ou `aws-1-…`) est lu dans la console, section « Connect » ; pour la préproduction (us-west-2) c'est `aws-0-us-west-2`.
+- **Pas de `supabase db dump` :** cette commande prend le rôle `postgres` (`SET ROLE`) avant d'exporter, ce qu'un rôle en lecture seule ne peut pas faire. La sauvegarde lance donc `pg_dump` **directement** dans l'image Docker de Supabase (voir `scripts/backup/lib/database.mjs`).
+- **Révocation :** `drop role backup_reader;` (après `revoke pg_read_all_data from backup_reader;` si la base le demande), ou changer son mot de passe.
 
 ## 7. Procédure de restauration
 
@@ -119,13 +136,14 @@ Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production �
 - **Planification GitHub.** Un workflow planifié d'un dépôt **public** est désactivé après 60 jours sans activité dans le dépôt ; il peut aussi partir en retard. Le contrôle mensuel ci-dessous le détecte.
 - **Plan gratuit de Supabase.** Le projet est mis en pause après une semaine sans activité ; la base de production doit rester active. La sauvegarde passe par le serveur de connexions mutualisé de Supabase (IPv4), car la connexion directe n'est qu'en IPv6.
 - **Taille.** Le plan gratuit limite la base à 500 Mo. La sauvegarde chiffrée et compressée reste très en deçà de la limite de GitHub (2 Gio par fichier) ; voir [quotas.md](quotas.md).
-- **Rôle en lecture seule et sécurité par ligne.** Le rôle doit passer outre la sécurité par ligne pour tout lire. Vérifié sur la préproduction **avant** la production (section 6) ; si ce n'est pas possible sur l'offre gratuite, la décision reviendra au propriétaire.
+- **Rôle en lecture seule et sécurité par ligne.** Le rôle passe outre la sécurité par ligne (attribut `bypassrls`) pour tout lire. **Vérifié le 10/12/2026 sur la préproduction** (offre gratuite) : la création est permise au rôle `postgres` de Supabase et la lecture des comptes et des tables protégées réussit (section 6.1).
 
 ## 9. Journal des essais de restauration
 
 | Date | Cible | Sauvegarde utilisée | Durée | Résultat |
 | --- | --- | --- | --- | --- |
 | 10/12/2026 | Base **locale** (essai automatique `npm run test:backup`) | Sauvegarde créée par l'essai lui-même (données de départ de la pile locale : pays, géographie, tarifs, comptes d'essai) | Environ 2 minutes pour tout le cycle (sauvegarde, perte totale, restauration, contrôles) | **Réussi** : comptages de toutes les tables identiques au manifeste, relations sans orphelin, connexion avec le mot de passe d'origine, recherche de proximité (trois restaurants retrouvés), seconde restauration identique |
+| 10/12/2026 | **Préproduction** (projet hébergé, `us-west-2`) : **sauvegarde seulement**, lue avec le rôle `backup_reader` par le serveur de connexions | Sauvegarde de la préproduction elle-même (57 tables, 14 073 lignes : données de référence, aucun compte), 6,7 Mio chiffrés | **129 secondes** pour la sauvegarde complète (dont le démarrage de Docker et la lecture du manifeste) | **Réussie** : connexion par le serveur de connexions, lecture sans écriture, archive chiffrée et manifeste cohérent. La restauration réelle sur la préproduction reste à jouer (ligne suivante) |
 | *à faire* | **Préproduction** (projet hébergé) | Sauvegarde de la production, déposée par le workflow | *à mesurer : sert à confirmer le RTO* | *à consigner* |
 
 ## 10. Surveillance de la sauvegarde
