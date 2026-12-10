@@ -515,7 +515,7 @@ Parcours : `/{langue}/forgot-password` (action `requestPasswordResetAction`), p
 - Aucun secret dans le code, les commentaires, les jeux de données ou les tests ; seul `.env.example` (noms de variables, sans valeur réelle) est versionné ; `.env*` est dans `.gitignore`.
 - Toutes les variables sont validées au démarrage par un schéma Zod (`src/lib/env`) distinguant variables serveur et variables client ; l'application ne démarre pas, et le build échoue, si une variable est absente ou invalide.
 - Les variables secrètes n'ont jamais le préfixe `NEXT_PUBLIC_` ; un contrôle automatique le vérifie.
-- Un jeu de variables distinct par environnement ; les secrets de production sont saisis directement dans Vercel, jamais dans GitHub.
+- Un jeu de variables distinct par environnement ; les secrets de production sont saisis directement dans Vercel, jamais dans le dépôt. **Une seule exception, décidée par le propriétaire le 10/12/2026 (phase 31) :** deux accès limités et révocables de la sauvegarde nocturne sont saisis dans GitHub (section 17.2).
 - Test automatique : la sortie du build ne contient ni la clé `service_role`, ni aucun nom de variable secrète.
 - Analyse des secrets oubliés : protection native de GitHub contre la publication de secrets (si disponible pour le dépôt) et analyse complémentaire dans l'intégration continue ; analyse de l'historique complet avant la mise en ligne.
 - Rotation : en cas de soupçon de fuite, immédiatement ; sinon selon un calendrier défini dans le guide d'exploitation (phase 13).
@@ -775,7 +775,38 @@ Règle de CLAUDE.md, section 2 : aucune nouvelle dépendance sans justification
 
 ### 17.1. Sauvegardes et restauration
 
-Exigence : sauvegardes régulières et procédure de restauration éprouvée. Les sauvegardes quotidiennes et la restauration à un instant donné proposées par Supabase dépendent du plan retenu (question ouverte 21) ; elles seront vérifiées avant la mise en ligne. Un guide d'exploitation (phase 13) décrira la procédure, et une restauration complète sera répétée sur un environnement de test au moins une fois avant le lancement. Le schéma est reproductible à partir des migrations versionnées ; les fichiers de Storage et les données ont une sauvegarde propre.
+Exigence : sauvegardes régulières et procédure de restauration éprouvée.
+
+**Constat du 10/12/2026 (phase 31).** La production n'a **aucune sauvegarde automatique de Supabase** : le plan gratuit n'en offre pas (`supabase backups list` répond une liste vide, restauration à la minute désactivée). Le plan Pro en ajoute sept par jour ; la restauration à la minute est une option payante. La seule copie hors de Supabase est donc celle ci-dessous.
+
+**Mesure : une sauvegarde nocturne indépendante, chiffrée, hors de Supabase.**
+
+- Le workflow GitHub « Sauvegarde » (`.github/workflows/backup.yml`) s'exécute chaque jour à 01 h 47 UTC (lancement manuel possible), **sur la branche `main` du dépôt d'origine seulement** (jamais sur un fork), avec des droits minimaux et sans jamais être interrompu en cours de route.
+- L'export (structure, données de `public`, `auth` et `storage`, liste des migrations appliquées) est fait par un rôle de base **en lecture seule**. Les sessions et les jetons éphémères en sont exclus. Un manifeste donne l'empreinte et le nombre de lignes de chaque table.
+- Le tout est **chiffré** avec `age` (clé publique seulement sur l'exécuteur). **La clé privée n'est jamais dans GitHub, dans Vercel ni dans le dépôt** : elle est gardée hors ligne par le propriétaire, en deux exemplaires.
+- Le fichier chiffré est déposé dans un **dépôt GitHub privé distinct** ; le workflow relit chez GitHub sa taille et son empreinte et échoue au moindre écart. La rotation (7 jours, 4 semaines, 12 mois ; au plus 10 suppressions par exécution) n'a lieu qu'après cette vérification.
+- Le dépôt du code est public : les journaux du workflow ne contiennent **que des totaux** (jamais un nom de table, une valeur ou une adresse), et toute sortie d'un programme passe par un filtre qui masque mots de passe, jetons et clés.
+- **Restauration** : `scripts/backup/restore.mjs`, sur une cible vierge, en une seule transaction (tout ou rien), avec comparaison des comptages au manifeste. Une cible de production est **refusée** sans `--allow-production` **et** `--confirm-target` identique à sa référence ; une adresse « locale » qui cite la référence de production est refusée aussi.
+- **Objectifs proposés** (à confirmer par l'essai sur la préproduction) : perte de données acceptable de 24 heures, remise en service en 4 heures.
+
+Procédure, essais datés et limites : [runbooks/restauration.md](runbooks/restauration.md). **Limite connue :** les fichiers des photos (buckets privés) ne sont pas encore sauvegardés ; ils demandent une clé d'accès au stockage à pleins pouvoirs, décision séparée du propriétaire. Tests : `tests/backup/cycle.test.ts` (cycle complet sur la base locale), `scripts/__tests__/backup-*.test.ts`, `tests/security/backup-workflow.test.ts`.
+
+### 17.2. Exception documentée : deux accès de sauvegarde dans GitHub
+
+La règle de la section 7.2 veut que les secrets de production ne soient saisis que dans Vercel. **Décision du propriétaire du 10/12/2026** : la sauvegarde nocturne doit tourner ailleurs que chez Supabase et Vercel ; deux accès **limités et révocables** sont donc saisis dans GitHub, **par le propriétaire lui-même** (jamais collés dans une conversation, jamais affichés par l'assistant).
+
+| Accès | Où | Ce qu'il permet | Ce qu'il ne permet pas | Révocation |
+| --- | --- | --- | --- | --- |
+| `BACKUP_DB_URL` (secret) | Secrets du dépôt | Lire les tables à sauvegarder, avec un rôle **dédié en lecture seule** | Écrire, migrer, créer ou supprimer quoi que ce soit ; se connecter avec le rôle « postgres » ; lire la clé de service | Supprimer le rôle ou changer son mot de passe |
+| `BACKUP_REPO_TOKEN` (secret) | Secrets du dépôt | Écrire des fichiers (« Contents ») dans le **seul** dépôt privé des copies, expiration d'un an | Toucher au dépôt du code, aux autres dépôts, aux paramètres du compte | Révoquer le jeton dans GitHub |
+
+Variables (pas des secrets) : `BACKUP_REPO` (dépôt privé des copies) et `BACKUP_AGE_RECIPIENT` (clé **publique** de chiffrement).
+
+Garde-fous, **figés par un test** (`tests/security/backup-workflow.test.ts`) : exactement ces deux secrets et aucun autre ; ils ne sont donnés qu'aux trois étapes qui en ont besoin, jamais à tout le job ; le workflow ne se déclenche que par planification ou à la main (jamais sur une demande de fusion ou un fork), ne tourne que depuis `main`, n'affiche aucune valeur (pas de `set -x`, pas d'écho) ; les actions sont épinglées par empreinte de commit ; aucune étape ne continue après un échec. Même si le jeton fuitait, les copies restent illisibles sans la clé privée, qui n'est pas dans GitHub.
+
+**Risque résiduel assumé :** quiconque prendrait le contrôle du compte GitHub du propriétaire pourrait lire la chaîne de connexion en lecture seule en modifiant le workflow (la protection de `main` exige une demande de fusion et trois contrôles, mais un propriétaire peut toujours modifier ses règles). La conséquence est la **lecture** de la base, sans écriture. Contre-mesures : double authentification du compte GitHub, rôle limité aux seules tables nécessaires, changement du mot de passe du rôle en cas de doute.
+
+Toute nouvelle exception à la règle exige une décision écrite du propriétaire et une ligne dans cette section.
 
 ## 18. Correspondance avec l'OWASP Top 10
 
@@ -791,7 +822,7 @@ Exigence : sauvegardes régulières et procédure de restauration éprouvée. L
 | A06 Conception non sécurisée | Modèle de menaces, refus par défaut, idempotence des paiements |
 | A07 Défaillances d'authentification | Supabase Auth, second facteur, limites de tentatives, expiration des sessions (sections 6, 8 et 9) |
 | A08 Défauts d'intégrité des logiciels et des données | Signature des webhooks, valeurs signées par le serveur, audit en ajout seul |
-| A09 Défaillances de journalisation et d'alerte | Sections 10 et 11 ; **aucune alerte automatique** à ce jour |
+| A09 Défaillances de journalisation et d'alerte | Sections 10 et 11 ; **alertes par e-mail** sur les erreurs graves, les échecs de paiement et de tâche planifiée et les pics de refus, sans donnée personnelle ; route de santé et sonde externe (phase 31, [runbooks/supervision.md](runbooks/supervision.md)) |
 | A10 Mauvaise gestion des situations exceptionnelles | Refus par défaut, délais bornés, erreurs génériques (sections 9 et 11) |
 
 ## 19. Plan de tests de sécurité

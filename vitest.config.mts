@@ -41,6 +41,8 @@ export default defineConfig({
       'tests/performance/**/*.test.ts',
       // Nécessitent la pile Supabase locale : lancés par « npm run test:supabase », exclus de « npm test ».
       'tests/supabase/**/*.test.ts',
+      // Cycle sauvegarde → restauration (phase 31) : pile Supabase locale, Docker et « age » ; lancé par « npm run test:backup ».
+      'tests/backup/**/*.test.ts',
     ],
   },
 });

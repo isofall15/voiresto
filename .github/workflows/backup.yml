@@ -1,0 +1,72 @@
+name: Sauvegarde
+
+# Sauvegarde quotidienne CHIFFRÉE de la base de production, rangée hors de Supabase dans un dépôt GitHub privé
+# (docs/runbooks/restauration.md). Exception documentée à la règle « secrets de production seulement dans Vercel »
+# (docs/security.md, section 17.2) : deux accès limités, révocables à tout moment, saisis à la main par le propriétaire.
+#   - secret BACKUP_DB_URL      : chaîne de connexion d'un rôle de base en LECTURE SEULE (jamais le rôle « postgres ») ;
+#   - secret BACKUP_REPO_TOKEN  : jeton à granularité fine limité au SEUL dépôt privé des copies (« Contents » en écriture) ;
+#   - variable BACKUP_REPO      : « propriétaire/dépôt » du dépôt privé (pas un secret) ;
+#   - variable BACKUP_AGE_RECIPIENT : clé PUBLIQUE age (pas un secret). La clé privée n'est JAMAIS dans GitHub.
+# Les secrets ne sont donnés qu'aux trois étapes qui en ont besoin, jamais à tout le job.
+on:
+  schedule:
+    # 01 h 47 UTC chaque jour : une minute « creuse » (GitHub retarde les départs à l'heure pile) et avant la tâche
+    # d'expiration de 03 h UTC. Un dépôt public sans activité pendant 60 jours voit ses planifications désactivées :
+    # docs/runbooks/restauration.md, section « Surveillance de la sauvegarde ».
+    - cron: '47 1 * * *'
+  # Lancement à la main (onglet Actions) ; seule la branche main est acceptée (voir « if » du job).
+  workflow_dispatch:
+
+# Droits minimaux : le workflow ne fait que lire le dépôt.
+permissions:
+  contents: read
+
+# Une seule sauvegarde à la fois, et jamais interrompue en cours de route.
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Sauvegarde chiffrée de la production
+    # Jamais sur un fork, jamais depuis une autre branche que main : le code exécuté avec les secrets est celui de main.
+    if: github.repository == 'isofall15/voiresto' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Les actions sont figées sur l'empreinte d'un commit précis (chaîne d'approvisionnement).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Installation reproductible, strictement conforme à package-lock.json (la CLI Supabase en fait partie).
+      - name: Installation
+        run: npm ci
+
+      # Outil de chiffrement, version et empreinte figées (scripts/backup/install-age.sh).
+      - name: Installation de age
+        run: bash scripts/backup/install-age.sh
+
+      - name: Export et chiffrement de la base
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: node scripts/backup/backup.mjs --out "$RUNNER_TEMP/sauvegardes"
+
+      - name: Dépôt de la sauvegarde et vérification
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+        run: node scripts/backup/publish.mjs publish --file "$(ls "$RUNNER_TEMP"/sauvegardes/voiresto-*.tar.age)"
+
+      # Après la vérification seulement : une sauvegarde non vérifiée ne fait jamais supprimer les anciennes.
+      - name: Rotation (7 jours, 4 semaines, 12 mois)
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+        run: node scripts/backup/publish.mjs rotate

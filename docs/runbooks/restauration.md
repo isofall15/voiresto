@@ -1,0 +1,136 @@
+# Sauvegarde et restauration de la base
+
+- **Statut :** outils écrits et essayés sur la base locale le 10/12/2026 (cycle automatique : sauvegarde chiffrée, perte totale simulée, restauration, comptages identiques). **Mise en service sur la production et essai sur la préproduction : à faire** (sections 6 et 9). Tant que la section 9 n'a pas de ligne « préproduction réussie », la restauration n'est **pas** considérée comme éprouvée.
+- **Date :** 10 décembre 2026 (phase 31).
+- **Documents liés :** [../security.md](../security.md) (sections 17.1 et 17.2), [deploiement.md](deploiement.md), [rollback.md](rollback.md), [environments.md](environments.md), [supervision.md](supervision.md), [quotas.md](quotas.md), [../../scripts/backup/README.md](../../scripts/backup/README.md).
+
+## 1. Constat : ce que Supabase sauvegarde pour nous
+
+Relevé du 10/12/2026 : la commande `supabase backups list` sur le projet de production répond `walg_enabled: true`, `pitr_enabled: false`, `backups: []`. **La production n'a aucune sauvegarde automatique de Supabase** (ce qui correspond au plan gratuit).
+
+| Offre Supabase | Sauvegardes automatiques | Restauration à la minute (PITR) |
+| --- | --- | --- |
+| Gratuite (Free) | **Aucune**, et rien à télécharger ; la documentation recommande un export régulier rangé ailleurs | Non |
+| Pro (à partir de 25 dollars par mois) | 7 sauvegardes quotidiennes | Option payante (environ 100 dollars par mois pour 7 jours) |
+| Team / Enterprise | 14 / 30 jours | Option payante |
+
+Source : documentation de Supabase (pages sur les sauvegardes et la facturation), lue le 10/12/2026. **À relire avant tout changement de plan.**
+
+**Conséquence :** la sauvegarde ci-dessous n'est pas un complément, c'est la **seule** copie de la base hors de Supabase. Même avec le plan Pro, elle reste utile : elle est indépendante du fournisseur (compte suspendu, projet supprimé par erreur, panne de la plateforme).
+
+## 2. Ce qui est sauvegardé, et ce qui ne l'est pas
+
+| Élément | Sauvegardé ? | Comment |
+| --- | --- | --- |
+| Données des tables de l'application (`public`) : restaurants, menus, abonnements, paiements, notifications, journaux d'audit… | **Oui** | Export en format COPY, chiffré |
+| Comptes (`auth.users`, identités, seconds facteurs) | **Oui** | Même export. Les mots de passe sont des empreintes, jamais en clair |
+| Sessions, jetons de rafraîchissement, jetons à usage unique, défis de second facteur | **Non, volontairement** | Chacun se reconnecte après une restauration ; aucune session volée ne survit |
+| Tables techniques de la plateforme (`auth.schema_migrations`, `storage.migrations`, tables vectorielles) | Non | Gérées par Supabase lui-même ; le rôle de sauvegarde n'a pas le droit d'y écrire |
+| Liste des fichiers du stockage (`storage.objects`, `storage.buckets`) | **Oui** (les lignes, pas les fichiers) | Même export |
+| **Fichiers des photos** (buckets `restaurant-photos`, `menu-photos`, `ad-images`) | **Non, pas encore** | Voir la section 8 : il faut une clé d'accès au stockage à pleins pouvoirs, décision à part |
+| Schéma de la base | Oui, deux fois | Les migrations versionnées du dépôt (source de vérité), et un export `schema.sql` joint à chaque sauvegarde pour information |
+| Secrets (clés Supabase, `CRON_SECRET`, SMTP…) | **Non** | Dans Vercel ; à ressaisir après une perte du projet |
+
+## 3. Comment ça marche
+
+1. **Chaque nuit à 01 h 47 UTC**, le workflow GitHub `Sauvegarde` ([`.github/workflows/backup.yml`](../../.github/workflows/backup.yml)) se connecte à la production avec un **rôle en lecture seule**, exporte les données, calcule un manifeste (empreinte et nombre de lignes de chaque table), puis **chiffre** le tout avec la **clé publique** `age`. Seul le fichier chiffré sort de l'exécuteur.
+2. Le fichier `voiresto-<date>.tar.age` est déposé dans un **dépôt GitHub privé** (une « release » par sauvegarde). Le workflow relit ensuite chez GitHub la taille et l'empreinte du fichier reçu : en cas de différence, il échoue.
+3. **Rotation**, seulement après cette vérification : on garde la dernière sauvegarde de chacun des 7 derniers jours, des 4 dernières semaines et des 12 derniers mois ; la plus récente est toujours gardée ; au plus 10 suppressions par exécution (un bogue ne peut pas vider le dépôt).
+4. Pour restaurer, il faut la **clé privée** `age`. Elle n'est **jamais** dans GitHub, dans Vercel ni dans le dépôt : elle est gardée hors ligne par le propriétaire (section 5).
+
+Le dépôt du code est public : les journaux du workflow sont lisibles par tous. Ils ne contiennent donc **que des totaux** (nombre de tables, de lignes, taille). Aucun nom de table, aucune valeur, aucune adresse de base ; toute sortie d'un programme passe par un filtre qui masque mots de passe, jetons et clés (`scripts/backup/lib/scrub.mjs`).
+
+## 4. Objectifs de reprise (propositions à valider)
+
+| Objectif | Valeur proposée | Pourquoi |
+| --- | --- | --- |
+| **RPO** (perte de données acceptable) | **24 heures** (au pire environ 26 heures : GitHub peut retarder le départ d'une planification) | Une sauvegarde par jour. Les données changent peu (fiches de restaurants, menus, abonnements) |
+| **RTO** (durée de remise en service) | **4 heures** (à confirmer par l'essai de la section 9) | Création d'un projet Supabase, application des migrations, restauration, ressaisie des variables Vercel, essai de connexion et de recherche |
+
+Si l'objectif de 24 heures est trop large pour un paiement reçu juste avant une panne : le prestataire de paiement garde l'historique des transactions, et le webhook est rejouable. Pour descendre à une heure ou moins, il faut le plan Pro **et** l'option de restauration à la minute (coût à l'échelle de la section 1).
+
+## 5. Secrets, accès et clés
+
+Exception documentée à la règle « les secrets de production ne sont saisis que dans Vercel » : [../security.md](../security.md), section 17.2 (accord du propriétaire du 10/12/2026). Deux accès **limités et révocables**, saisis **par le propriétaire lui-même** dans GitHub (jamais collés dans une conversation) :
+
+| Nom | Type | Contenu | Étendue | Comment le révoquer |
+| --- | --- | --- | --- | --- |
+| `BACKUP_DB_URL` | Secret du dépôt | Chaîne de connexion d'un rôle de base **en lecture seule** (jamais `postgres`) | Lecture des tables à sauvegarder, rien d'autre | Supprimer le rôle dans la base, ou changer son mot de passe |
+| `BACKUP_REPO_TOKEN` | Secret du dépôt | Jeton à granularité fine, **limité au seul dépôt privé des copies**, droit « Contents » en écriture, expiration d'un an | Dépôt des copies seulement | GitHub, Settings, Developer settings, Fine-grained tokens, Revoke |
+| `BACKUP_REPO` | Variable (pas un secret) | `propriétaire/dépôt` du dépôt privé | n/a | n/a |
+| `BACKUP_AGE_RECIPIENT` | Variable (pas un secret) | Clé **publique** `age` (commence par `age1`) | Permet de chiffrer, jamais de déchiffrer | Générer une autre paire de clés et changer la variable |
+
+**La clé privée `age`** (ligne `AGE-SECRET-KEY-…` du fichier produit par `age-keygen`) :
+- n'est saisie nulle part en ligne, ni envoyée à personne, ni collée dans une conversation ;
+- est gardée **hors ligne**, en **deux exemplaires** à deux endroits distincts (gestionnaire de mots de passe du propriétaire, et copie papier ou clé USB rangée à part) ;
+- **sans elle, les sauvegardes sont illisibles pour toujours.** C'est voulu, mais c'est aussi le risque principal : le contrôle de la section 7 l'inclut.
+
+**Qui peut lire les copies :** le propriétaire du dépôt privé et le jeton ci-dessus (qui peut écrire, donc aussi lire). Même en cas de fuite du jeton, les fichiers restent chiffrés. **Accès journalisé :** chaque exécution du workflow est conservée dans l'onglet Actions (qui l'a lancée, quand, avec quels totaux) et la description de chaque release renvoie à son exécution ; toute suppression par la rotation est dans le journal de l'exécution. GitHub ne journalise pas les téléchargements d'un dépôt privé d'un compte personnel : l'accès aux copies est donc limité au seul propriétaire et au jeton ci-dessus (révocable à tout moment), et il ne faut jamais ajouter d'autre collaborateur à ce dépôt sans le noter ici.
+
+## 6. Mise en service (une seule fois)
+
+Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production » exige un « Oui, production » explicite du propriétaire**.
+
+| ☐ | Étape | Qui |
+| --- | --- | --- |
+| ☐ | Créer le dépôt GitHub **privé** des copies (nom proposé : `voiresto-sauvegardes`), sans README ni fichier | Propriétaire (ou l'assistant, après accord) |
+| ☐ | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
+| ☐ | Essayer le rôle de lecture seule sur la **préproduction** : droits, lecture des tables protégées par la sécurité par ligne, passage par le serveur de connexions de Supabase (IPv4) | L'assistant, sur la préproduction |
+| ☐ | Production : créer le rôle de lecture seule | L'assistant, après « Oui, production » |
+| ☐ | Créer le jeton à granularité fine limité au dépôt des copies | Propriétaire |
+| ☐ | Saisir dans GitHub (Settings, Secrets and variables, Actions) : secrets `BACKUP_DB_URL` et `BACKUP_REPO_TOKEN`, variables `BACKUP_REPO` et `BACKUP_AGE_RECIPIENT` | **Propriétaire** (jamais l'assistant) |
+| ☐ | Lancer une première exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) | Propriétaire ou assistant |
+| ☐ | Vérifier la release et jouer la **restauration complète sur la préproduction** (section 7, scénario B) | L'assistant, avec accord pour écrire sur la préproduction |
+| ☐ | Consigner date, durée et résultat dans la section 9 | L'assistant |
+
+## 7. Procédure de restauration
+
+**Avant tout :** respirer, ne rien supprimer. Une restauration **écrase** les tables de la cible. Elle ne se joue **jamais** sur la production sans décision écrite du propriétaire.
+
+**Ce qu'il faut avoir :** la sauvegarde choisie (fichier `.tar.age`), la clé privée `age`, un poste avec Node 24, Docker, l'outil `age` et ce dépôt installé (`npm ci`), les secrets de la cible.
+
+1. **Récupérer la sauvegarde** (propriétaire du dépôt privé) :
+   ```powershell
+   gh release list --repo <propriétaire>/voiresto-sauvegardes
+   gh release download backup-<horodatage> --repo <propriétaire>/voiresto-sauvegardes --pattern "*.tar.age"
+   ```
+2. **Préparer la cible.** Elle doit être **vierge** : base locale (`npm run db:reset`) ou projet hébergé dont toutes les migrations sont appliquées (`npx supabase db push --remote=<référence> --skip-vault --yes`, voir [deploiement.md](deploiement.md)). La restauration refuse une cible dont les migrations ne couvrent pas celles de la sauvegarde.
+3. **Restaurer.**
+   - Sur la base locale :
+     ```powershell
+     node scripts/backup/restore.mjs --archive voiresto-<horodatage>.tar.age --identity <chemin-de-la-cle-privee> --target local
+     ```
+   - Sur un projet hébergé (la chaîne de connexion est donnée par une variable, jamais dans la ligne de commande) :
+     ```powershell
+     $env:RESTORE_DB_URL = "<chaîne de connexion de la cible>"
+     node scripts/backup/restore.mjs --archive voiresto-<horodatage>.tar.age --identity <chemin-de-la-cle-privee> --confirm-target <référence-du-projet>
+     ```
+   - **Production :** ajouter `--allow-production`. Sans cette option **et** sans `--confirm-target` identique à la référence de l'adresse, le programme refuse avant de lire l'archive.
+4. Le programme vérifie dans l'ordre : la cible, le déchiffrement, le contenu de l'archive (aucun fichier inattendu), les empreintes du manifeste, la compatibilité des migrations, puis vide et recharge les tables **en une seule transaction** (tout ou rien), et enfin **compare le nombre de lignes de chaque table** au manifeste. Un seul écart : échec, et rien n'est modifié.
+5. **Contrôler à la main** : se connecter avec un compte connu, ouvrir un restaurant, lancer une recherche autour d'un point, ouvrir l'espace d'administration.
+6. **Scénario B, projet perdu** : créer un nouveau projet Supabase dans la même région, appliquer les migrations, restaurer comme ci-dessus, **puis** recopier les nouvelles valeurs d'URL et de clés dans Vercel (variables listées dans [environments.md](environments.md)), mettre à jour la configuration d'authentification (Site URL, Redirect URLs, SMTP : [deploiement.md](deploiement.md)), redéployer, lancer le test de fumée (`npm run smoke`), et prévenir les restaurateurs de **se reconnecter**.
+7. **Fichiers de photos** : voir la section 8.
+
+**Si la restauration échoue :** lire le message (il ne contient ni secret ni donnée), ne pas relancer en boucle. Causes fréquentes : mauvaise clé privée, archive tronquée (refaire le téléchargement), migrations manquantes sur la cible, cible non vierge pour une table que la sauvegarde ne couvre pas.
+
+## 8. Limites connues et décisions ouvertes
+
+- **Photos non sauvegardées.** Les trois buckets sont privés. Les copier demande une **clé d'accès S3 du stockage**, qui donne un accès complet à **tous** les buckets (elle ignore la sécurité par ligne et n'a pas de version en lecture seule). Cet accès dépasse les « deux accès limités » acceptés : **décision séparée du propriétaire**. En attendant, les photos perdues devraient être renvoyées par les restaurateurs (leurs fiches, elles, sont sauvegardées).
+- **Planification GitHub.** Un workflow planifié d'un dépôt **public** est désactivé après 60 jours sans activité dans le dépôt ; il peut aussi partir en retard. Le contrôle mensuel ci-dessous le détecte.
+- **Plan gratuit de Supabase.** Le projet est mis en pause après une semaine sans activité ; la base de production doit rester active. La sauvegarde passe par le serveur de connexions mutualisé de Supabase (IPv4), car la connexion directe n'est qu'en IPv6.
+- **Taille.** Le plan gratuit limite la base à 500 Mo. La sauvegarde chiffrée et compressée reste très en deçà de la limite de GitHub (2 Gio par fichier) ; voir [quotas.md](quotas.md).
+- **Rôle en lecture seule et sécurité par ligne.** Le rôle doit passer outre la sécurité par ligne pour tout lire. Vérifié sur la préproduction **avant** la production (section 6) ; si ce n'est pas possible sur l'offre gratuite, la décision reviendra au propriétaire.
+
+## 9. Journal des essais de restauration
+
+| Date | Cible | Sauvegarde utilisée | Durée | Résultat |
+| --- | --- | --- | --- | --- |
+| 10/12/2026 | Base **locale** (essai automatique `npm run test:backup`) | Sauvegarde créée par l'essai lui-même (données de départ de la pile locale : pays, géographie, tarifs, comptes d'essai) | Environ 2 minutes pour tout le cycle (sauvegarde, perte totale, restauration, contrôles) | **Réussi** : comptages de toutes les tables identiques au manifeste, relations sans orphelin, connexion avec le mot de passe d'origine, recherche de proximité (trois restaurants retrouvés), seconde restauration identique |
+| *à faire* | **Préproduction** (projet hébergé) | Sauvegarde de la production, déposée par le workflow | *à mesurer : sert à confirmer le RTO* | *à consigner* |
+
+## 10. Surveillance de la sauvegarde
+
+- **Échec d'une exécution :** GitHub envoie un e-mail au propriétaire du dépôt. Le message est le signal : ne pas le laisser sans suite.
+- **Contrôle mensuel (5 minutes)** : onglet Actions, `Sauvegarde` : dernière exécution réussie datant de moins de 48 heures ? La release la plus récente existe dans le dépôt privé ? Le jeton expire dans combien de jours (rotation **annuelle**, avant l'expiration) ? La clé privée `age` est-elle bien lisible dans ses **deux** emplacements ?
+- **Essai de restauration** : au moins **une fois par trimestre**, et après toute migration importante, sur la préproduction ; ajouter une ligne à la section 9.
+- **En cas de changement de clé `age`** : les anciennes sauvegardes restent lisibles **seulement** avec l'ancienne clé privée ; la conserver tant que ces sauvegardes existent.

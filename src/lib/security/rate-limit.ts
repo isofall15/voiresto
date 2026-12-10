@@ -179,6 +179,11 @@ export const RATE_LIMIT_RULES = {
    * du limiteur ne doit pas casser l'en-tête de l'espace restaurateur (le compteur est une commodité, pas une protection).
    */
   notificationsPoll: { name: 'notifications.poll', limit: 30, windowSeconds: 60, failureMode: 'open' },
+  /**
+   * Route de santé (phase 31) : une sonde externe l'interroge toutes les cinq minutes ; trente par minute et par adresse IP laissent
+   * plusieurs sondes et bloquent une boucle. Mode ouvert : une panne du limiteur ne doit jamais faire croire que le site est en panne.
+   */
+  health: { name: 'public.health', limit: 30, windowSeconds: 60, failureMode: 'open' },
 } as const satisfies Record<string, RateLimitRule>;
 
 // ---------------------------------------------------------------------------------------------------------
@@ -291,8 +296,9 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
  */
 export async function checkRateLimit(input: RateLimitInput): Promise<RateLimitDecision> {
   const key = buildRateLimitKey(input);
+  let decision: RateLimitDecision;
   try {
-    return await withTimeout(
+    decision = await withTimeout(
       input.limiter.consume(key, input.rule),
       input.timeoutMs ?? DEFAULT_STORE_TIMEOUT_MS,
     );
@@ -315,6 +321,17 @@ export async function checkRateLimit(input: RateLimitInput): Promise<RateLimitDe
       degraded: true,
     };
   }
+
+  // Un refus normal est journalisé (niveau « warn ») : la supervision compte ces refus et alerte en cas de pic (phase 31).
+  // Ni adresse IP en clair ni identifiant : la règle, la route et l'empreinte de l'IP suffisent à comprendre une attaque.
+  if (!decision.allowed) {
+    logger.warn('rate_limited', {
+      rule: input.rule.name,
+      route: input.route,
+      ipHash: hmacHex(input.hmacKey, `ip:${input.ip}`),
+    });
+  }
+  return decision;
 }
 
 /** Comme `checkRateLimit`, mais lève `RateLimitedError` si la requête est refusée. */

@@ -40,6 +40,7 @@ Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variab
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | Serveur | E-mails de notification de l'application (rappels, expiration), par SMTP. Facultatifs, **ensemble** : sans eux, aucun e-mail ne part ([email.md](email.md), section 4) | Nom d'hôte sans schéma ni chemin ; port 1 à 65535 ; adresse d'expéditeur seule |
 | `SMTP_SECURE` | Serveur | `true` (TLS dès la connexion) ou `false` (STARTTLS) ; absente : `true` si le port est 465 | `true` ou `false` |
 | `SMTP_USER`, `SMTP_PASSWORD` | `SMTP_PASSWORD` : **Secret** | Compte du serveur SMTP, **ensemble** (un serveur de test local n'en demande pas) | Aucun caractère de contrôle ; 256 caractères au plus |
+| `ALERT_EMAIL_TO` | Serveur (adresse personnelle : jamais journalisée) | Destinataires des alertes d'exploitation par e-mail (phase 31, [supervision.md](supervision.md)). Facultative : sans elle, aucune alerte n'est envoyée et les erreurs restent dans les journaux. **Exige** `SMTP_HOST`, `SMTP_PORT` et `SMTP_FROM` | Une à trois adresses e-mail séparées par des virgules ; 400 caractères au plus |
 
 Règles de sécurité appliquées par le code :
 

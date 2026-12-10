@@ -32,8 +32,8 @@
     "db:types": "node scripts/db-types.mjs",
     "db:types:check": "node scripts/db-types.mjs --check",
     "db:lint": "node scripts/db-lint.mjs",
-    "test": "npm run guard:env && vitest run --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\"",
-    "test:coverage": "npm run guard:env && vitest run --coverage --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.reporter=text-summary --coverage.reporter=json-summary --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\"",
+    "test": "npm run guard:env && vitest run --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\" --exclude \"tests/backup/**\"",
+    "test:coverage": "npm run guard:env && vitest run --coverage --coverage.include=\"src/**/*.{ts,tsx}\" --coverage.reporter=text-summary --coverage.reporter=json-summary --exclude tests/security/build-output.test.ts --exclude tests/security/client-bundle.test.ts --exclude \"tests/supabase/**\" --exclude \"tests/backup/**\"",
     "test:load": "npm run guard:env && playwright test -c tests/performance/load.config.ts",
     "check:sync": "node scripts/check-repo-sync.mjs",
     "check:dependencies": "node scripts/verify-dependencies.mjs",
@@ -41,9 +41,10 @@
     "test:build-output": "npm run guard:env && vitest run tests/security/build-output.test.ts tests/security/client-bundle.test.ts",
     "test:supabase": "npm run guard:env && vitest run tests/supabase --no-file-parallelism",
     "test:e2e": "npm run guard:env && playwright test",
+    "test:backup": "npm run guard:env && vitest run tests/backup --no-file-parallelism",
     "test:db": "npm run guard:env && node scripts/test-db.mjs",
     "test:db:fast": "npm run guard:env && node scripts/test-db.mjs --no-reset",
-    "check": "npm run scan:secrets && npm run lint && npm run typecheck && npm run check:translations && npm test && npm run build && npm run test:build-output && npm run db:types:check && npm run db:lint && npm run test:supabase && npm run test:db"
+    "check": "npm run scan:secrets && npm run lint && npm run typecheck && npm run check:translations && npm test && npm run build && npm run test:build-output && npm run db:types:check && npm run db:lint && npm run test:supabase && npm run test:db && npm run test:backup"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

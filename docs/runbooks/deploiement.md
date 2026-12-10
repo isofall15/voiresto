@@ -24,7 +24,7 @@ poste de travail ──git push (branche)──> GitHub ──> intégration con
 | Préproduction | `staging` | Projet Supabase de préproduction | Vercel, portée « Preview » |
 | Production | `production` | Projet Supabase de production | Vercel, portée « Production » |
 
-Règles qui ne changent jamais : un projet Supabase par environnement ; les secrets de production ne sont **saisis que dans Vercel** (jamais dans GitHub, jamais dans le dépôt) ; la clé de service (`SUPABASE_SERVICE_ROLE_KEY`) n'existe que côté serveur ; au démarrage, l'application vérifie la présence et le format de chaque variable (`src/lib/env`) et **refuse de démarrer** sinon (HTTPS obligatoire hors poste local).
+Règles qui ne changent jamais : un projet Supabase par environnement ; les secrets de production ne sont **saisis que dans Vercel** (jamais dans le dépôt ; dans GitHub, **seulement les deux accès limités et révocables de la sauvegarde nocturne**, exception décidée par le propriétaire le 10/12/2026 : [restauration.md](restauration.md), section 5, et [../security.md](../security.md), section 17.2) ; la clé de service (`SUPABASE_SERVICE_ROLE_KEY`) n'existe que côté serveur ; au démarrage, l'application vérifie la présence et le format de chaque variable (`src/lib/env`) et **refuse de démarrer** sinon (HTTPS obligatoire hors poste local).
 
 ## 2. État réel au 10 décembre 2026
 
@@ -109,7 +109,7 @@ Les migrations sont des fichiers versionnés dans `supabase/migrations/`. **Jama
 
 Ne jamais lancer `supabase config push` : le fichier `supabase/config.toml` contient des réglages locaux qui écraseraient ceux du projet hébergé.
 
-**Pourquoi pas un job GitHub ?** Appliquer les migrations depuis GitHub demanderait de confier à GitHub le mot de passe de la base de production ou un jeton d'accès Supabase, ce qui contredit la règle « secrets de production uniquement dans Vercel ». La procédure ci-dessus est donc lancée depuis un poste de confiance. Si le propriétaire préfère un job GitHub, il faudra un environnement GitHub protégé avec approbation manuelle : décision à prendre séparément.
+**Pourquoi pas un job GitHub ?** Appliquer les migrations depuis GitHub demanderait de confier à GitHub le mot de passe de la base de production ou un jeton d'accès Supabase, ce qui contredit la règle « secrets de production uniquement dans Vercel ». La procédure ci-dessus est donc lancée depuis un poste de confiance. Si le propriétaire préfère un job GitHub, il faudra un environnement GitHub protégé avec approbation manuelle : décision à prendre séparément. **Exception depuis la phase 31 :** la sauvegarde nocturne ne confie à GitHub qu'un rôle de base **en lecture seule** (il ne peut rien modifier ni migrer) et un jeton limité au dépôt privé des copies, jamais le mot de passe de l'administrateur de la base ni un jeton Supabase. Les migrations restent lancées depuis le poste de confiance.
 
 **Ordre de la base et du code.** Une migration qui ne retire rien à l'ancien code (ajout de table, de colonne, de fonction) s'applique **avant** l'envoi du code. Une migration qui **retire un droit ou une fonction que l'ancien code utilise** (cas de la correction F7 du 10/12/2026) s'applique **dans la même minute** que l'envoi du code : d'abord la simulation, puis l'application, puis immédiatement `git push`.
 
@@ -158,7 +158,7 @@ Ces gestes se font dans les tableaux de bord : je ne peux pas y cliquer. Les li
 
 ### 6.1 GitHub
 
-☐ **Vérifier que GitHub n'a aucun secret.** Dépôt, **Settings**, **Secrets and variables**, **Actions** : les trois listes (secrets, variables, secrets d'environnement) doivent être **vides**. Le workflow n'utilise aucun secret.
+☐ **Vérifier les secrets de GitHub.** Dépôt, **Settings**, **Secrets and variables**, **Actions** : les trois listes (secrets, variables, secrets d'environnement) ne contiennent **que** les entrées de la sauvegarde nocturne (phase 31) : secrets `BACKUP_DB_URL` et `BACKUP_REPO_TOKEN`, variables `BACKUP_REPO` et `BACKUP_AGE_RECIPIENT`, aucun secret d'environnement. **Avant la mise en service de la sauvegarde, les trois listes sont vides.** Toute autre entrée est anormale (la supprimer et en chercher l'origine). Le workflow d'intégration continue n'utilise aucun secret ; seul le workflow « Sauvegarde » (déclenché par planification ou à la main, branche `main` seulement) en reçoit.
 
 ☑ **Protection de `main`** : en place depuis le 10/12/2026 (section 3). À revérifier de temps en temps : Settings, Rules, Rulesets, « main protégée » **Active** ; en cas de doute, `gh api repos/isofall15/voiresto/rules/branches/main` doit lister `deletion`, `non_fast_forward`, `pull_request` et `required_status_checks` (les trois contrôles).
 
