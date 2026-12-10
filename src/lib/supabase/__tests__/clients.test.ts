@@ -33,6 +33,8 @@ const local = {
 const staging = {
   ...local,
   APP_ENV: 'staging',
+  // Phase 30 : HTTPS obligatoire hors poste local (adresse du site comprise).
+  NEXT_PUBLIC_SITE_URL: 'https://preprod.exemple.test',
   NEXT_PUBLIC_SUPABASE_URL: 'https://stagingproject.supabase.co',
 };
 

@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "check:translations": "node scripts/check-translations.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
     "geo:build": "node scripts/geo/build.mjs",
     "geo:check": "node scripts/geo/check-quality.mjs",
     "geo:bounds": "node scripts/geo/build-country-bounds.mjs",

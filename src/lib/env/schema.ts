@@ -391,6 +391,16 @@ export function validateEnvironment(
     );
   }
 
+  // HTTPS obligatoire dès que l'application n'est plus sur un poste local (phase 30) : l'adresse du site (liens, retours de
+  // connexion, e-mails) et celle de Supabase ne peuvent pas être en clair en préproduction ni en production.
+  if (client.success && server.success && server.data.APP_ENV !== 'local') {
+    for (const name of ['NEXT_PUBLIC_SITE_URL', 'NEXT_PUBLIC_SUPABASE_URL'] as const) {
+      if (new URL(client.data[name]).protocol !== 'https:') {
+        issues.push(`${name} : HTTPS obligatoire en préproduction et en production`);
+      }
+    }
+  }
+
   // La double authentification des administrateurs ne se désactive jamais hors d'un poste de développement ou de test.
   if (
     server.success &&

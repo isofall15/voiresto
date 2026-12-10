@@ -7,6 +7,7 @@ Scripts d'outillage : vérification des dépendances, des traductions et de l'en
 | `db-types.mjs` | `npm run db:types` : génère `src/lib/supabase/database.types.ts` (`--check` : échoue s'il est périmé). |
 | `db-lint.mjs` | `npm run db:lint` : `supabase db lint` sur les schémas `public` et `private` ; échoue au moindre avertissement. |
 | `scan-secrets.mjs` | `npm run scan:secrets` : cherche des secrets dans l'historique Git complet et l'arbre de travail. |
+| `smoke-test.mjs` | `npm run smoke -- <adresse>` : test de fumée post-déploiement (requêtes de lecture seulement : pages, en-têtes de sécurité, HTTPS, tâche planifiée fermée, aucun secret dans le code du navigateur). Voir `docs/runbooks/deploiement.md`, section 5.3. |
 | `check-translations.mjs` | Cohérence des fichiers de traduction. |
 | `brand/` | Génération et contrôle des ressources de marque. |
 | `test-db.mjs` | `npm run test:db` : recrée la base de zéro (`supabase db reset`), puis lance les tests pgTAP (`supabase test db`) ; `--no-reset` pour itérer. Rejoue au plus deux fois une erreur de connexion passagère, jamais un vrai échec. |

@@ -260,6 +260,40 @@ describe('validateEnvironment : cohérence entre environnements', () => {
 
     expect(error.message).toContain('NODE_ENV=production');
   });
+
+  // Phase 30 : HTTPS obligatoire dès que l'application n'est plus sur un poste local (HSTS, témoins Secure, adresses de retour).
+  describe('HTTPS obligatoire hors poste local', () => {
+    const remote = {
+      ...valid,
+      NEXT_PUBLIC_SITE_URL: 'https://preprod.exemple.test',
+      NEXT_PUBLIC_SUPABASE_URL: 'https://preprod.supabase.co',
+    };
+
+    it.each(['staging', 'production'])('accepte %s avec des adresses HTTPS', (appEnv) => {
+      const url = appEnv === 'production' ? 'https://prodproject.supabase.co' : remote.NEXT_PUBLIC_SUPABASE_URL;
+      expect(() => validateEnvironment({ ...remote, APP_ENV: appEnv, NEXT_PUBLIC_SUPABASE_URL: url })).not.toThrow();
+    });
+
+    it.each(['staging', 'production'])('refuse l’adresse du site en HTTP en %s', (appEnv) => {
+      const url = appEnv === 'production' ? 'https://prodproject.supabase.co' : remote.NEXT_PUBLIC_SUPABASE_URL;
+      const error = failure({ ...remote, APP_ENV: appEnv, NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SITE_URL: 'http://www.exemple.test' });
+
+      expect(error.message).toContain('NEXT_PUBLIC_SITE_URL');
+      expect(error.message).toContain('HTTPS');
+    });
+
+    it('refuse l’adresse de Supabase en HTTP en préproduction', () => {
+      const error = failure({ ...remote, APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: 'http://preprod.supabase.co' });
+
+      expect(error.message).toContain('NEXT_PUBLIC_SUPABASE_URL');
+      expect(error.message).toContain('HTTPS');
+    });
+
+    it('garde le HTTP sur un poste local (développement et tests)', () => {
+      expect(() => validateEnvironment(valid)).not.toThrow();
+      expect(valid.NEXT_PUBLIC_SITE_URL.startsWith('http://')).toBe(true);
+    });
+  });
 });
 
 describe('messages d’erreur : jamais de valeur', () => {

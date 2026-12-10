@@ -23,7 +23,7 @@ Le modèle est `.env.example` (noms seulement, aucune valeur). Toutes les variab
 | Variable | Visibilité | Rôle | Règle de validation |
 | --- | --- | --- | --- |
 | `APP_ENV` | Serveur | Environnement déclaré (`local`, `staging`, `production`). `NODE_ENV` vaut `production` en préproduction comme en production : seule cette variable les distingue | L'une des trois valeurs |
-| `NEXT_PUBLIC_SITE_URL` | **Publique** | Adresse du site | URL http ou https |
+| `NEXT_PUBLIC_SITE_URL` | **Publique** | Adresse du site | URL http ou https en local ; **https obligatoire** en préproduction et en production (refusée au démarrage sinon, phase 30) |
 | `NEXT_PUBLIC_SUPABASE_URL` | **Publique** | Adresse de l'API du projet Supabase de l'environnement | URL http ou https |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Publique** | Clé publique (rôle `anon`). Sa sécurité repose sur la RLS | 20 caractères au moins ; refusée si c'est une clé secrète |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | Clé secrète qui contourne la RLS (`src/lib/supabase/admin.ts` uniquement) | 20 caractères au moins ; refusée si c'est la clé publique |
@@ -186,7 +186,9 @@ Le workflow `.github/workflows/ci.yml` utilise l'environnement `local` :
 - la tâche de vérification (lint, types, tests, build) reçoit des **valeurs fictives** (clairement identifiables, sans aucune valeur réelle) pour que la validation du build passe ;
 - les tâches « Tests de base de données » et « Tests de parcours » démarrent Supabase local (`supabase start`), génèrent les variables avec `node scripts/write-local-env.mjs --github-env` (les secrets sont masqués dans les journaux) et lancent leurs tests.
 
-Aucun secret réel n'est nécessaire ni présent dans GitHub pour l'intégration continue.
+Aucun secret réel n'est nécessaire ni présent dans GitHub pour l'intégration continue (un test, `tests/security/ci-workflow.test.ts`, échoue si le workflow référence un secret GitHub).
+
+À partir de la phase 30, la tâche de vérification analyse les secrets **deux fois** : par le script du dépôt (`npm run scan:secrets`), puis par **gitleaks** (version 8.30.1 et empreinte SHA-256 de l'archive officielle figées dans le workflow ; configuration `.gitleaks.toml` : règles par défaut, deux exceptions étroites pour les valeurs d'essai des tests). Elle lance aussi `npm audit --audit-level=high`. Le déploiement de bout en bout, la protection de la branche `main`, les gestes dans les tableaux de bord et le test de fumée post-déploiement sont décrits dans [deploiement.md](deploiement.md) ; le retour à une version stable dans [rollback.md](rollback.md) ; le domaine dans [dns.md](dns.md).
 
 ## 7. Tests qui protègent la séparation
 

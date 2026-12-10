@@ -1,0 +1,241 @@
+# Déploiement : de l'ordinateur à la production
+
+- **Statut :** rédigé en phase 30 (préparation du déploiement de production).
+- **Date :** 10 décembre 2026.
+- **Documents liés :** [environments.md](environments.md) (variables, garde-fou, journal des poussées de migrations), [rollback.md](rollback.md) (retour à une version stable), [dns.md](dns.md) (domaine et HTTPS), [email.md](email.md) (SMTP), [cron.md](cron.md) (tâche planifiée), [../security.md](../security.md).
+
+Ce guide dit **quoi lancer, dans quel ordre, et qui clique où**. Tout ce qui peut s'automatiser l'est par des commandes ; ce qui demande les tableaux de bord (GitHub, Vercel, Supabase, DNS) est décrit pas à pas dans la section 6, à suivre par le propriétaire du projet. Une case à cocher (☐) marque chaque geste manuel ; la date de réalisation se note dans le journal de la section 9.
+
+## 1. Vue d'ensemble
+
+```text
+poste de travail ──git push──> GitHub (branche main) ──> intégration continue (GitHub Actions)
+                                     │
+                                     └──> Vercel : construit et déploie
+                                            • branche main            -> PRODUCTION  (www.voiresto.com, base Supabase de production)
+                                            • autre branche ou PR     -> PRÉPRODUCTION (adresse d'aperçu, base Supabase de préproduction)
+```
+
+| Environnement | `APP_ENV` | Base | Variables |
+| --- | --- | --- | --- |
+| Local | `local` | Pile Supabase locale | `.env.local`, jamais versionné |
+| Préproduction | `staging` | Projet Supabase de préproduction | Vercel, portée « Preview » |
+| Production | `production` | Projet Supabase de production | Vercel, portée « Production » |
+
+Règles qui ne changent jamais : un projet Supabase par environnement ; les secrets de production ne sont **saisis que dans Vercel** (jamais dans GitHub, jamais dans le dépôt) ; la clé de service (`SUPABASE_SERVICE_ROLE_KEY`) n'existe que côté serveur ; au démarrage, l'application vérifie la présence et le format de chaque variable (`src/lib/env`) et **refuse de démarrer** sinon (HTTPS obligatoire hors poste local).
+
+## 2. État réel au 10 décembre 2026
+
+| Sujet | État | Conséquence |
+| --- | --- | --- |
+| Intégration continue | En place (`.github/workflows/ci.yml`) : secrets (script du dépôt puis gitleaks), dépendances, `npm audit`, lint, types, traductions, tests, build, base de données (pgTAP), parcours | Une erreur rend la vérification rouge |
+| Protection de la branche `main` | **Impossible aujourd'hui** : le dépôt est privé sur l'offre gratuite de GitHub, qui répond « Upgrade to GitHub Pro or make this repository public to enable this feature » | La poussée directe sur `main` reste possible, et Vercel déploie **sans attendre** la fin de l'intégration continue. **Décision du propriétaire en attente** (section 3) |
+| Déploiement continu | En place : Vercel déploie `main` en production | Voir la section 4 |
+| Préproduction | Projet Supabase distinct en place, **non à jour** : il n'a pas les migrations des phases 20 à 29 | À mettre à niveau (section 5) avant tout essai ; aucun aperçu n'a été vérifié |
+| Production | En ligne ; test de fumée du 10/12/2026 : 14 vérifications sur 14 réussies | Voir le journal (section 9) |
+| Domaine | `voiresto.com` redirige vers `www.voiresto.com` ; HTTP redirige vers HTTPS (308) ; HSTS d'un an avec sous-domaines | Voir [dns.md](dns.md) |
+
+## 3. Protéger la branche `main` : le choix à faire
+
+Constat vérifié le 10/12/2026 par l'interface de GitHub : sur un dépôt **privé** de l'offre gratuite, ni la protection de branche ni les « rulesets » ne sont disponibles. Trois voies :
+
+| Voie | Ce que cela donne | Coût et effets |
+| --- | --- | --- |
+| **A. Passer à GitHub Pro** | Protection de `main` : fusion seulement par demande de fusion (« pull request ») dont les trois vérifications sont vertes ; plus de poussée directe ; Vercel ne déploie alors que du code déjà vérifié | Payant ; change la façon de travailler (on pousse une branche, on ouvre une demande de fusion, on attend le vert, on fusionne) |
+| **B. Déployer par GitHub Actions après le vert** | Vercel cesse de déployer `main` tout seul ; un job de déploiement ne part qu'après les vérifications | Gratuit, mais exige un **jeton Vercel dans les secrets GitHub**, ce qui s'écarte de la règle « aucun secret de production dans GitHub ». Non retenu sans accord explicite |
+| **C. Rester ainsi, avec discipline** | `npm run check` en local avant chaque envoi, intégration continue lue après l'envoi, [retour arrière](rollback.md) prêt | Gratuit ; le seul garde-fou est humain |
+
+Tant qu'aucune voie n'est choisie, la voie C s'applique. Le pas à pas de la voie A est à la section 6.1.
+
+## 4. Avant chaque déploiement : les commandes de vérification
+
+À lancer à la racine du projet, dans cet ordre. **Si l'une échoue, on ne déploie pas.**
+
+```powershell
+npm ci
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+La vérification complète, qui ajoute les traductions, la sortie du build, les types de la base, le contrôle de la base et les tests de base de données, est :
+
+```powershell
+npm run check
+```
+
+Elle dure environ sept minutes. Les parcours de navigateur (`npm run test:e2e`) durent une demi-heure : l'intégration continue les lance, et on les lance en local pour les changements qui touchent les pages ou les formulaires.
+
+Ce que l'intégration continue refait à chaque envoi sur `main` (`.github/workflows/ci.yml`) : analyse des secrets de **tout l'historique** par le script du dépôt (`npm run scan:secrets`) puis par **gitleaks** (version et empreinte figées, configuration `.gitleaks.toml`), contrôle des dépendances, `npm audit --audit-level=high`, lint, types, traductions, tests, build et sortie du build ; puis, séparément, Supabase local avec les tests de base de données, et les parcours de navigateur. Toute étape en erreur arrête le job.
+
+## 5. Déployer
+
+### 5.1 La base de données d'abord (si une migration est en attente)
+
+Les migrations sont des fichiers versionnés dans `supabase/migrations/`. **Jamais de modification à la main dans la console Supabase** : tout changement de schéma est un fichier de migration, testé en local (`npm run db:reset` puis `npm run test:db`), relu, puis appliqué par la même commande partout. La procédure est reproductible par n'importe qui qui a le dépôt et le droit d'écrire dans le projet :
+
+1. Se placer sur le **commit exact** à déployer (`git status` propre, `git log -1`).
+2. Désigner la cible **par sa référence, sa région et son organisation**, jamais par l'étiquette « production » de la CLI (elle s'affiche pour les deux projets). `npx supabase projects list` donne les références ; le projet nommé « voiresto » en `eu-west-1` est la production. Les références ne sont pas écrites dans le dépôt.
+3. Simuler, et **relire la liste** : doit être exactement celle attendue.
+
+   ```powershell
+   npx supabase db push --remote=<référence> --dry-run --skip-vault
+   ```
+
+4. Obtenir l'**accord explicite** du propriétaire pour cette cible et cette liste (pour la production : une réponse « Oui, production » à une question précise).
+5. Appliquer :
+
+   ```powershell
+   npx supabase db push --remote=<référence> --skip-vault --yes
+   ```
+
+6. Contrôler en lecture seule (un fichier de contrôle SQL par migration importante, par exemple `scripts/cron/hosted-check.sql`) :
+
+   ```powershell
+   npx supabase db query --remote=<référence> --read-only --file <fichier-de-contrôle.sql>
+   ```
+
+7. Supprimer le fichier de liaison local laissé par la CLI (`supabase/.temp/linked-project.json`) et **consigner** l'opération dans [environments.md](environments.md), section 9.
+
+Ne jamais lancer `supabase config push` : le fichier `supabase/config.toml` contient des réglages locaux qui écraseraient ceux du projet hébergé.
+
+**Pourquoi pas un job GitHub ?** Appliquer les migrations depuis GitHub demanderait de confier à GitHub le mot de passe de la base de production ou un jeton d'accès Supabase, ce qui contredit la règle « secrets de production uniquement dans Vercel ». La procédure ci-dessus est donc lancée depuis un poste de confiance. Si le propriétaire préfère un job GitHub, il faudra un environnement GitHub protégé avec approbation manuelle : décision à prendre séparément.
+
+**Ordre de la base et du code.** Une migration qui ne retire rien à l'ancien code (ajout de table, de colonne, de fonction) s'applique **avant** l'envoi du code. Une migration qui **retire un droit ou une fonction que l'ancien code utilise** (cas de la correction F7 du 10/12/2026) s'applique **dans la même minute** que l'envoi du code : d'abord la simulation, puis l'application, puis immédiatement `git push`.
+
+### 5.2 Le code
+
+```powershell
+git push origin main
+```
+
+Vercel construit puis déploie (`next build`, régions et tâche planifiée de `vercel.json`). Suivre le déploiement dans Vercel (onglet **Deployments**) jusqu'à « Ready ». Le build **échoue** si une variable d'environnement manque ou est invalide : le message cite le nom de la variable, jamais sa valeur.
+
+### 5.3 Le test de fumée
+
+Le script `scripts/smoke-test.mjs` (`npm run smoke`) ne fait que des requêtes de lecture. Il vérifie : accueil (français et anglais), recherche, connexion, liste des pays, plan du site et `robots.txt`, espace privé fermé sans session, **tâche planifiée fermée sans secret (401)**, page de conception interne non exposée, page inconnue en 404 sans trace d'erreur, en-têtes de sécurité (HSTS, politique de contenu, témoins `Secure`), HTTP redirigé vers HTTPS, **aucun secret dans le code envoyé au navigateur**, aucune carte de débogage publique.
+
+Production :
+
+```powershell
+npm run smoke -- https://www.voiresto.com
+```
+
+Préproduction (adresse d'aperçu de Vercel). Les aperçus sont protégés par « Vercel Authentication » : le script a besoin du jeton « Protection Bypass for Automation » (section 6.2). **Saisir le jeton dans son propre terminal, jamais dans une conversation, jamais dans un fichier** :
+
+```powershell
+$env:VERCEL_AUTOMATION_BYPASS_SECRET = Read-Host "Jeton de contournement"
+npm run smoke -- https://<adresse-de-l-aperçu> --production-host <hôte-du-projet-Supabase-de-production>
+```
+
+L'option `--production-host` ajoute une vérification : le code de la préproduction ne doit **contenir aucune adresse de la base de production** (séparation des environnements). Le jeton n'est envoyé qu'au site testé, en HTTPS, et n'est jamais affiché. Code de sortie : 0 si tout passe, 1 sinon.
+
+### 5.4 Décision « on garde » ou « on revient »
+
+| Constat | Décision |
+| --- | --- |
+| Test de fumée vert, déploiement « Ready », pas d'erreur dans les journaux Vercel | On garde |
+| Une vérification du test de fumée échoue, ou une page principale est en erreur | [Retour arrière](rollback.md) immédiat, puis on cherche la cause |
+| Un secret apparaît dans le code envoyé au navigateur | Retour arrière **et** changement du secret concerné (il est compromis) |
+
+## 6. Gestes manuels : pas à pas (par le propriétaire)
+
+Ces gestes se font dans les tableaux de bord : je ne peux pas y cliquer. Les libellés sont ceux des interfaces ; si l'un a changé de nom, chercher son voisin le plus proche et le signaler.
+
+### 6.1 GitHub
+
+☐ **Vérifier que GitHub n'a aucun secret.** Dépôt, **Settings**, **Secrets and variables**, **Actions** : les trois listes (secrets, variables, secrets d'environnement) doivent être **vides**. Le workflow n'utilise aucun secret.
+
+☐ **Protéger `main` (voie A de la section 3, après passage à GitHub Pro).** Dépôt, **Settings**, **Branches** (ou **Rules**, **Rulesets**), **Add rule** (ou **New branch ruleset**), nom de branche `main` :
+
+1. Cocher **Require a pull request before merging**.
+2. Cocher **Require status checks to pass before merging** et **Require branches to be up to date before merging**, puis ajouter les trois vérifications exactes : `Lint, types, tests et build`, `Supabase local, types et tests de base de données (pgTAP)`, `Tests de parcours (Playwright)`.
+3. Cocher **Block force pushes** et **Restrict deletions**.
+4. Enregistrer (**Create** ou **Save changes**).
+
+Effet : on ne pousse plus sur `main` ; on pousse une branche, on ouvre une demande de fusion, on attend le vert, on fusionne. Vercel construit en plus un aperçu de chaque branche.
+
+☐ **Le dépôt a été renommé** (`nearesto` devient `voiresto` ; l'ancienne adresse redirige encore). Mettre à jour l'adresse de l'origine sur l'ordinateur : `git remote set-url origin https://github.com/isofall15/voiresto.git`, puis vérifier dans Vercel (6.2) que la liaison suit.
+
+### 6.2 Vercel
+
+☐ **Liaison à GitHub.** Projet, **Settings**, **Git** : le dépôt connecté est le bon ; **Production Branch** = `main` ; les déploiements des autres branches (aperçus) sont actifs.
+
+☐ **Variables d'environnement.** Projet, **Settings**, **Environment Variables**. Pour **chaque** variable de la liste de [environments.md](environments.md) (section 2) : choisir les portées. Une variable de production n'a **que** la portée « Production » ; une variable de préproduction n'a **que** la portée « Preview ».
+
+| Variable | Production | Preview (préproduction) |
+| --- | --- | --- |
+| `APP_ENV` | `production` | `staging` |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.voiresto.com` | l'adresse de l'aperçu ou du sous-domaine de préproduction, en HTTPS |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | projet de **production** | projet de **préproduction** |
+| `SUPABASE_SERVICE_ROLE_KEY` | clé de service du projet de production | clé de service du projet de préproduction |
+| `PRODUCTION_SUPABASE_URLS` | adresse du projet de production | **la même** (c'est la liste que le garde-fou interdit à la préproduction) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | base de limitation de débit de production | base distincte |
+| `CRON_SECRET` | secret propre à la production (32 caractères au moins) | inutile (la tâche ne tourne pas sur les aperçus) |
+| `SECURITY_HMAC_KEY` | clé propre à la production | clé propre à la préproduction |
+| `SMTP_*` | service d'envoi de production | service d'essai |
+| `PAYMENT_PROVIDERS` | vide tant que les paiements ne sont pas ouverts | vide, ou `mock` |
+
+Pour chaque secret, activer l'option **Sensitive** si Vercel la propose (la valeur n'est alors plus lisible après coup). **Ne jamais copier un secret d'un environnement vers l'autre.** Après tout changement de variable : **redéployer**.
+
+☐ **Protection des aperçus.** **Settings**, **Deployment Protection** : **Vercel Authentication** reste activée pour les aperçus (les adresses d'aperçu demandent une connexion Vercel) ; la production reste publique. Pour le test de fumée de préproduction : même page, section **Protection Bypass for Automation**, créer un secret (un nom parlant, par exemple « essai-deploiement »). Vercel le met dans la variable `VERCEL_AUTOMATION_BYPASS_SECRET` des déploiements ; **le copier directement dans son terminal** (section 5.3). Régénérer ou supprimer ce secret invalide les déploiements précédents.
+
+☐ **Version de Node.** **Settings**, **General**, **Node.js Version** : la même que `.nvmrc` du dépôt.
+
+☐ **Tâche planifiée.** **Settings**, **Cron Jobs** : une tâche `/api/cron/expire-subscriptions`, « At 03:00 AM UTC » (une fois par jour, seule fréquence permise par l'offre gratuite). `CRON_SECRET` existe en Production : Vercel l'envoie dans l'en-tête `Authorization` ; sans lui la route répond 401 (le test de fumée le contrôle). Détails dans [cron.md](cron.md).
+
+### 6.3 Supabase, projet de production
+
+Console du projet « voiresto » (région `eu-west-1`). **Vérifier le nom du projet et la région en haut de l'écran avant chaque réglage.** Mêmes réglages, ensuite, pour la préproduction (avec ses propres valeurs).
+
+☐ **Adresses autorisées.** **Authentication**, **URL Configuration** :
+- **Site URL** : `https://www.voiresto.com`.
+- **Redirect URLs** : seulement `https://www.voiresto.com` (le site n'utilise ni lien magique ni retour d'un fournisseur externe : l'inscription et la réinitialisation se font par un **code** saisi sur le site). Aucun joker (`*`), aucune adresse `localhost`, aucun autre domaine.
+
+☐ **Confirmations.** **Authentication**, **Sign In / Providers** (ou **Providers**), **Email** : **Confirm email** activé ; longueur minimale du mot de passe **8** avec lettres et chiffres. **Phone** : **Confirm phone** **activé** même si le téléphone n'est pas utilisé (constat F4 : sans lui, le service répond « ce compte existe déjà » à l'inscription, ce qui révèle les comptes) ; l'inscription par téléphone reste fermée.
+
+☐ **Durée du jeton.** **Authentication**, **Sessions** (ou **JWT Keys / Settings**) : **JWT expiry** à **900** secondes (constat F5). La rotation des jetons de rafraîchissement reste active.
+
+☐ **Limites de débit.** **Authentication**, **Rate Limits** (constat F1). Relever les valeurs affichées et les noter dans le journal. Valeurs de départ prudentes (celles d'origine de Supabase, **à ne pas relever**) : connexions et inscriptions **30 par 5 minutes et par adresse IP**, vérifications de code **30 par 5 minutes et par adresse IP**, renouvellements de session 150 par 5 minutes. La limite d'envoi d'e-mails par heure doit être **cohérente avec le trafic attendu** une fois le SMTP personnalisé actif. Attention : le site appelle lui aussi ce service ; des limites trop basses bloqueraient de vrais utilisateurs. Si une protection plus forte est voulue : défi anti-robot (décision séparée, voir le rapport de la campagne d'attaque, constat F8).
+
+☐ **E-mails.** **Authentication**, **Emails**, **SMTP Settings** : SMTP personnalisé **actif**, expéditeur « Voiresto » sur le domaine vérifié, port 587 (STARTTLS) ou 465 selon le prestataire. Modèles d'e-mail et essai : [email.md](email.md), sections 3 et 4. Un essai d'inscription **réelle** (adresse de confiance, code reçu et saisi) valide l'ensemble.
+
+☐ **Double authentification.** **Authentication**, **Multi-Factor** (ou **Sign In / Providers**) : **TOTP** activé pour l'enrôlement **et** la vérification (les administrateurs s'enrôlent avec une application d'authentification) ; **Phone** désactivé. Le compte superadministrateur a son propre enrôlement : [admin-bootstrap.md](admin-bootstrap.md).
+
+☐ **Clés.** **Project Settings**, **API** (ou **API Keys**) : la clé **service_role** (ou « secret ») n'existe que dans les variables de Vercel (portée Production) ; la clé publique (« anon » ou « publishable ») est la seule à figurer dans les variables `NEXT_PUBLIC_*`. Le test de fumée et `npm run test:build-output` vérifient qu'aucune clé secrète ne se trouve dans le code envoyé au navigateur. En cas de doute sur une fuite : générer de nouvelles clés dans Supabase, les saisir dans Vercel, redéployer.
+
+☐ **Journal.** Noter dans [environments.md](environments.md) (section 9) la date de chaque réglage et la valeur non secrète relevée (jamais une clé, un mot de passe ou un code).
+
+### 6.4 Domaine et DNS
+
+Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
+
+## 7. Fichiers de configuration (état au 10/12/2026)
+
+| Fichier | Rôle | Remarque |
+| --- | --- | --- |
+| `package.json`, `package-lock.json` | Dépendances exactes (`save-exact`), scripts (`check`, `smoke`, `scan:secrets`…) | `npm ci` : installation strictement conforme au verrou |
+| `.npmrc`, `.nvmrc` | Versions exactes ; paquets publiés depuis 7 jours au moins ; version de Node | Même Node que Vercel |
+| `next.config.ts` | Validation de l'environnement au démarrage, en-têtes de sécurité dont HSTS, redirections de langue | HSTS d'un an avec sous-domaines, **sans préchargement** |
+| `vercel.json` | Région `dub1` (celle de la base de production), tâche planifiée quotidienne à 03:00 UTC | Test : `tests/security/vercel-config.test.ts` |
+| `tsconfig.json`, `postcss.config.mjs`, `eslint.config.mjs` | TypeScript strict, Tailwind, règles de qualité et frontières entre fonctionnalités | |
+| `.gitignore`, `.vercelignore` | Aucun fichier `.env*` versionné ; `docs/`, `tests/`, `prompts/` jamais envoyés à Vercel | |
+| `.env.example` | Noms de variables, **aucune valeur** | Test : `tests/security/deployment-config.test.ts` (parité avec la validation) |
+| `.gitleaks.toml` | Règles gitleaks par défaut + deux exceptions étroites (valeurs d'essai des tests) | Test : `tests/security/ci-workflow.test.ts` |
+| `supabase/config.toml` | Pile **locale** uniquement | Jamais poussé vers un projet hébergé |
+| PWA (`public/`, `scripts/pwa/`) | Service worker et manifeste | [pwa.md](pwa.md) |
+
+## 8. Ce qui reste hors de portée de ce poste
+
+- Les gestes de la section 6 (tableaux de bord) : à faire par le propriétaire, un par un, avec sa date au journal.
+- La **préproduction** à mettre à niveau puis à vérifier (section 2).
+- Le **préchargement HSTS** : seulement avec l'accord écrit du propriétaire ([dns.md](dns.md), section 5).
+- Le choix de la voie de protection de `main` (section 3).
+
+## 9. Journal des déploiements et réglages
+
+| Date | Cible | Opération | Résultat |
+| --- | --- | --- | --- |
+| 10/12/2026 | Production | Migrations F3 et F7, envoi du code (commit 652de7a) | Six contrôles de la base sur six ; voir [environments.md](environments.md), section 9 |
+| 10/12/2026 | Production | Test de fumée (`npm run smoke -- https://www.voiresto.com`) | 14 vérifications sur 14 |

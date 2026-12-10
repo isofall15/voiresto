@@ -100,3 +100,68 @@ describe('workflow CI : étapes Supabase', () => {
     for (const action of actions) expect(action, action).toMatch(/@[0-9a-f]{40}$/);
   });
 });
+
+// Phase 30 : l'analyse de secrets par un outil dédié (gitleaks) et l'audit des dépendances arrêtent l'intégration
+// continue ; aucun secret n'est confié à GitHub (les secrets de production ne vivent que dans Vercel).
+describe('workflow CI : secrets et dépendances (phase 30)', () => {
+  const verify = job('verify');
+
+  it('analyse l’historique complet avec gitleaks, version et empreinte figées, avant le build', () => {
+    expect(verify).toMatch(/gitleaks"? git /);
+    expect(verify).toContain('--config .gitleaks.toml');
+    expect(verify).toContain('--log-opts=--all');
+    // Binaire officiel vérifié avant exécution : empreinte SHA-256 de l'archive (64 caractères hexadécimaux).
+    expect(verify).toMatch(/GITLEAKS_VERSION: \d+\.\d+\.\d+/);
+    expect(verify).toMatch(/GITLEAKS_SHA256: [0-9a-f]{64}\b/);
+    expect(verify).toContain('sha256sum --check');
+    expect(verify.search(/gitleaks"? git /)).toBeLessThan(verify.indexOf('run: npm run build'));
+  });
+
+  it('audite les dépendances (niveau élevé et au-dessus) et analyse les secrets avant de compiler', () => {
+    const build = verify.indexOf('run: npm run build');
+
+    for (const command of ['npm run scan:secrets', 'npm run check:dependencies', 'npm audit --audit-level=high']) {
+      const position = verify.indexOf(`run: ${command}`);
+      expect(position, command).toBeGreaterThan(-1);
+      expect(position, command).toBeLessThan(build);
+    }
+  });
+
+  it('ne confie aucun secret à GitHub : aucune référence à « secrets. », aucun déclencheur à droits élevés', () => {
+    expect(workflow).not.toMatch(/\$\{\{\s*secrets\./);
+    expect(workflow).not.toContain('pull_request_target');
+    expect(workflow).not.toContain('workflow_run');
+  });
+
+  it('les jobs de base de données et de parcours attendent la vérification (rien ne s’exécute si elle échoue)', () => {
+    expect(job('database-tests')).toContain('needs: verify');
+    expect(job('e2e-tests')).toContain('needs: verify');
+  });
+});
+
+describe('configuration de gitleaks (.gitleaks.toml)', () => {
+  const config = readFileSync(join(root, '.gitleaks.toml'), 'utf8');
+  const lines = config.split('\n').filter((line) => !line.trim().startsWith('#'));
+  const code = lines.join('\n');
+
+  it('garde toutes les règles par défaut de gitleaks', () => {
+    expect(code).toMatch(/\[extend\]\s*\n\s*useDefault = true/);
+  });
+
+  it('n’écarte jamais une révision entière ni un motif libre : seulement des règles précises dans des fichiers précis', () => {
+    expect(code).not.toMatch(/^\s*commits\s*=/m);
+    expect(code).not.toMatch(/^\s*regexes\s*=/m);
+    expect(code).not.toMatch(/^\s*stopwords\s*=/m);
+
+    const allowlists = code.split('[[allowlists]]').slice(1);
+    expect(allowlists.length).toBeGreaterThan(0);
+    for (const block of allowlists) {
+      expect(block).toMatch(/targetRules = \[/);
+      expect(block).toMatch(/paths = \[/);
+    }
+  });
+
+  it('ne dispense de contrôle ni les clés privées, ni les clés d’accès, ni les jetons GitHub', () => {
+    expect(code).not.toMatch(/private-key|aws-access|github-pat|github-oauth/);
+  });
+});

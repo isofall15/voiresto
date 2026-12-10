@@ -1,0 +1,33 @@
+# Configuration de gitleaks (analyse des secrets dans l'intégration continue, phase 30).
+# Les règles par défaut de gitleaks restent TOUTES actives. Exceptions volontairement étroites, une par cas :
+#
+#  1. Fichiers de TESTS : la règle « generic-api-key » (qui se déclenche sur toute chaîne qui ressemble à un
+#     mot de passe) et la règle « curl-auth-header » (une commande « curl » écrite dans un test) sont ignorées.
+#     Le dépôt n'y écrit que des valeurs d'essai commençant par « essai » ou « placeholder » (convention du
+#     dépôt, docs/security.md, section 7.2). Les 32 alertes de l'historique complet relevées le 9 décembre 2026
+#     (gitleaks 8.30.1) étaient toutes de ce type.
+#  2. scripts/security/attack-setup.mjs : écrit les fiches de mission des agents d'attaque ; la chaîne signalée
+#     est un nom de fiche (« serveur-… »), pas un secret (faux positif relevé le 10 décembre 2026).
+#
+# Une vraie clé (AWS, GitHub, Stripe, clé privée, jeton JWT...) reste détectée partout, tests compris, et
+# `npm run scan:secrets` continue de refuser toute valeur de secret qui ne commence pas par « essai ».
+
+title = "Voiresto"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Valeurs d'essai des tests (règles génériques seulement)"
+targetRules = ["generic-api-key", "curl-auth-header"]
+paths = [
+  '''^tests/''',
+  '''(^|/)__tests__/''',
+  '''^supabase/tests/''',
+  '''\.(test|spec)\.[cm]?[jt]sx?$''',
+]
+
+[[allowlists]]
+description = "Fiches de mission des agents d'attaque : nom de fiche, pas un secret"
+targetRules = ["generic-api-key"]
+paths = ['''^scripts/security/attack-setup\.mjs$''']

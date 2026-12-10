@@ -30,6 +30,8 @@ const saaspay = { ...valid, PAYMENT_PROVIDERS: 'saaspay' };
 const production = {
   ...valid,
   APP_ENV: 'production',
+  // Phase 30 : HTTPS obligatoire hors poste local (adresse du site comprise).
+  NEXT_PUBLIC_SITE_URL: 'https://www.exemple.test',
   NEXT_PUBLIC_SUPABASE_URL: 'https://prodproject.supabase.co',
 };
 
