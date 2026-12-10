@@ -31,7 +31,7 @@ Règles qui ne changent jamais : un projet Supabase par environnement ; les se
 | Intégration continue | En place (`.github/workflows/ci.yml`) : secrets (script du dépôt puis gitleaks), dépendances, `npm audit`, lint, types, traductions, tests, build, base de données (pgTAP), parcours | Une erreur rend la vérification rouge |
 | Protection de la branche `main` | **Impossible aujourd'hui** : le dépôt est privé sur l'offre gratuite de GitHub, qui répond « Upgrade to GitHub Pro or make this repository public to enable this feature » | La poussée directe sur `main` reste possible, et Vercel déploie **sans attendre** la fin de l'intégration continue. **Décision du propriétaire en attente** (section 3) |
 | Déploiement continu | En place : Vercel déploie `main` en production | Voir la section 4 |
-| Préproduction | Projet Supabase distinct en place, **non à jour** : il n'a pas les migrations des phases 20 à 29 | À mettre à niveau (section 5) avant tout essai ; aucun aperçu n'a été vérifié |
+| Préproduction | Projet Supabase distinct, **à jour depuis le 10/12/2026** (45 migrations) ; aperçu `https://nearesto-git-preprod-isofall15.vercel.app` (branche `preprod`) déployé et vérifié par le test de fumée : 15 vérifications sur 15 | **Limite connue** : pas de limiteur de débit réel (adresse Upstash factice, l'offre gratuite n'autorise qu'une base) ; la connexion et l'inscription y sont donc refusées (mode « fermé »). Voir la section 10 |
 | Production | En ligne ; test de fumée du 10/12/2026 : 14 vérifications sur 14 réussies | Voir le journal (section 9) |
 | Domaine | `voiresto.com` redirige vers `www.voiresto.com` ; HTTP redirige vers HTTPS (308) ; HSTS d'un an avec sous-domaines | Voir [dns.md](dns.md) |
 
@@ -229,7 +229,7 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 ## 8. Ce qui reste hors de portée de ce poste
 
 - Les gestes de la section 6 (tableaux de bord) : à faire par le propriétaire, un par un, avec sa date au journal.
-- La **préproduction** à mettre à niveau puis à vérifier (section 2).
+- La **connexion sur l'aperçu de préproduction** : elle suppose une seconde base Upstash (un second compte gratuit) ; non faite (section 10).
 - Le **préchargement HSTS** : seulement avec l'accord écrit du propriétaire ([dns.md](dns.md), section 5).
 - Le choix de la voie de protection de `main` (section 3).
 
@@ -239,3 +239,18 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 | --- | --- | --- | --- |
 | 10/12/2026 | Production | Migrations F3 et F7, envoi du code (commit 652de7a) | Six contrôles de la base sur six ; voir [environments.md](environments.md), section 9 |
 | 10/12/2026 | Production | Test de fumée (`npm run smoke -- https://www.voiresto.com`) | 14 vérifications sur 14 |
+| 10/12/2026 | Production | Console Supabase relue : F1 (limites de débit) et F4 (confirmation du téléphone) déjà conformes ; F5 : durée du jeton d'accès **3 600 → 900 secondes** (relue après rechargement) | Test de fumée de la production : 14 vérifications sur 14 |
+| 10/12/2026 | Production | Console Supabase relue sans modification : adresse du site, e-mails personnalisés (Brevo, expéditeur « Voiresto »), double authentification TOTP | Conforme au guide ; seul écart : l'adresse de retour finit par `/**` (le site n'utilise aucun lien de retour : à resserrer sur décision du propriétaire) |
+| 10/12/2026 | Préproduction | Projet Supabase réveillé depuis la console (il était en pause) puis 9 migrations appliquées (`20261203100000` à `20261210120000`) | « Remote database is up to date » ; contrôles F7 6/6 et administration 6/6 ; voir [environments.md](environments.md), section 9 |
+| 10/12/2026 | Préproduction | 10 variables Vercel en portée « Preview » (6 publiques en type Config, 4 secrets en type Secret), aucune variable de production touchée | Liste relue : 10 « Preview », 16 « Production » |
+| 10/12/2026 | Préproduction | Branche `preprod` poussée, aperçu construit par Vercel (commit a4d625d) | Prêt ; adresse conforme à `NEXT_PUBLIC_SITE_URL` ; accès sans connexion redirigé vers la connexion Vercel |
+| 10/12/2026 | Préproduction | Test de fumée de l'aperçu avec le jeton « Protection Bypass for Automation » et `--production-host` | **15 vérifications sur 15** (séparation des environnements : aucune adresse de production dans le code) |
+
+## 10. Aperçu de préproduction : mode d'emploi et pièges rencontrés le 10/12/2026
+
+- **Vercel ne redéploie pas un commit déjà déployé.** Une branche créée sur le commit de `main` ne produit aucun aperçu. La branche `preprod` porte donc un **commit vide qui lui est propre** (`git commit-tree <arbre> -p <parent>`, puis poussée sur `refs/heads/preprod`) : aucun fichier ne change et `main` n'est pas touchée.
+- **Collage des variables par blocs.** Dans « Add Environment Variable », coller un contenu `.env` dans le champ **Key** remplit toutes les lignes. Le type (Secret ou Config) et la portée (**Preview seul**) valent pour tout le collage : deux collages (publiques, secrets). Les blocs sont préparés dans le presse-papiers par un script qui valide l'ensemble avec le vrai schéma du site et **n'affiche aucune valeur**. Ne rien copier entre la préparation et le collage.
+- **La fenêtre d'ajout de Vercel ne s'affiche pas correctement dans le panneau étroit de l'application** : la faire dans un navigateur à pleine taille.
+- **Upstash : une seule base gratuite.** Le site exige `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`, même en préproduction. Réutiliser la base de production aurait copié un secret d'un environnement à l'autre. L'aperçu reçoit donc une adresse factice (`.invalid`) et un jeton aléatoire ; le limiteur étant « fermé » sur les routes d'authentification, la connexion et l'inscription y sont refusées, et les pages publiques fonctionnent. Pour essayer la connexion en préproduction : créer une seconde base Upstash (autre compte gratuit), puis remplacer ces deux variables (portée Preview) et redéployer.
+- **Jeton de contournement.** Dans « Protection Bypass for Automation » → « Add Secret », le premier champ **est le secret** (généré, 32 caractères) : n'y rien écrire ; le nom va dans le champ de note. Le jeton est copié par le bouton de copie de Vercel, **jamais collé dans une conversation** ; le test de fumée peut le lire dans le presse-papiers (puis le vider) au lieu d'une saisie dans le terminal.
+- **L'adresse de la branche** est `<projet>-git-<branche>-<équipe>.vercel.app` : ici `nearesto-git-preprod-isofall15.vercel.app`, vérifiée dans le déploiement. Elle est dans `NEXT_PUBLIC_SITE_URL` (Preview) ; l'autre adresse de chaque déploiement change à chaque construction.

@@ -53,3 +53,7 @@ Thumbs.db
 
 # Guide d'intégration publié par SasPay (fichier tiers, licence inconnue) : lu comme documentation, jamais versionné.
 docs/saspay/
+
+# Consignes de travail et configuration locale de l outil : jamais dans le depot
+/prompts/
+/.claude/launch.json

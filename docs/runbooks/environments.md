@@ -393,6 +393,21 @@ Sur accord du propriétaire (« Oui, production » à la question précise posé
 
 Non vérifié en ligne : l’envoi réel d’une photo par un restaurateur connecté (aucun restaurant publié en production à ce jour) et l’état du déploiement Vercel du commit (non lisible depuis ce poste).
 
+### 10/12/2026 : mise à niveau de la préproduction (migrations des phases 20 à F7)
+
+Sur demande du propriétaire (« la préproduction, mets-la à jour »). Le projet de préproduction (« nearesto », région `us-west-2`) était **en pause** (offre gratuite) : il a été réveillé depuis la console (« Resume project »), sans coût (plafond de dépenses activé).
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 36 migrations appliquées ; la CLI refusait la cible (« project is paused », puis « IPv6 is not supported » tant que le projet dormait) |
+| Identification | `supabase projects list` : le projet nommé « nearesto », région `us-west-2`, est la préproduction ; la cible est désignée par `--remote=<référence>` |
+| Avant écriture | `db push --remote=<référence> --dry-run --skip-vault` : neuf migrations en attente, de `20261203100000_admin_space` à `20261210120000_photos_registered_by_server` |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (45 migrations) ; second `--dry-run` : « Remote database is up to date » |
+| Contrôles (lecture seule) | `db query --remote=<référence> --read-only --file ...` : F7 6/6 « ok » ; `scripts/admin/hosted-check.sql` 6/6 « ok » ; `scripts/cron/hosted-check.sql` 11 « ok » et **un « ECHEC » attendu** : « liste fermée des fonctions exposées (recherche seulement) » est un contrôle de la phase 19 qui attend deux fonctions ; les phases 20 à 22 ont ajouté les fonctions `admin_*`, qui vérifient la session d’administrateur à l’intérieur. Le test de base de données du dépôt (`22-rls-posture`, `06-privileges`), à jour, fait foi ; le script est à actualiser |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+L’aperçu qui s’appuie sur cette base est décrit dans [deploiement.md](deploiement.md), section 10 : déployé et vérifié (test de fumée 15 sur 15).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |
