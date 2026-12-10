@@ -14,6 +14,7 @@ import {
 } from './helpers/accounts';
 import { adminClient, mailCount, waitForCode } from './helpers/local-stack';
 import { resendCode } from './helpers/signup-flow';
+import { MIN_FAILED_LOGIN_MS } from '../../src/features/auth/services/response-timing';
 
 // Connexion, déconnexion, protection des espaces privés et expiration des sessions (prompt 11), de bout en bout : vrai
 // navigateur, vrai serveur de production, vrai service d'authentification, base réelle. Chaque test a ses propres comptes et sa
@@ -97,6 +98,34 @@ test.describe('connexion', () => {
 
     expect(unknownAccount).toBe(wrongPassword);
     await expect(page).toHaveURL(/\/fr\/login$/);
+  });
+
+  test('F8 : adresse inconnue et mauvais mot de passe attendent la même durée minimale (aucun indice de durée)', async ({
+    page,
+  }) => {
+    const account = await createAccount('duree-minimale');
+    await openLogin(page);
+
+    // Durée de la requête de l'action serveur, mesurée par le navigateur (début de la requête, dernier octet reçu). Avant la
+    // correction : ≈ 45 à 60 ms pour une adresse inconnue, ≈ 110 à 150 ms pour un compte existant (rapport d'attaque, F8).
+    const durations: number[] = [];
+    for (const email of [account.email, 'personne-ne-connait-duree@exemple.test']) {
+      const answered = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' && response.request().headers()['next-action'] !== undefined,
+      );
+      await submitLogin(page, email, 'Mauvais-2026-mdp');
+      const response = await answered;
+      await response.finished();
+      durations.push(response.request().timing().responseEnd);
+      await expect(page.getByText(INVALID)).toBeVisible();
+    }
+
+    for (const duration of durations) {
+      expect(duration).toBeGreaterThan(0); // -1 : mesure indisponible
+      // Petite marge : les horloges du serveur et du navigateur ne sont pas synchronisées à la milliseconde.
+      expect(duration).toBeGreaterThanOrEqual(MIN_FAILED_LOGIN_MS - 40);
+    }
   });
 
   test('blocage à la sixième tentative : le temps restant s’affiche, même avec le bon mot de passe', async ({

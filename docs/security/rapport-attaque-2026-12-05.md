@@ -10,26 +10,21 @@ comptes et des restaurants inventés. Le site en ligne et les services hébergé
 - **Cinq failles moyennes** (dont deux trouvées par la deuxième vague, section 10) et **une faible**.
 - Les droits d'accès entre restaurateurs et les paiements ont résisté à toutes les attaques essayées.
 - **La partie « injections » n'a pas été faite** par un agent (section 5).
-- **F2 à F5 sont corrigées dans le code envoyé sur GitHub le 10 décembre 2026** (contrôles verts). La migration de F3 n'est pas
-  encore appliquée aux bases hébergées, et les réglages F1, F4 et F5 restent à faire dans la console Supabase (section 9).
-- **La deuxième vague (section 10) montre que ces corrections sont partielles** : elles protègent le site, mais F2, F3 et F4
-  peuvent encore être contournées par quelqu'un qui parle directement aux services de Supabase (F7 et F8).
-  Elle n'a trouvé aucune nouvelle faille critique ou élevée.
-- **F7 est corrigée dans le code (10 décembre 2026, option A que vous avez choisie)** : le propriétaire n'écrit plus lui-même
-  les photos, le serveur seul les enregistre après relecture (section 10). Pas encore envoyée sur GitHub ; la migration n'est
-  pas appliquée aux bases hébergées (un « oui » séparé).
-  ligne** (section 9).
+- **F2 à F5 sont corrigées dans le code envoyé sur GitHub le 10 décembre 2026** (contrôles verts). Les migrations de F3 et de F7 sont appliquées à la production depuis le 10 décembre 2026 ; les réglages de la console Supabase (F1, F4, F5) ont été vérifiés ou faits le même jour (section 11).
+- **La deuxième vague (section 10) a montré que ces corrections étaient partielles** : elles protégeaient le site, mais F2, F3 et F4 pouvaient encore être contournées par quelqu'un qui parle directement aux services de Supabase (F7 et F8). Elle n'a trouvé aucune nouvelle faille critique ou élevée.
+- **F7 est corrigée (option A que vous avez choisie)** : le propriétaire n'écrit plus lui-même les photos, le serveur seul les enregistre après relecture (section 10). En production depuis le 10 décembre 2026 ; pas encore attaquée par de nouveaux agents.
+- **F8 est réduite par le site (option B, choisie le 10 décembre 2026)** : une durée minimale commune masque l'indice de temps à la connexion. L'indice qui reste pour qui appelle directement le service de comptes est accepté et confié au test d'intrusion professionnel (sections 10 et 11).
 
-| N° | Faille | Gravité | Vérification | État au 5 décembre 2026 |
+| N° | Faille | Gravité | Vérification | État au 10 décembre 2026 |
 |---|---|---|---|---|
-| F1 | Essayer des mots de passe sans limite, en s'adressant directement au service de comptes | Élevée, à confirmer | Principe confirmé ; limites en ligne inconnues | Ouverte : réglages en ligne à vérifier |
-| F2 | Une photo envoyée en contournant le navigateur garde sa position GPS | Moyenne | Reproduite par l'agent ; confirmée par lecture du code | Corrigée, y compris pour le contournement par la base (F7, 10 décembre 2026, en local) |
-| F3 | Des fichiers peuvent être déposés sans aucun contrôle de l'application | Moyenne | Reproduite par l'agent ; confirmée par lecture des règles | Corrigée (lecture, plafond, remplacement par F7) ; migrations pas encore en ligne |
-| F4 | On peut savoir si une adresse e-mail a un compte | Moyenne | Reproduite et revérifiée | Réduite seulement : un indice subsiste (F8) ; réglage en ligne à faire |
-| F5 | Après une déconnexion, un jeton volé lit encore les données pendant une heure au plus | Moyenne | Reproduite et revérifiée | Corrigée sur l'ordinateur ; réglage en ligne à faire |
+| F1 | Essayer des mots de passe sans limite, en s'adressant directement au service de comptes | Élevée, à confirmer | Principe confirmé ; limites en ligne inconnues | Réglages en ligne **vérifiés le 10 décembre 2026** : déjà conformes (section 11) |
+| F2 | Une photo envoyée en contournant le navigateur garde sa position GPS | Moyenne | Reproduite par l'agent ; confirmée par lecture du code | Corrigée, y compris pour le contournement par la base (F7), en production |
+| F3 | Des fichiers peuvent être déposés sans aucun contrôle de l'application | Moyenne | Reproduite par l'agent ; confirmée par lecture des règles | Corrigée (lecture, plafond, remplacement par F7) ; migration en production le 10 décembre 2026 |
+| F4 | On peut savoir si une adresse e-mail a un compte | Moyenne | Reproduite et revérifiée | Réduite : « Confirm phone » vérifié en ligne ; un indice subsiste pour les appels directs (F8, accepté) |
+| F5 | Après une déconnexion, un jeton volé lit encore les données pendant une heure au plus | Moyenne | Reproduite et revérifiée | Corrigée : jeton à 15 minutes en ligne depuis le 10 décembre 2026 |
 | F6 | Un outil de développement a une faille connue | Faible | Déjà connue (phase 28) | Corrigée le 9 décembre 2026 (`cross-spawn` 7.1.2) |
-| F7 | Une photo enregistrée en appelant directement la base échappe aux contrôles du site | Moyenne | Reproduite par l'agent (vague 2) ; confirmée par lecture des droits | Corrigée en local le 10 décembre 2026 (option A, section 10) ; migration pas encore en ligne |
-| F8 | Un indice trahit qu'une adresse a un compte (durée de réponse, liste d'identités vide) | Moyenne | Reproduite par l'agent (vague 2) ; revérifiée pour l'inscription | Non corrigeable par le site seul : même remède que F1 |
+| F7 | Une photo enregistrée en appelant directement la base échappe aux contrôles du site | Moyenne | Reproduite par l'agent (vague 2) ; confirmée par lecture des droits | Corrigée (option A, section 10) ; en production le 10 décembre 2026 |
+| F8 | Un indice trahit qu'une adresse a un compte (durée de réponse, liste d'identités vide) | Moyenne | Reproduite par l'agent (vague 2) ; revérifiée pour l'inscription | Réduite par le site (durée minimale à la connexion, 10 décembre 2026) ; l'indice des appels directs est accepté |
 
 ## 2. Comment l'exercice a été mené
 
@@ -86,6 +81,11 @@ des mots de passe courants sur le compte d'un restaurateur, ou deviner le code �
 
 **Test de non-régression.** Un réglage de console ne se teste pas depuis le projet : il sera consigné, avec sa date, dans
 la documentation.
+
+**Vérifié en production le 10 décembre 2026** (lecture de la console Supabase du projet de production, sans modification) :
+trente tentatives de connexion ou d'inscription par 5 minutes et par adresse IP, trente vérifications de code par 5 minutes,
+cent cinquante renouvellements de jeton, soixante e-mails par heure, un intervalle de soixante secondes entre deux envois :
+**ce sont déjà les valeurs du guide, rien n'a été changé.** Le défi anti-robot n'est pas activé (option non retenue, voir F8).
 
 ### F2. Une photo envoyée en contournant le navigateur garde sa position GPS
 
@@ -206,8 +206,7 @@ renouvellement est automatique : l'utilisateur ne voit rien. Il reste un risque 
 
 **Test de non-régression.** La durée configurée ne dépasse pas 900 secondes.
 
-**Corrigée sur l'ordinateur** (900 secondes). Tests : `auth-hardening.test.ts`, `auth-config.test.ts`. **En production : à
-régler dans la console.**
+**Corrigée sur l'ordinateur** (900 secondes). Tests : `auth-hardening.test.ts`, `auth-config.test.ts`. **En production : durée du jeton passée de 3 600 à 900 secondes le 10 décembre 2026**, sur votre « Oui, production », et relue après rechargement de la console (900). Le test de fumée de la production reste à 14 vérifications sur 14.
 
 ### F6. Un outil de développement a une faille connue
 
@@ -295,8 +294,8 @@ Signalées par les agents, non revérifiées sauf mention.
 | 4 | F4 | Réglage du projet et test | Activer « Confirm phone » en ligne (guidé) |
 | 5 | F5 | Durée du jeton à 15 minutes et test | Changer la valeur en ligne (guidé) |
 | 6 | F6 | Mise à jour d'un paquet | Faite le 9 décembre 2026 (phase 28) |
-| 7 | F7 | Option A faite en local le 10 décembre 2026 ; restent l'envoi, la migration en production et une nouvelle vérification | Un « oui » avant la mise en production |
-| 8 | F8 | Rien par le site seul ; défi anti-robot de Supabase, décision séparée avec F1 | Votre choix |
+| 7 | F7 | Option A faite et en production le 10 décembre 2026 ; reste une nouvelle vérification par des agents neufs | « Oui, production » donné le 10 décembre 2026 |
+| 8 | F8 | Option B : durée minimale à la connexion (10 décembre 2026) ; défi anti-robot de Supabase écarté pour l'instant (option A) | Choix donné le 10 décembre 2026 |
 
 La nouvelle vague d'agents neufs a eu lieu du 5 au 10 décembre 2026 (section 10).
 
@@ -400,6 +399,13 @@ liste `identities` est vide pour une adresse déjà inscrite et contient un él�
 le service de comptes, appelé directement, répond de la même façon. Le vrai remède est le même que pour F1 : un défi
 anti-robot du service de comptes, qui demande de modifier les formulaires (décision séparée).
 
+**Décision et correction (10 décembre 2026).** Deux options vous ont été présentées. **A, le défi anti-robot complet** : jeton de défi exigé à chaque connexion, inscription, « mot de passe oublié » et renvoi de code, dans le service de comptes lui-même ; c'est le vrai remède, mais il demande un compte Cloudflare, modifie les quatre formulaires, impose de refaire environ cent tests qui se connectent directement à la base locale, et fait dépendre l'accès de Cloudflare (pas d'ouverture par défaut), avec un script de plus sur les réseaux faibles. **B, une durée minimale à la connexion**, côté site seulement. **Vous avez choisi B**, que je recommandais.
+
+- **Ce qui a été fait** : une réponse d'échec d'identifiants (adresse inconnue ou mauvais mot de passe) est retenue jusqu'à **600 ms** comptées depuis l'appel au service de comptes (`src/features/auth/services/response-timing.ts`, appliqué dans `sign-in.ts`). Les deux durées observées (45 à 60 ms et 110 à 150 ms) deviennent indiscernables. Une connexion réussie n'est jamais ralentie.
+- **Les tests** : cinq tests de la durée minimale (horloge simulée, `response-timing.test.ts`) ; quatre tests de l'action de connexion dans `sign-in-actions.test.ts` (**trois échouent sans la correction**, le quatrième garde la connexion réussie rapide) ; un parcours de bout en bout (`auth-login.spec.ts`) qui mesure la durée de la requête du navigateur pour un compte existant et pour une adresse inconnue.
+- **Ce qui reste, et que le site ne peut pas masquer** : quelqu'un qui appelle directement le service de comptes avec la clé publique (qui n'est pas secrète) voit toujours l'écart de durée et la liste `identities` à l'inscription. Ces appels sont freinés par les limites de Supabase vérifiées pour F1 (trente tentatives par cinq minutes et par adresse IP), mais pas arrêtés. **Risque accepté**, gravité faible en pratique (il révèle seulement qu'une adresse a un compte, sans donner accès) ; à confier au test d'intrusion professionnel. L'option A reste possible plus tard, comme phase à part.
+- **Aussi non mesuré** : les durées de « mot de passe oublié » et de l'inscription pour une adresse connue ou inconnue n'ont pas été comparées par les agents ; elles ne sont pas couvertes par cette correction.
+
 #### Reste de F5
 
 Après une déconnexion, le jeton d'accès déjà émis reste valable jusqu'à sa fin, soit 15 minutes depuis la correction.
@@ -428,3 +434,25 @@ C'est le fonctionnement des jetons sans liste de révocation ; le risque est co
 - Les injections et l'infrastructure n'ont pas de résultat dans cette vague.
 - **Aucune faille critique ni élevée n'a été démontrée, mais F1 reste « élevée à confirmer » tant que les réglages en ligne
   ne sont pas vérifiés.** Le critère « aucune faille élevée ouverte » ne sera atteint qu'après cette vérification.
+
+## 11. État de fin de phase au 10 décembre 2026
+
+| Faille | État | En ligne | Reste |
+|---|---|---|---|
+| F1 | Réglages vérifiés conformes | Oui (lecture de la console) | Rien |
+| F2 | Corrigée | Oui | Rien |
+| F3 | Corrigée | Oui (migration appliquée le 10 décembre 2026) | Rien |
+| F4 | Réduite | Oui (« Confirm phone » vérifié) | Indice des appels directs (F8, accepté) |
+| F5 | Corrigée | Oui (jeton à 900 secondes depuis le 10 décembre 2026) | Rien (jeton valable 15 minutes après déconnexion : connu) |
+| F6 | Corrigée | Oui | Rien |
+| F7 | Corrigée (option A) | Oui (migration appliquée le 10 décembre 2026) | Nouvelle vérification par des agents neufs |
+| F8 | Réduite par le site (option B) | À la fusion de la demande de la correction | Indice des appels directs accepté ; option A possible plus tard |
+
+**Critère « aucune faille élevée ouverte » : atteint.** F1, la seule élevée, était « à confirmer » : la console de production est
+conforme au guide.
+
+**Ce que cet exercice ne prouve pas, et qui reste à faire** :
+
+- **Les injections et l'infrastructure n'ont pas été attaquées** par un agent (arrêtées par la protection de l'outil, jamais relancées). **Je recommande un test d'intrusion professionnel**, qui couvre aussi la résistance à un volume d'attaque et les appels directs aux services de Supabase.
+- **F7 n'a pas été attaquée par de nouveaux agents** depuis sa correction : elle est vérifiée par des tests de base (un test échouait avant la migration) et par des essais d'intégration qui rejouent l'attaque, pas par une nouvelle vague.
+- **La règle du projet sur la clé de service** (CLAUDE.md, section 5) ne prévoit pas l'exception de F7 (enregistrement des photos par le serveur, `photo-registry.ts`). Je n'ai pas modifié CLAUDE.md : une phrase est proposée dans le rapport de fin de phase, à votre validation.

@@ -71,7 +71,16 @@ vi.mock('@/lib/security/identity', () => ({ loadIdentity }));
 const auditLog = vi.fn<(entry: Record<string, unknown>) => Promise<boolean>>();
 vi.mock('@/lib/security/audit', () => ({ auditLog }));
 
+// Durée minimale d'un échec de connexion (faille F8) : doublée pour ne pas attendre réellement dans chaque test ; la logique
+// elle-même est testée dans response-timing.test.ts. Ici on prouve QUE l'action la demande, et QUAND.
+const holdMinimumDuration = vi.fn<(startedAt: number, minimumMs: number) => Promise<void>>();
+vi.mock('../services/response-timing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/response-timing')>()),
+  holdMinimumDuration,
+}));
+
 const { signInAction } = await import('../actions/sign-in');
+const { MIN_FAILED_LOGIN_MS } = await import('../services/response-timing');
 const { signOutAction } = await import('../actions/sign-out');
 
 /** Erreur du service d'authentification : son message cite l'adresse et le mot de passe, pour prouver qu'ils ne fuient pas. */
@@ -100,6 +109,7 @@ beforeEach(() => {
   authClient.getUser.mockReset().mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
   loadIdentity.mockReset().mockResolvedValue({ active: true, roles: ['restaurateur'] });
   auditLog.mockReset().mockResolvedValue(true);
+  holdMinimumDuration.mockReset().mockResolvedValue(undefined);
   logged = [];
   setLogSink((_level, line) => logged.push(JSON.parse(line) as LogEntry));
 });
@@ -126,6 +136,12 @@ describe('signInAction : connexion réussie', () => {
     expect(activity).toMatchObject({ userId: USER_ID, idleLimitSeconds: RESTAURATEUR_IDLE_SECONDS });
     expect(activity?.startedAt).toBeGreaterThanOrEqual(before);
     expect(lastCookieOptions).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/' });
+  });
+
+  it('F8 : une connexion réussie n’est jamais ralentie (la retenue ne vise que les échecs d’identifiants)', async () => {
+    await signInAction(validInput);
+
+    expect(holdMinimumDuration).not.toHaveBeenCalled();
   });
 
   it('normalise l’adresse e-mail avant l’envoi (minuscules, sans espaces)', async () => {
@@ -226,6 +242,47 @@ describe('signInAction : identifiants incorrects (aucune révélation)', () => {
     const unknownAccount = await signInAction({ ...validInput, email: 'inconnu@exemple.test' });
 
     expect(unknownAccount).toEqual(wrongPassword);
+  });
+
+  it('F8 : l’échec est retenu jusqu’à la durée minimale commune, comptée depuis l’appel au service', async () => {
+    const before = Date.now();
+    await signInAction(validInput);
+
+    expect(holdMinimumDuration).toHaveBeenCalledOnce();
+    const [startedAt, minimumMs] = holdMinimumDuration.mock.calls[0] ?? [];
+    expect(minimumMs).toBe(MIN_FAILED_LOGIN_MS);
+    expect(startedAt).toBeGreaterThanOrEqual(before);
+    expect(startedAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('F8 : compte inexistant et mauvais mot de passe subissent la MÊME retenue (même minimum)', async () => {
+    await signInAction(validInput);
+    await signInAction({ ...validInput, email: 'inconnu@exemple.test' });
+
+    expect(holdMinimumDuration).toHaveBeenCalledTimes(2);
+    expect(holdMinimumDuration.mock.calls.map((call) => call[1])).toEqual([MIN_FAILED_LOGIN_MS, MIN_FAILED_LOGIN_MS]);
+  });
+
+  it('F8 : la réponse n’est renvoyée qu’APRÈS la retenue (elle n’est pas seulement planifiée)', async () => {
+    let release: () => void = () => {};
+    holdMinimumDuration.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    let settled = false;
+    const pending = signInAction(validInput).then((result) => {
+      settled = true;
+      return result;
+    });
+
+    await vi.waitFor(() => expect(holdMinimumDuration).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    release();
+    expect(await pending).toEqual({ ok: true, data: { status: 'invalid_credentials' } });
   });
 
   it('un échec du service d’une autre nature n’est jamais présenté comme « identifiants incorrects »', async () => {
