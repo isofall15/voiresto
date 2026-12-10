@@ -164,6 +164,8 @@ Ces gestes se font dans les tableaux de bord : je ne peux pas y cliquer. Les li
 
 ☑ **Dépôt** : `isofall15/voiresto` (public). Adresse de l'origine sur l'ordinateur : `git remote set-url origin https://github.com/isofall15/voiresto.git`. Vercel (6.2) doit être relié à **ce** dépôt et non à `voiresto-archive-prive` (reconnexion faite le 10/12/2026).
 
+☑ **Adresse e-mail du compte GitHub** : « Keep my email addresses private » et « Block command line pushes that expose my email » cochés le 10/12/2026 (`github.com/settings/emails`). **À ne jamais décocher** : sinon GitHub écrit l'adresse du propriétaire dans les commits de fusion qu'il crée. Après chaque fusion, relire l'auteur et le committeur du commit : `git log origin/main -3 --format='%h | %ae | %ce'` ne doit montrer que l'adresse en `users.noreply.github.com`.
+
 ### 6.2 Vercel
 
 ☐ **Liaison à GitHub.** Projet, **Settings**, **Git** : le dépôt connecté est le bon ; **Production Branch** = `main` ; les déploiements des autres branches (aperçus) sont actifs.
@@ -256,6 +258,9 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 | 10/12/2026 | GitHub | Contrôles automatiques du nouveau dépôt (commit `c218650`) | Trois contrôles verts (6 min, 3 min, 26 min) |
 | 10/12/2026 | GitHub | Dépôt **rendu public** (accord explicite du propriétaire) | Dépôt 200, `prompts/` 404, archive 404 sans connexion |
 | 10/12/2026 | GitHub | Règle « main protégée » créée (demande de fusion + trois contrôles, pas de réécriture ni de suppression, pas de contournement) et approbation des contributeurs extérieurs exigée | Règles relues par `gh api repos/isofall15/voiresto/rules/branches/main` |
+| 10/12/2026 | GitHub | Première demande de fusion (n° 1, documentation) fusionnée en « squash » : le commit de fusion créé par GitHub portait l'adresse du propriétaire. Commit remplacé (même contenu, adresse anonyme) après désactivation temporaire de la règle de protection par le propriétaire, règle réactivée aussitôt | 79 commits publics, tous à l'adresse anonyme (auteur et committeur) ; ancien commit atteignable par son adresse directe jusqu'à purge par le support GitHub |
+| 10/12/2026 | GitHub | Le propriétaire a coché « Keep my email addresses private » dans les réglages de son compte | Fusion suivante (n° 2, F8) en « rebase » : auteur et committeur anonymes |
+| 10/12/2026 | Vercel | Déploiement de production du correctif F8 (commit `ee71598`) | Test de fumée de la production : **14 vérifications sur 14** |
 
 ## 10. Aperçu de préproduction : mode d'emploi et pièges rencontrés le 10/12/2026
 
