@@ -9,11 +9,13 @@ Ce guide dit **quoi lancer, dans quel ordre, et qui clique où**. Tout ce qui pe
 ## 1. Vue d'ensemble
 
 ```text
-poste de travail ──git push──> GitHub (branche main) ──> intégration continue (GitHub Actions)
-                                     │
-                                     └──> Vercel : construit et déploie
-                                            • branche main            -> PRODUCTION  (www.voiresto.com, base Supabase de production)
-                                            • autre branche ou PR     -> PRÉPRODUCTION (adresse d'aperçu, base Supabase de préproduction)
+poste de travail ──git push (branche)──> GitHub ──> intégration continue (GitHub Actions : 3 contrôles)
+                                            │
+            demande de fusion (PR) verte ───┴──> fusion dans main (seule voie vers main)
+                                            │
+                                            └──> Vercel : construit et déploie
+                                                   • branche main            -> PRODUCTION  (www.voiresto.com, base Supabase de production)
+                                                   • autre branche ou PR     -> PRÉPRODUCTION (adresse d'aperçu, base Supabase de préproduction)
 ```
 
 | Environnement | `APP_ENV` | Base | Variables |
@@ -29,23 +31,30 @@ Règles qui ne changent jamais : un projet Supabase par environnement ; les se
 | Sujet | État | Conséquence |
 | --- | --- | --- |
 | Intégration continue | En place (`.github/workflows/ci.yml`) : secrets (script du dépôt puis gitleaks), dépendances, `npm audit`, lint, types, traductions, tests, build, base de données (pgTAP), parcours | Une erreur rend la vérification rouge |
-| Protection de la branche `main` | **Impossible aujourd'hui** : le dépôt est privé sur l'offre gratuite de GitHub, qui répond « Upgrade to GitHub Pro or make this repository public to enable this feature » | La poussée directe sur `main` reste possible, et Vercel déploie **sans attendre** la fin de l'intégration continue. **Décision du propriétaire en attente** (section 3) |
+| Dépôt GitHub | `isofall15/voiresto`, **public** depuis le 10/12/2026, historique nettoyé (sans `prompts/`, e-mail des commits anonymisé) ; l'ancien dépôt est conservé **privé** sous le nom `voiresto-archive-prive` | Ne jamais rendre l'archive publique (elle contient l'ancien historique) ; `prompts/` et `.claude/launch.json` sont dans `.gitignore` |
+| Protection de la branche `main` | **Active depuis le 10/12/2026** : règle « main protégée » (section 3) | Aucun envoi direct, aucune réécriture d'historique, aucune suppression ; fusion seulement d'une demande dont les trois contrôles sont verts. Vercel ne déploie donc la production qu'après le vert |
 | Déploiement continu | En place : Vercel déploie `main` en production | Voir la section 4 |
 | Préproduction | Projet Supabase distinct, **à jour depuis le 10/12/2026** (45 migrations) ; aperçu `https://nearesto-git-preprod-isofall15.vercel.app` (branche `preprod`) déployé et vérifié par le test de fumée : 15 vérifications sur 15 | **Limite connue** : pas de limiteur de débit réel (adresse Upstash factice, l'offre gratuite n'autorise qu'une base) ; la connexion et l'inscription y sont donc refusées (mode « fermé »). Voir la section 10 |
 | Production | En ligne ; test de fumée du 10/12/2026 : 14 vérifications sur 14 réussies | Voir le journal (section 9) |
 | Domaine | `voiresto.com` redirige vers `www.voiresto.com` ; HTTP redirige vers HTTPS (308) ; HSTS d'un an avec sous-domaines | Voir [dns.md](dns.md) |
 
-## 3. Protéger la branche `main` : le choix à faire
+## 3. Protection de la branche `main` (en place)
 
-Constat vérifié le 10/12/2026 par l'interface de GitHub : sur un dépôt **privé** de l'offre gratuite, ni la protection de branche ni les « rulesets » ne sont disponibles. Trois voies :
+Le 10/12/2026, le dépôt étant devenu public, GitHub a autorisé les règles de protection (elles sont indisponibles sur un dépôt **privé** de l'offre gratuite : constat du même jour). La règle « **main protégée** » (Settings, Rules, Rulesets) est **active**, sans contournement, y compris pour le propriétaire :
 
-| Voie | Ce que cela donne | Coût et effets |
-| --- | --- | --- |
-| **A. Passer à GitHub Pro** | Protection de `main` : fusion seulement par demande de fusion (« pull request ») dont les trois vérifications sont vertes ; plus de poussée directe ; Vercel ne déploie alors que du code déjà vérifié | Payant ; change la façon de travailler (on pousse une branche, on ouvre une demande de fusion, on attend le vert, on fusionne) |
-| **B. Déployer par GitHub Actions après le vert** | Vercel cesse de déployer `main` tout seul ; un job de déploiement ne part qu'après les vérifications | Gratuit, mais exige un **jeton Vercel dans les secrets GitHub**, ce qui s'écarte de la règle « aucun secret de production dans GitHub ». Non retenu sans accord explicite |
-| **C. Rester ainsi, avec discipline** | `npm run check` en local avant chaque envoi, intégration continue lue après l'envoi, [retour arrière](rollback.md) prêt | Gratuit ; le seul garde-fou est humain |
+| Règle | Effet |
+| --- | --- |
+| Demande de fusion obligatoire (0 approbation : le dépôt n'a qu'un propriétaire) | Aucun envoi direct sur `main` |
+| Trois contrôles obligatoires : `Lint, types, tests et build`, `Supabase local, types et tests de base de données (pgTAP)`, `Tests de parcours (Playwright)` | Pas de fusion tant qu'un des trois est rouge ou absent (environ 33 minutes) |
+| Réécriture de l'historique interdite (`non_fast_forward`) | Pas de `git push --force` sur `main` |
+| Suppression de la branche interdite | `main` ne peut pas être effacée |
 
-Tant qu'aucune voie n'est choisie, la voie C s'applique. Le pas à pas de la voie A est à la section 6.1.
+Réglage complémentaire : **Settings, Actions, General, Fork pull request workflows** : les exécutions de contributeurs extérieurs exigent l'**approbation du propriétaire** (« Require approval for all external contributors »).
+
+**Façon de livrer** : voir la section 5.2. Les voies envisagées avant le passage en public (GitHub Pro, déploiement par GitHub Actions avec un jeton Vercel dans GitHub, simple discipline) sont abandonnées : la première coûte, la deuxième s'écarte de la règle « aucun secret de production dans GitHub », la troisième n'a aucun garde-fou.
+
+**Si la règle bloque à tort** (contrôle absent, panne de GitHub Actions) : ne pas la contourner en silence. La désactiver ou la modifier se fait dans Settings, Rules, Rulesets, par le propriétaire, avec une ligne au journal (section 9), et se remet aussitôt après. Si l'on **renomme un des trois contrôles** dans `.github/workflows/ci.yml`, mettre à jour la règle (les noms doivent rester identiques).
+
 
 ## 4. Avant chaque déploiement : les commandes de vérification
 
@@ -107,8 +116,12 @@ Ne jamais lancer `supabase config push` : le fichier `supabase/config.toml` con
 ### 5.2 Le code
 
 ```powershell
-git push origin main
+git switch -c <nom-de-la-branche>
+git push -u origin <nom-de-la-branche>
+gh pr create --fill
 ```
+
+Les trois contrôles se lancent sur la demande de fusion. **Quand ils sont verts** (et sur accord du propriétaire), la fusion se fait par `gh pr merge <numéro> --squash` ou depuis la page de la demande. Aucun envoi direct sur `main` : GitHub le refuse.
 
 Vercel construit puis déploie (`next build`, régions et tâche planifiée de `vercel.json`). Suivre le déploiement dans Vercel (onglet **Deployments**) jusqu'à « Ready ». Le build **échoue** si une variable d'environnement manque ou est invalide : le message cite le nom de la variable, jamais sa valeur.
 
@@ -147,16 +160,9 @@ Ces gestes se font dans les tableaux de bord : je ne peux pas y cliquer. Les li
 
 ☐ **Vérifier que GitHub n'a aucun secret.** Dépôt, **Settings**, **Secrets and variables**, **Actions** : les trois listes (secrets, variables, secrets d'environnement) doivent être **vides**. Le workflow n'utilise aucun secret.
 
-☐ **Protéger `main` (voie A de la section 3, après passage à GitHub Pro).** Dépôt, **Settings**, **Branches** (ou **Rules**, **Rulesets**), **Add rule** (ou **New branch ruleset**), nom de branche `main` :
+☑ **Protection de `main`** : en place depuis le 10/12/2026 (section 3). À revérifier de temps en temps : Settings, Rules, Rulesets, « main protégée » **Active** ; en cas de doute, `gh api repos/isofall15/voiresto/rules/branches/main` doit lister `deletion`, `non_fast_forward`, `pull_request` et `required_status_checks` (les trois contrôles).
 
-1. Cocher **Require a pull request before merging**.
-2. Cocher **Require status checks to pass before merging** et **Require branches to be up to date before merging**, puis ajouter les trois vérifications exactes : `Lint, types, tests et build`, `Supabase local, types et tests de base de données (pgTAP)`, `Tests de parcours (Playwright)`.
-3. Cocher **Block force pushes** et **Restrict deletions**.
-4. Enregistrer (**Create** ou **Save changes**).
-
-Effet : on ne pousse plus sur `main` ; on pousse une branche, on ouvre une demande de fusion, on attend le vert, on fusionne. Vercel construit en plus un aperçu de chaque branche.
-
-☐ **Le dépôt a été renommé** (`nearesto` devient `voiresto` ; l'ancienne adresse redirige encore). Mettre à jour l'adresse de l'origine sur l'ordinateur : `git remote set-url origin https://github.com/isofall15/voiresto.git`, puis vérifier dans Vercel (6.2) que la liaison suit.
+☑ **Dépôt** : `isofall15/voiresto` (public). Adresse de l'origine sur l'ordinateur : `git remote set-url origin https://github.com/isofall15/voiresto.git`. Vercel (6.2) doit être relié à **ce** dépôt et non à `voiresto-archive-prive` (reconnexion faite le 10/12/2026).
 
 ### 6.2 Vercel
 
@@ -231,7 +237,7 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 - Les gestes de la section 6 (tableaux de bord) : à faire par le propriétaire, un par un, avec sa date au journal.
 - La **connexion sur l'aperçu de préproduction** : elle suppose une seconde base Upstash (un second compte gratuit) ; non faite (section 10).
 - Le **préchargement HSTS** : seulement avec l'accord écrit du propriétaire ([dns.md](dns.md), section 5).
-- Le choix de la voie de protection de `main` (section 3).
+- **Vercel : offre gratuite (Hobby).** À ma connaissance, elle est réservée à un usage non commercial : à vérifier dans les conditions de Vercel avant l'ouverture des paiements (passage éventuel à l'offre Pro).
 
 ## 9. Journal des déploiements et réglages
 
@@ -245,6 +251,11 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 | 10/12/2026 | Préproduction | 10 variables Vercel en portée « Preview » (6 publiques en type Config, 4 secrets en type Secret), aucune variable de production touchée | Liste relue : 10 « Preview », 16 « Production » |
 | 10/12/2026 | Préproduction | Branche `preprod` poussée, aperçu construit par Vercel (commit a4d625d) | Prêt ; adresse conforme à `NEXT_PUBLIC_SITE_URL` ; accès sans connexion redirigé vers la connexion Vercel |
 | 10/12/2026 | Préproduction | Test de fumée de l'aperçu avec le jeton « Protection Bypass for Automation » et `--production-host` | **15 vérifications sur 15** (séparation des environnements : aucune adresse de production dans le code) |
+| 10/12/2026 | GitHub | Historique nettoyé (`prompts/` retiré de tous les commits, e-mail des commits remplacé par l'adresse anonyme de GitHub), ancien dépôt renommé `voiresto-archive-prive` (privé), nouveau dépôt `voiresto` créé et envoyé ; sauvegarde complète de l'ancien historique dans `C:\SaaS\sauvegardes\nearesto-avant-nettoyage-2026-12-10.bundle` (hors dépôt) | 76 commits, 0 fichier `prompts/`, gitleaks sans fuite, différence avec l'ancien dernier commit = les 28 fichiers de `prompts/` |
+| 10/12/2026 | Vercel | Reconnexion au nouveau dépôt (Settings, Git : déconnexion puis connexion) ; branche `preprod` recréée (commit vide propre) | Aperçu construit et protégé ; production inchangée (200) |
+| 10/12/2026 | GitHub | Contrôles automatiques du nouveau dépôt (commit `c218650`) | Trois contrôles verts (6 min, 3 min, 26 min) |
+| 10/12/2026 | GitHub | Dépôt **rendu public** (accord explicite du propriétaire) | Dépôt 200, `prompts/` 404, archive 404 sans connexion |
+| 10/12/2026 | GitHub | Règle « main protégée » créée (demande de fusion + trois contrôles, pas de réécriture ni de suppression, pas de contournement) et approbation des contributeurs extérieurs exigée | Règles relues par `gh api repos/isofall15/voiresto/rules/branches/main` |
 
 ## 10. Aperçu de préproduction : mode d'emploi et pièges rencontrés le 10/12/2026
 
