@@ -63,7 +63,8 @@ function messageForFailure(error: FailureShape): MessageKey {
   const codes = Object.values(error.fieldErrors ?? {}).flat();
   if (codes.includes('limit_reached')) return 'limitReached';
   if (codes.includes('too_large')) return 'tooLarge';
-  if (codes.some((code) => ['unsupported_type', 'extension_mismatch', 'invalid_dimensions', 'missing_file', 'empty', 'invalid_slot'].includes(code))) {
+  const fileCodes = ['unsupported_type', 'extension_mismatch', 'invalid_dimensions', 'private_metadata', 'missing_file', 'empty', 'invalid_slot'];
+  if (codes.some((code) => fileCodes.includes(code))) {
     return 'invalidFile';
   }
   if (error.code === 'RATE_LIMITED') return 'rateLimited';

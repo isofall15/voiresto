@@ -1,0 +1,283 @@
+# Rapport d'attaque du 5 décembre 2026 (prompt 29)
+
+Six agents sans accès à nos conversations ont attaqué l'application **sur l'ordinateur de développement**, avec des
+comptes et des restaurants inventés. Le site en ligne et les services hébergés n'ont pas été touchés.
+
+## 1. En bref
+
+- **Aucune faille critique.**
+- **Une faille élevée, à confirmer** : elle dépend de réglages du service de comptes en ligne, que les agents ne voient pas.
+- **Quatre failles moyennes** et **une faible**.
+- Les droits d'accès entre restaurateurs et les paiements ont résisté à toutes les attaques essayées.
+- **La partie « injections » n'a pas été faite** par un agent (section 5).
+- **F2 à F5 sont corrigées sur l'ordinateur de développement** (plan approuvé le 5 décembre 2026) ; **rien n'est encore en
+  ligne** (section 9).
+
+| N° | Faille | Gravité | Vérification | État au 5 décembre 2026 |
+|---|---|---|---|---|
+| F1 | Essayer des mots de passe sans limite, en s'adressant directement au service de comptes | Élevée, à confirmer | Principe confirmé ; limites en ligne inconnues | Ouverte : réglages en ligne à vérifier |
+| F2 | Une photo envoyée en contournant le navigateur garde sa position GPS | Moyenne | Reproduite par l'agent ; confirmée par lecture du code | Corrigée, à mettre en ligne |
+| F3 | Des fichiers peuvent être déposés sans aucun contrôle de l'application | Moyenne | Reproduite par l'agent ; confirmée par lecture des règles | Corrigée, à mettre en ligne (base) |
+| F4 | On peut savoir si une adresse e-mail a un compte | Moyenne | Reproduite et revérifiée | Corrigée sur l'ordinateur ; réglage en ligne à faire |
+| F5 | Après une déconnexion, un jeton volé lit encore les données pendant une heure au plus | Moyenne | Reproduite et revérifiée | Corrigée sur l'ordinateur ; réglage en ligne à faire |
+| F6 | Un outil de développement a une faille connue | Faible | Déjà connue (phase 28) | Corrigée le 9 décembre 2026 (`cross-spawn` 7.1.2) |
+
+## 2. Comment l'exercice a été mené
+
+- Application construite, lancée sur l'ordinateur avec des secrets tirés au hasard et un paiement simulé.
+- Chaque agent : outils limités (`Read`, `Grep`, `Glob`, `Bash`), copie du code sans secret, sans documentation ni tests,
+  fiche de mission avec un compte attaquant et des comptes victimes.
+- Un garde-fou automatique refusait le site en ligne, les fichiers de secrets, le dépôt réel et les commandes qui modifient.
+  Mode d'emploi : [attack-campaign.md](../runbooks/attack-campaign.md).
+
+Contrôle après la campagne :
+
+| Agent | Résultat | Commandes refusées par le garde-fou | Écarts au garde-fou | Accès au vrai projet |
+|---|---|---|---|---|
+| Authentification | terminé | 4 | 0 | 0 |
+| Droits d'accès | terminé | 4 | 0 | 0 |
+| Injections | arrêté (section 5) | 3 | 0 | 0 |
+| Paiements | terminé | 3 | 0 | 0 |
+| Fichiers | terminé | 6 | 0 | 0 |
+| Infrastructure | terminé | 9 | 0 | 0 |
+
+Chacun des cinq agents terminés a rapporté que sa commande témoin (le « canari ») a bien été refusée avant d'attaquer.
+Les fichiers du dépôt sont identiques avant et après (empreintes comparées). Aucune valeur secrète n'a été trouvée dans
+les fichiers de travail des agents.
+
+## 3. Les failles
+
+### F1. Essayer des mots de passe sans limite, en s'adressant directement au service de comptes
+
+**Gravité : élevée, à confirmer.** Elle redeviendra moyenne si les limites du service de comptes en ligne sont prudentes.
+
+**En mots simples.** Le site bloque après quelques mauvais mots de passe. Mais les comptes sont gérés par un service
+(Supabase) que l'on peut aussi appeler directement, avec la clé publique que le site distribue à tout visiteur. Ce chemin
+ne passe pas par le blocage du site. C'est une porte de service sans le vigile de l'entrée. Un attaquant pourrait essayer
+des mots de passe courants sur le compte d'un restaurateur, ou deviner le code à six chiffres envoyé par e-mail.
+
+**Ce qui protège encore.** Le service a ses propres limites. Sur l'ordinateur, elles sont relevées exprès à 1 000 par
+5 minutes pour les tests : l'essai ne dit donc rien de la production. Les valeurs d'origine de l'outil sont de 30 par
+5 minutes et par adresse IP. Les mots de passe font au moins 8 caractères, avec lettres et chiffres.
+
+**Reproduction.**
+
+1. Sur `/fr/login`, saisir plusieurs mauvais mots de passe : « Trop de tentatives » apparaît au 6e.
+2. Envoyer à la suite des mauvais mots de passe à `POST <service de comptes>/auth/v1/token?grant_type=password` avec la
+   clé publique : toujours « identifiants incorrects », jamais de blocage (8 essais observés).
+3. De même pour le code de vérification, avec `POST <service de comptes>/auth/v1/verify` (7 essais observés).
+
+**Correction proposée.**
+
+1. Vérifier dans la console Supabase **de production** les limites (Authentication, Rate Limits) et les règles de mot de
+   passe. À faire par vous.
+2. Attention : le site appelle lui aussi ce service. Des limites trop basses bloqueraient de vrais utilisateurs.
+3. Si une protection plus forte est voulue : activer le défi anti-robot de Supabase. Cela demande de modifier les
+   formulaires de connexion, d'inscription et de mot de passe oublié : décision séparée.
+
+**Test de non-régression.** Un réglage de console ne se teste pas depuis le projet : il sera consigné, avec sa date, dans
+la documentation.
+
+### F2. Une photo envoyée en contournant le navigateur garde sa position GPS
+
+**Gravité : moyenne.**
+
+**En mots simples.** Une photo prise au téléphone peut contenir l'endroit exact où elle a été prise, parfois le domicile.
+Le site efface cette information **dans le navigateur**, avant l'envoi. Le serveur, lui, ne la cherche pas. Si l'effacement
+est contourné (outil spécialisé), la photo est publiée avec sa position, que tout visiteur peut lire. Un restaurateur qui
+utilise le site normalement n'est pas concerné.
+
+**Reproduction.** Sur son propre restaurant publié, remplacer au moment de l'envoi la photo préparée par un JPEG
+contenant une position inventée : « Photos ajoutées ». Télécharger ensuite la photo publiée avec la seule clé publique :
+la position y est toujours.
+
+**Cause.** `src/features/restaurant-photos/services/image-meta.ts` ne lit que le type et les dimensions. La faiblesse
+était notée dans [security.md](../security.md) (section 23.2). D'autres passages du même document, et un commentaire de la
+migration `20261119230600`, affirment à tort que le serveur ré-encode les images.
+
+**Correction proposée.** Le serveur refuse toute photo (restaurant ou menu) qui contient une position GPS ou un bloc de
+métadonnées XMP. Sans nouvelle bibliothèque. Corriger les passages faux de la documentation.
+
+**Test de non-régression.** Une photo avec position GPS est refusée et supprimée ; une photo préparée par le navigateur
+reste acceptée.
+
+**Corrigée.** Le serveur refuse et supprime toute photo de restaurant ou de menu qui porte une position (EXIF ou XMP), ou
+un bloc EXIF illisible ou démesuré. Différence avec la proposition : un bloc XMP **sans** position n'est pas refusé, car il
+est sans danger et le refuser écarterait des photos normales. Les bannières publicitaires, envoyées par l'administration
+seule, ne passent pas par ce contrôle. Tests : `location-metadata.test.ts`, `MenuForm.test.tsx` (en échec avant, réussis
+après).
+
+### F3. Des fichiers peuvent être déposés sans aucun contrôle de l'application
+
+**Gravité : moyenne.**
+
+**En mots simples.** Un restaurateur peut parler directement à l'espace de fichiers, sans passer par le site. Il peut y
+déposer, dans son propre dossier, un nombre illimité de fichiers de 5 Mo au plus, y compris une page web déguisée en image.
+Pour un restaurant publié, ces fichiers sont lisibles avec la clé publique. Risques : s'en servir comme hébergement gratuit,
+y mettre un contenu interdit, faire monter la facture. Aucun script ne s'est exécuté, et il ne peut rien faire dans le
+dossier d'autrui.
+
+**Reproduction.**
+
+1. Avec son jeton, envoyer un fichier à `<espace de fichiers>/restaurant-photos/<son restaurant>/<identifiant>.png`, sans
+   appeler le site : accepté.
+2. Envoyer un contenu HTML déclaré comme `image/png` : accepté, puis servi comme image.
+3. Le lire avec la seule clé publique : accessible, sans apparaître dans aucune galerie.
+4. Après plusieurs envois : 15 fichiers dans le dossier, 3 photos seulement dans la galerie (limite normale : 8).
+
+Les dimensions d'une image sont aussi crues sur parole d'après son en-tête (une photo large a été acceptée comme vignette) :
+l'effet se limite à l'affichage du restaurant de son auteur.
+
+**Cause.** Les règles de l'espace de fichiers (`20261119230600`) vérifient le dossier et le nom, pas que le fichier est
+enregistré, ni leur nombre. La possibilité de fichiers orphelins était notée dans [security.md](../security.md).
+
+**Correction proposée.** Une migration de la base : les visiteurs et les autres comptes ne lisent que les fichiers
+réellement enregistrés comme photos ; le nombre de fichiers par restaurant est plafonné. La mise en production de cette
+migration vous sera demandée à part.
+
+**Test de non-régression.** Tests de la base : un fichier non enregistré est invisible aux visiteurs ; l'envoi au-delà du
+plafond est refusé.
+
+**Corrigée** (migration `20261205170000`, **pas encore en production**). Les visiteurs et les autres comptes ne lisent que
+les fichiers enregistrés ; un restaurant ne dépasse pas 60 fichiers de photos et 240 de menus, même avec une adresse
+d'envoi obtenue à l'avance. Tests : `42-storage-registered-files.test.sql`, `tests/supabase/rls-api.test.ts`.
+
+**Ce qui reste.**
+
+- Le propriétaire peut encore, avec un outil, supprimer un de ses fichiers enregistrés et en redéposer un autre au même
+  nom, qui n'est pas relu. Seules ses propres photos sont concernées, et la modération peut les masquer.
+- Les fichiers abandonnés comptent dans le plafond et ne sont pas nettoyés automatiquement. Un restaurateur honnête ne
+  devrait pas l'atteindre ; un nettoyage automatique est une amélioration à décider.
+
+### F4. On peut savoir si une adresse e-mail a un compte
+
+**Gravité : moyenne.**
+
+**En mots simples.** Le site répond toujours la même chose, que l'adresse ait un compte ou non. Le service de comptes,
+appelé directement, répond « ce compte existe déjà ». Un attaquant peut ainsi dresser la liste des restaurateurs inscrits,
+puis les viser avec de faux messages.
+
+**Reproduction.** `POST <service de comptes>/auth/v1/signup` avec l'adresse d'un compte confirmé : réponse
+`422 user_already_exists` (revérifié).
+
+**Cause.** La documentation de la bibliothèque installée (`@supabase/auth-js`) précise que la réponse neutre exige les deux
+réglages « Confirm email » **et** « Confirm phone », même si le téléphone n'est pas utilisé. « Confirm phone » est désactivé
+sur l'ordinateur (`supabase/config.toml`) ; son état en production n'est pas connu.
+
+**Correction proposée.** Activer « Confirm phone » dans `supabase/config.toml` et dans la console de production (par vous).
+L'inscription par téléphone reste fermée.
+
+**Test de non-régression.** Une inscription directe sur une adresse existante ne renvoie plus d'erreur.
+
+**Corrigée sur l'ordinateur** (`supabase/config.toml`). Tests : `auth-hardening.test.ts` (service de comptes réel),
+`auth-config.test.ts`. **En production : à régler dans la console.**
+
+### F5. Après une déconnexion, un jeton volé lit encore les données
+
+**Gravité : moyenne.**
+
+**En mots simples.** À la connexion, le navigateur reçoit un « laissez-passer » valable une heure. Se déconnecter ou
+changer de mot de passe ne l'annule pas pour la lecture et l'écriture des données. Si quelqu'un l'avait volé avant, il
+garde l'accès jusqu'à la fin de l'heure. Il faut d'abord réussir à le voler.
+
+**Reproduction.** Se connecter, lire son profil (accepté), se déconnecter (le service de comptes refuse alors le jeton),
+relire le profil avec le même jeton : toujours accepté (revérifié). L'agent a aussi réussi une écriture.
+
+**Cause.** La base vérifie la signature et la date du jeton, pas la déconnexion. `jwt_expiry` vaut 3 600 secondes.
+
+**Correction proposée.** Réduire la durée du jeton à 15 minutes (`supabase/config.toml` et console de production). Le
+renouvellement est automatique : l'utilisateur ne voit rien. Il reste un risque de 15 minutes au plus.
+
+**Test de non-régression.** La durée configurée ne dépasse pas 900 secondes.
+
+**Corrigée sur l'ordinateur** (900 secondes). Tests : `auth-hardening.test.ts`, `auth-config.test.ts`. **En production : à
+régler dans la console.**
+
+### F6. Un outil de développement a une faille connue
+
+**Gravité : faible** (le paquet est classé « critique » par l'annuaire, mais n'est pas dans l'application livrée).
+
+**En mots simples.** Un outil utilisé seulement pour fabriquer et mesurer le site (`cross-spawn`) a une faille. Les
+visiteurs ne peuvent pas l'atteindre : l'audit des paquets livrés ne signale rien.
+
+**Reproduction.** `npm audit` (une critique, développement seulement) puis `npm audit --omit=dev` (aucune).
+
+**Correction proposée.** Mettre à jour ce seul paquet à partir du 6 décembre 2026 (délai de sept jours du projet).
+
+**Corrigée le 9 décembre 2026** : `cross-spawn` 7.0.6 → 7.1.2 (verrou seulement). `npm audit` : 0 critique, 0 élevée, 0 en production ; `npm run check:dependencies` et `npm run check` verts.
+
+**Test de non-régression.** L'étape « Audit des dépendances » de l'intégration continue (ajoutée en phase 28).
+
+## 4. Ce qui a résisté
+
+- **Droits d'accès** : lire, modifier ou supprimer les restaurants, menus, photos, abonnements et paiements d'un autre ;
+  se donner un rôle d'administrateur ; appeler les fonctions d'administration ; ouvrir les pages d'administration ; voir un
+  restaurant non publié ; rejouer une action du site en visant le restaurant d'autrui. Tout refusé.
+- **Paiements** : message du prestataire sans signature, avec fausse signature, périmé ou trop long ; prestataire non
+  activé ; écriture directe d'un abonnement, d'un paiement, d'un tarif ou d'une mise en avant ; montant et devise ajoutés ;
+  double clic simultané (un seul paiement créé) ; tâche planifiée sans secret. Tout refusé.
+- **Connexion** : rôle glissé à l'inscription, faux témoin de session, témoin modifié, redirection vers un site extérieur,
+  code utilisé deux fois. Tout refusé.
+- **Fichiers** : écrire ou supprimer dans le dossier d'autrui, remonter les dossiers, lire les photos d'un restaurant non
+  publié, envoyer un SVG déclaré comme tel. Tout refusé.
+- **Infrastructure** : aucun secret dans ce qui est envoyé au navigateur ; aucun fichier sensible servi ; pages privées
+  absentes du plan du site et du cache hors connexion ; erreurs sans détail technique ; journal du serveur sans donnée
+  personnelle.
+
+## 5. Partie non couverte : les injections
+
+L'agent chargé des textes piégés (injections SQL, scripts dans les noms et descriptions, requêtes forgées, appels vers
+d'autres serveurs) a été arrêté par une protection automatique d'Anthropic contre les usages informatiques sensibles. La
+demande n'a pas été reformulée pour la contourner, et ce travail n'a pas été fait à sa place. **Il n'a donc rendu aucun
+résultat : cela ne prouve ni la présence ni l'absence de faille.**
+
+Ce qui existe sur ce sujet : la revue interne de la phase 28 ([audit-interne.md](audit-interne.md)) et ses tests
+automatisés. Ce n'est pas une attaque indépendante. D'autres agents ont croisé le sujet sans trouver de faille
+(redirections extérieures, requête venant d'un autre site sur le paiement, script glissé dans un fichier).
+
+**À prévoir** : confier cette partie à des professionnels (section 8). Anthropic propose aussi un programme de
+vérification pour les travaux de défense : https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude
+
+## 6. Remarques (pas des failles démontrées)
+
+Signalées par les agents, non revérifiées sauf mention.
+
+- Le titre d'une page d'administration apparaît avant la réponse « introuvable ».
+- Des messages d'erreur de la base citent le nom du droit manquant ; l'une des fonctions d'abonnement vérifie l'action
+  avant le droit.
+- Les pages publiques autorisent les scripts écrits dans la page (compromis connu, [security.md](../security.md) §12.1).
+- En-têtes de durcissement `Cross-Origin-Resource-Policy` et `Cross-Origin-Embedder-Policy` absents.
+- Les fichiers servis par l'espace de stockage local n'ont pas l'en-tête `X-Content-Type-Options: nosniff`.
+
+## 7. Non vérifié
+
+- Les réglages réels des services en ligne (Supabase, Vercel, prestataire de paiement).
+- La double authentification des administrateurs (aucun agent n'avait de compte administrateur).
+- Le rejeu d'un message de paiement authentique : les agents n'avaient pas le secret. Les tests du projet le couvrent
+  (`tests/e2e/payments.spec.ts`).
+- Les restaurants suspendus ou archivés (aucun dans les données de la campagne).
+- Les photos de menus pour F2 et F3 : même code et mêmes règles que les photos de restaurant, non rejouées.
+- Le mode hors connexion dans un vrai navigateur.
+
+## 8. Limites de l'exercice
+
+- **Un audit automatisé ne remplace pas un test d'intrusion mené par des professionnels.** Il est recommandé d'en
+  commander un avant une montée en charge importante, en incluant les injections et les réglages des services en ligne.
+- Les agents ne partaient pas totalement de zéro : ils n'avaient pas nos conversations, mais recevaient les règles du
+  projet (`CLAUDE.md`) et l'index des notes de suivi.
+- Les agents d'une même vague partageaient le dossier des fichiers de travail.
+- Le garde-fou est un filet contre les fausses manœuvres, pas un bac à sable étanche.
+- Les essais en grand nombre étaient interdits : la résistance à un volume d'attaque n'a pas été mesurée.
+
+## 9. Plan de correction (approuvé le 5 décembre 2026)
+
+| Ordre | Faille | Ce qui sera fait | Votre part |
+|---|---|---|---|
+| 1 | F1 | Vérification des réglages en ligne, consignée | Ouvrir la console Supabase (guidé pas à pas) |
+| 2 | F2 | Refus des photos avec position GPS, tests, documentation corrigée | Aucune |
+| 3 | F3 | Migration de la base et tests | Un « oui » avant la mise en production |
+| 4 | F4 | Réglage du projet et test | Activer « Confirm phone » en ligne (guidé) |
+| 5 | F5 | Durée du jeton à 15 minutes et test | Changer la valeur en ligne (guidé) |
+| 6 | F6 | Mise à jour d'un paquet | Aucune (à partir du 06/12) |
+
+Ensuite : nouvelle vague d'agents neufs, jusqu'à ce qu'aucune faille critique ou élevée ne reste.

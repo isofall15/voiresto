@@ -6,9 +6,9 @@ import { z } from 'zod';
  * Types acceptés : JPEG, PNG et WebP. Le SVG est refusé (il peut contenir du code), de même que le GIF, le HTML et
  * tout exécutable renommé en image.
  *
- * Cette vérification est une première barrière, légère. Le serveur ré-encode ensuite chaque image en WebP
- * (suppression des métadonnées EXIF et de tout contenu parasite), contrôle les dimensions, puis seulement la range
- * dans le stockage ; le seau applique en plus sa propre limite de type et de poids.
+ * Cette vérification est une première barrière, légère. Le serveur ne ré-encode pas les images : à l'enregistrement d'une
+ * photo, il contrôle en plus les dimensions et refuse un fichier qui porte une position (restaurant-photos/services) ; le
+ * seau applique sa propre limite de type et de poids.
  */
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 

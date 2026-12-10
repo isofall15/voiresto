@@ -195,11 +195,11 @@ Les référentiels géographiques ne contiennent aucune donnée personnelle : l
 
 | Seau | Opération | Visiteur | Restaurateur | Administrateur | Superadministrateur |
 | --- | --- | --- | --- | --- | --- |
-| `restaurant-photos`, `menu-photos` | Lire | Images des restaurants éligibles | Siennes | Perm. `restaurants:read_all` ou `menus:read_all` | Oui |
+| `restaurant-photos`, `menu-photos` | Lire | Images **enregistrées** des restaurants éligibles | Siennes | Perm. `restaurants:read_all` ou `menus:read_all` | Oui |
 | `restaurant-photos`, `menu-photos` | Téléverser | Non | Dans le dossier de son propre restaurant, avec contrôle du type et de la taille | Non | Non |
 | `restaurant-photos`, `menu-photos` | Supprimer | Non | Siennes | Perm. `restaurants:moderate` ou `menus:moderate` | Oui |
 
-Le serveur génère les noms de fichiers (identifiants aléatoires) ; le nom d'un fichier n'est jamais fourni par l'utilisateur.
+Le serveur génère les noms de fichiers (identifiants aléatoires) ; le nom d'un fichier n'est jamais fourni par l'utilisateur. Un autre compte lit comme un visiteur. Un restaurant ne dépasse pas 60 fichiers dans `restaurant-photos` ni 240 dans `menu-photos`.
 
 ## 6. Cycle de vie des rôles
 
@@ -237,7 +237,7 @@ Les politiques sont décrites et testées dans [security.md](security.md), secti
 | Notifications : administrateur | Non | Non : un administrateur ne lit pas les notifications d'autrui | Données personnelles |
 | Lecture liée à l'écriture | Non précisé | `restaurants:moderate`, `menus:moderate`, `subscriptions:manage` et `users:suspend` ouvrent aussi la lecture des lignes concernées | PostgreSQL exige de voir une ligne pour la modifier par `WHERE` |
 | `platform_settings` | Perm. `settings:manage`, sensibles réservés | Idem : lecture, création, modification et suppression ; un paramètre sensible exige `settings:manage_sensitive` | Conforme |
-| Stockage : lecture | Images des restaurants éligibles | Seaux privés, politique de lecture publique des restaurants éligibles | Un restaurant échu ou suspendu perd ses images publiques |
+| Stockage : lecture | Images enregistrées des restaurants éligibles | Seaux privés, politique de lecture publique des fichiers enregistrés des restaurants éligibles | Un restaurant échu ou suspendu perd ses images publiques |
 | Second facteur | Recommandé | Exigé pour tout droit d'administration (phase 20) ; dispense possible sur un poste local seulement | Question ouverte 3 |
 | Entrée dans l'espace d'administration | Administrateur | `admin` **ou** `superadmin`, puis la permission précise de chaque page et de chaque action | Un superadministrateur ne porte pas forcément le rôle `admin` |
 | Restaurants d'un compte suspendu | À confirmer | Masqués au public tant que le compte est suspendu, visibles de nouveau à la réactivation | Décision du propriétaire (03/12/2026) |

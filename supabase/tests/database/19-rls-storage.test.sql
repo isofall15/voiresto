@@ -103,6 +103,10 @@ insert into public.restaurant_menus (id, restaurant_id, category_id, name, is_ac
   from (values ('70000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000e1', 'Thieb', true), ('70000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-0000000000e1', 'Menu caché', false), ('70000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-0000000000e3', 'Menu suspendu', true))
     as v (id, rid, name, active)
   join public.menu_categories as c on c.restaurant_id = v.rid::uuid and c.kind = 'lunch';
+-- La photo de menu du restaurant éligible est enregistrée : seuls les fichiers enregistrés sont publics (prompt 29).
+update public.restaurant_menus
+  set photo_path = '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000001.webp'
+  where id = '70000000-0000-0000-0000-000000000001';
 
 insert into public.payments (id, restaurant_id, subscription_id, purpose, amount_minor, currency_code, provider_code, method, status, confirmed_at, covers_from, covers_to, provider_reference)
   select '80000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000e1', s.id, 'subscription', 3000, 'XOF', 'wave', 'wave', 'succeeded', now(), now() - interval '1 day', now() + interval '29 days', 'ref-1'

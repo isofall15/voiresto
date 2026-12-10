@@ -537,7 +537,24 @@ describe('stockage : seaux privés, chemins imposés, limites de type et de tail
     ).toBeNull();
     uploaded.push({ bucket: 'restaurant-photos', path: otherPath });
 
-    // Le restaurant de l'essai est éligible (actif, abonné) : le visiteur lit son image.
+    // Déposée mais pas encore enregistrée comme photo : seul son propriétaire la lit (campagne d'attaque, constat F3).
+    expect((await anon.storage.from('restaurant-photos').download(path)).error).not.toBeNull();
+    expect((await other.client.storage.from('restaurant-photos').download(path)).error).not.toBeNull();
+    expect((await owner.client.storage.from('restaurant-photos').download(path)).error).toBeNull();
+    const registered = await admin.from('restaurant_photos').insert({
+      restaurant_id: restaurantId,
+      storage_path: path,
+      position: 0,
+      is_primary: true,
+      alt_text: 'Essai',
+      content_type: 'image/webp',
+      width: 1,
+      height: 1,
+      byte_size: webp.length,
+    });
+    expect(registered.error).toBeNull();
+
+    // Le restaurant de l'essai est éligible (actif, abonné) : le visiteur lit son image enregistrée.
     expect((await anon.storage.from('restaurant-photos').download(path)).error).toBeNull();
     // Le brouillon d'un autre n'est lisible que par son propriétaire.
     expect((await anon.storage.from('restaurant-photos').download(otherPath)).error).not.toBeNull();
@@ -571,5 +588,28 @@ describe('stockage : seaux privés, chemins imposés, limites de type et de tail
     const own = await owner.client.storage.from('restaurant-photos').remove([mine]);
     expect(own.error).toBeNull();
     expect(own.data).toHaveLength(1);
+  });
+
+  it('plafonne les fichiers d’un restaurant, même avec une adresse d’envoi obtenue à l’avance', async () => {
+    // Campagne d'attaque, constat F3. Dossier du brouillon de l'autre propriétaire, rempli par le serveur.
+    const bucket = 'restaurant-photos';
+    const inFolder = () => `${otherRestaurantId}/${randomUUID()}.webp`;
+    const early = inFolder();
+    const signed = await other.client.storage.from(bucket).createSignedUploadUrl(early);
+    expect(signed.error).toBeNull();
+
+    const present = await admin.storage.from(bucket).list(otherRestaurantId, { limit: 100 });
+    const missing = Array.from({ length: 60 - (present.data?.length ?? 0) }, inFolder);
+    for (let start = 0; start < missing.length; start += 10) {
+      const batch = await Promise.all(missing.slice(start, start + 10).map((path) => upload(admin, bucket, path, webp)));
+      expect(batch.map((result) => result.error)).toEqual(batch.map(() => null));
+    }
+
+    const late = await other.client.storage.from(bucket).uploadToSignedUrl(early, signed.data!.token, webp, { contentType: 'image/webp' });
+    if (!late.error) uploaded.push({ bucket, path: early });
+    expect(late.error).not.toBeNull();
+    expect((await upload(other.client, bucket, inFolder(), webp)).error).not.toBeNull();
+    expect((await other.client.storage.from(bucket).createSignedUploadUrl(inFolder())).error).not.toBeNull();
+    expect((await admin.storage.from(bucket).list(otherRestaurantId, { limit: 100 })).data).toHaveLength(60);
   });
 });

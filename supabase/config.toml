@@ -175,9 +175,10 @@ site_url = "http://localhost:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # Serveur de développement (3000), serveur de production des tests (3100) et de développement des tests (3101).
 additional_redirect_urls = ["http://localhost:3000", "http://localhost:3100", "http://localhost:3101"]
-# Durée de vie du jeton d'accès, en secondes : une heure (maximum : une semaine). Un jeton court limite
-# l'impact d'un vol ; le jeton de rafraîchissement renouvelle la session sans nouvelle connexion.
-jwt_expiry = 3600
+# Durée de vie du jeton d'accès, en secondes : quinze minutes (maximum : une semaine). La déconnexion n'annule pas un
+# jeton déjà remis pour l'accès aux données : il doit rester court ; le jeton de rafraîchissement renouvelle la session
+# sans nouvelle connexion. Même valeur dans la console du projet hébergé.
+jwt_expiry = 900
 # JWT issuer URL. If not set, defaults to auth.external_url.
 # jwt_issuer = ""
 # Path to JWT signing key. DO NOT commit your signing keys file to git.
@@ -308,8 +309,9 @@ content_path = "./supabase/templates/password_changed_notification.html"
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
 # To block new signups only, set enable_signup = false under [auth] instead.
 enabled = false
-# If enabled, users need to confirm their phone number before signing in.
-enable_confirmations = false
+# Activé alors que l'inscription par téléphone reste fermée : le service ne tait l'existence d'un compte que si la
+# confirmation de l'adresse ET celle du téléphone sont exigées. Même réglage dans la console du projet hébergé.
+enable_confirmations = true
 # Template for sending OTP to users
 template = "Your code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.

@@ -1,4 +1,4 @@
-import { readImageInfo, type ImageInfo } from './image-meta';
+import { hasPositionMetadata, readImageInfo, type ImageInfo } from './image-meta';
 
 /**
  * Règles des photos d'un restaurant (prompt 14), partagées par le navigateur (qui prépare les images) et par le serveur (qui
@@ -9,7 +9,8 @@ import { readImageInfo, type ImageInfo } from './image-meta';
  *  - objectif de poids : moins de 200 Kio (le navigateur le vise) ; limite DURE du serveur : 1 Mio (photo) et 256 Kio (miniature) ;
  *  - types acceptés : WebP (visé) et JPEG (repli des navigateurs qui ne savent pas produire du WebP), reconnus par leur
  *    SIGNATURE BINAIRE, jamais par l'extension ni par le type annoncé ; tout le reste (exécutable renommé en .jpg, HTML, SVG, GIF,
- *    PNG) est refusé.
+ *    PNG) est refusé ;
+ *  - aucune photo ne porte l'endroit où elle a été prise : le navigateur le retire, le serveur refuse le fichier qui l'a gardé.
  */
 export const MAX_PHOTOS_PER_RESTAURANT = 8;
 export const PHOTO_MAX_WIDTH = 1200;
@@ -37,6 +38,7 @@ export type PhotoErrorCode =
   | 'unsupported_type'
   | 'extension_mismatch'
   | 'invalid_dimensions'
+  | 'private_metadata'
   | 'missing_file'
   | 'limit_reached';
 
@@ -78,6 +80,7 @@ export function verifyPhotoBytes(
     return { ok: false, code: 'invalid_dimensions' };
   }
   if (options.square && info.width !== info.height) return { ok: false, code: 'invalid_dimensions' };
+  if (hasPositionMetadata(bytes)) return { ok: false, code: 'private_metadata' };
   return { ok: true, info, size: bytes.length };
 }
 

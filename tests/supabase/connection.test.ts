@@ -149,7 +149,7 @@ describe('vérification de l’adresse e-mail par un code à six chiffres', () =
     expect(data.session).toBeNull();
   });
 
-  it('accepte le bon code, avec un jeton d’accès d’une heure, et fait tourner les jetons de rafraîchissement', async () => {
+  it('accepte le bon code, avec un jeton d’accès de quinze minutes, et fait tourner les jetons de rafraîchissement', async () => {
     const { text } = await waitForMail(email);
     const code = /Votre code de vérification\s*:\s*\*?(\d{6})\*?/.exec(text)?.[1];
     expect(code).toBeDefined();
@@ -165,8 +165,8 @@ describe('vérification de l’adresse e-mail par un code à six chiffres', () =
     const session = data.session;
     expect(session?.access_token).toBeTruthy();
 
-    // Durée de vie du jeton d'accès : jwt_expiry = 3600 s.
-    expect(session?.expires_in).toBe(3600);
+    // Durée de vie du jeton d'accès : jwt_expiry = 900 s (3 600 avant la campagne d'attaque, constat F5).
+    expect(session?.expires_in).toBe(900);
 
     // Rotation : chaque rafraîchissement émet un NOUVEAU jeton de rafraîchissement.
     const first = session!.refresh_token;

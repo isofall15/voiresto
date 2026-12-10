@@ -197,6 +197,20 @@ describe('MenuForm : photo carrée', () => {
     expect(optimize).not.toHaveBeenCalled();
   });
 
+  it('une photo refusée par le serveur parce qu’elle montre sa position est signalée comme un fichier refusé', async () => {
+    const u = userEvent.setup();
+    actions.registerMenuPhotoAction.mockResolvedValue({ ok: false, error: { code: 'VALIDATION', errorId: 'e', fieldErrors: { file: ['private_metadata'] } } });
+    const { container } = renderForm();
+    await u.type(screen.getByLabelText(new RegExp(t.form.name.label)), 'Yassa');
+    await u.upload(photoInput(container), new File(['x'], 'plat.jpg', { type: 'image/jpeg' }));
+    await screen.findByAltText('Yassa');
+
+    await u.click(submit());
+
+    expect(await screen.findByText(txt(t.errors.invalidFile))).toBeTruthy();
+    expect(actions.push).not.toHaveBeenCalled();
+  });
+
   it('une image illisible est signalée', async () => {
     const u = userEvent.setup();
     const { container } = renderForm({ optimize: vi.fn(async () => { throw new ImageReadError(); }) });

@@ -151,11 +151,12 @@ Les adresses locales sont : `localhost`, `*.localhost`, `127.0.0.0/8`, `::1`, `
    | Réglage | Valeur | Raison |
    | --- | --- | --- |
    | Confirmation de l'adresse e-mail | Obligatoire | Le compte n'est actif qu'après saisie du code |
+   | Confirmation du téléphone (« Confirm phone ») | **Activée**, l'inscription par téléphone restant **fermée** | Sans les deux confirmations, le service dit à qui l'appelle directement qu'une adresse a déjà un compte |
    | Longueur du code à usage unique (`otp_length`) | 6 | Code à six chiffres (cahier des charges) |
    | Longueur minimale du mot de passe | 8 | Même valeur que la validation de l’application (`src/lib/validation/password-rules.ts`, prompt 10) ; la valeur locale est dans `supabase/config.toml` |
    | Exigences du mot de passe | Lettres et chiffres (`letters_digits`) | Au moins une lettre et un chiffre, comme la validation de l’application |
    | Validité du code (`otp_expiry`) | 600 secondes | Validité courte contre la force brute (menace M7 de [../security.md](../security.md)) |
-   | Durée du jeton d'accès (`jwt_expiry`) | 3 600 secondes | Un jeton court limite l'impact d'un vol |
+   | Durée du jeton d'accès (`jwt_expiry`) | 900 secondes | La déconnexion n'annule pas un jeton déjà remis : il doit rester court |
    | Rotation des jetons de rafraîchissement | Activée | Chaque jeton ne sert qu'une fois ; un jeton rejoué est détecté |
    | Tolérance de réutilisation | 10 secondes | Évite les déconnexions aléatoires (onglets multiples, réseaux faibles) |
    | Durée maximale d’une session (« Time-box ») et inactivité maximale (« Inactivity timeout ») | Non réglées (plan Pro seulement, valables pour tout le projet) | L’inactivité (7 jours pour un restaurateur, 30 minutes pour un administrateur) et la durée absolue sont appliquées par l’application ([../security.md](../security.md), section 8). Si le plan Pro est pris, ces deux réglages peuvent s’ajouter comme renfort, **au moins aussi longs** que la politique des restaurateurs (7 jours d’inactivité, 30 jours de durée absolue) : plus courts, ils déconnecteraient les restaurateurs avant l’heure |
