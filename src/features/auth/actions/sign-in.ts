@@ -16,6 +16,7 @@ import { enforceEmailAndIpRateLimit } from '../services/email-rate-limit';
 import { auditRepeatedLoginFailure, auditSignedIn } from '../services/login-audit';
 import { RESEND_DELAY_SECONDS } from '../services/otp';
 import { writePendingVerification } from '../services/pending-cookie';
+import { MIN_FAILED_LOGIN_MS, holdMinimumDuration } from '../services/response-timing';
 
 
 /**
@@ -40,7 +41,8 @@ export type SignInOutcome =
  * restant. Les tentatives réussies comptent aussi : le décompte ne dépend pas de la réponse, que l'attaquant ne doit pas pouvoir
  * lire avant de décider d'insister.
  *
- * Aucune révélation : adresse inconnue et mot de passe incorrect donnent la même réponse. Journal d'audit : connexion réussie
+ * Aucune révélation : adresse inconnue et mot de passe incorrect donnent la même réponse, APRÈS la même durée minimale (le service
+ * de comptes répond plus vite pour une adresse inconnue : faille F8, services/response-timing.ts). Journal d'audit : connexion réussie
  * et, une seule fois par fenêtre, le dernier échec autorisé du couple (échecs répétés), sans adresse en clair.
  *
  * L'ouverture d'une session crée aussi le suivi d'activité (cookie signé : politique d'expiration, session-activity.ts) ;
@@ -59,6 +61,8 @@ export const signInAction = safeAction({
     );
 
     const supabase = await createClient();
+    // Départ du chronomètre de la durée minimale d'un échec (F8) : seul l'appel au service de comptes varie selon que l'adresse existe.
+    const startedAt = Date.now();
     const { data, error } = await supabase.auth.signInWithPassword({
       email: input.email,
       password: input.password,
@@ -78,6 +82,8 @@ export const signInAction = safeAction({
         if (attempt.remaining === 0) {
           await auditRepeatedLoginFailure({ email: input.email, requestId });
         }
+        // F8 : adresse inconnue et compte existant ne se distinguent pas par la durée de la réponse.
+        await holdMinimumDuration(startedAt, MIN_FAILED_LOGIN_MS);
         return { status: 'invalid_credentials' };
       }
       throw toAuthFailure(error);
