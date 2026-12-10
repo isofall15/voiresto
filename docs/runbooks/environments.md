@@ -375,6 +375,22 @@ Sur accord du propriétaire (« Oui, production » à la question précise posé
 
 Non vérifié en ligne : l’affichage des listes par un compte connecté (restaurateur ou administrateur).
 
+### 10/12/2026 : migrations F3 et F7 (campagne d’attaque de la phase 29), production
+
+Sur accord du propriétaire (« Oui, production » à la question précise posée avant d’écrire : appliquer les migrations F3 puis F7 à la base de production, puis envoyer le commit). **Production (Irlande) seulement** : la préproduction n’a reçu ni ces migrations ni celles des phases 20 à 26. L’ordre est obligatoire : la migration F7 appelle `private.is_registered_file`, créée par la migration F3.
+
+| Étape | Résultat |
+| --- | --- |
+| Départ | 43 migrations appliquées |
+| Identification | `supabase projects list` : le projet nommé « voiresto », région `eu-west-1`, est la production ; la cible est désignée par `--remote=<référence>` (jamais `link`) |
+| Avant écriture (lecture seule) | `db push --remote=<référence> --dry-run --skip-vault` : deux migrations en attente, exactement `20261205170000_storage_registered_files` puis `20261210120000_photos_registered_by_server` |
+| Application | `db push --remote=<référence> --skip-vault --yes` : sans erreur (45 migrations) |
+| Contrôles (lecture seule) | Six contrôles sur six « ok » : les deux fonctions `register_restaurant_photo` et `set_menu_photo` ne sont exécutables que par la clé de service ; plus aucun droit d’insertion du propriétaire sur `restaurant_photos` (politique supprimée) ; plus aucun droit d’écriture du propriétaire sur `photo_path` et `thumbnail_path` de `restaurant_menus` ; déclencheur `refuse_registered_file_name` présent ; fonction de F3 présente ; les deux migrations enregistrées |
+| Envoi du code | Commit 652de7a envoyé sur la branche principale juste après l’application, pour que le site appelle les nouvelles fonctions (le code précédent n’envoie plus de photo une fois la migration appliquée) ; contrôles GitHub lancés à ce moment |
+| Nettoyage | Fichier de liaison local de la CLI supprimé |
+
+Non vérifié en ligne : l’envoi réel d’une photo par un restaurateur connecté (aucun restaurant publié en production à ce jour) et l’état du déploiement Vercel du commit (non lisible depuis ce poste).
+
 ## Tâche planifiée et e-mails (phase 19)
 
 | Variable | Local | Préproduction | Production |
