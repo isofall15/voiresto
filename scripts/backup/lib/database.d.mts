@@ -7,6 +7,7 @@ export function localDatabasePort(): number;
 export function localDatabaseUrl(): string;
 export function dumpSchema(target: DatabaseTarget, file: string): void;
 export function dumpData(target: DatabaseTarget, file: string): void;
+export function parseQueryOutput(stdout: string, step: string): Record<string, unknown>[];
 export function queryRows(target: DatabaseTarget, sql: string, step?: string): Record<string, unknown>[];
 export function appliedMigrations(target: DatabaseTarget): string[];
 export function countQuery(tables: string[]): string;

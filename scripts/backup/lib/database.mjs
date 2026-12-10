@@ -101,6 +101,34 @@ export function dumpData(target, file) {
   );
 }
 
+/**
+ * Lit la réponse JSON de « supabase db query » : soit une enveloppe { rows: [...] } (forme observée en local), soit
+ * directement le tableau de lignes. Un refus nomme la FORME reçue (noms de champs et code d'erreur de la CLI, jamais une
+ * valeur ni un message) : le journal d'un workflow d'un dépôt public est lisible par tous.
+ */
+export function parseQueryOutput(stdout, step) {
+  let parsed;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    throw new Error(`Étape « ${step} » : réponse illisible.`);
+  }
+  if (Array.isArray(parsed)) return parsed;
+  if (parsed !== null && typeof parsed === 'object' && Array.isArray(parsed.rows)) return parsed.rows;
+
+  const isObject = parsed !== null && typeof parsed === 'object';
+  const fields = isObject
+    ? Object.keys(parsed)
+        .filter((name) => /^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(name))
+        .sort()
+        .join(', ')
+    : typeof parsed;
+  const code = isObject && typeof parsed.error?.code === 'string' && /^[A-Za-z]{1,40}$/.test(parsed.error.code)
+    ? `, code ${parsed.error.code}`
+    : '';
+  throw new Error(`Étape « ${step} » : réponse sans lignes (champs : ${fields || 'aucun'}${code}).`);
+}
+
 /** Exécute une requête de LECTURE et retourne les lignes. */
 export function queryRows(target, sql, step = 'requête') {
   const result = cli(
@@ -108,14 +136,7 @@ export function queryRows(target, sql, step = 'requête') {
     target,
     step,
   );
-  let parsed;
-  try {
-    parsed = JSON.parse(result.stdout);
-  } catch {
-    throw new Error(`Étape « ${step} » : réponse illisible.`);
-  }
-  if (!Array.isArray(parsed.rows)) throw new Error(`Étape « ${step} » : réponse sans lignes.`);
-  return parsed.rows;
+  return parseQueryOutput(result.stdout, step);
 }
 
 /** Versions de migrations appliquées sur la base. */
