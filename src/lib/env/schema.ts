@@ -250,6 +250,26 @@ const smtpFrom = z.preprocess(
 );
 
 /**
+ * Destinataires des alertes d'exploitation (phase 31, docs/runbooks/supervision.md) : une à trois adresses séparées par des virgules.
+ * Facultative : sans elle, aucune alerte n'est envoyée (les erreurs restent dans les journaux). Ce n'est pas un secret, mais une
+ * adresse personnelle : elle n'apparaît jamais dans un journal ni dans un message d'erreur.
+ */
+const ALERT_ADDRESS = /^[^@\s<>"',;]+@[^@\s<>"',;]+\.[^@\s<>"',;]+$/;
+const alertRecipients = z.preprocess(
+  emptyToUndefined,
+  text
+    .max(400, { error: 'trop longue (400 caractères au plus)' })
+    .refine(
+      (value) => {
+        const list = value.split(',').map((item) => item.trim());
+        return list.length <= 3 && list.every((address) => address.length <= 254 && ALERT_ADDRESS.test(address));
+      },
+      { error: 'une à trois adresses e-mail valides, séparées par des virgules' },
+    )
+    .optional(),
+);
+
+/**
  * Variables publiques (mêmes règles que le schéma léger de client-schema.ts, chargé par le navigateur), avec
  * le contrôle côté serveur supplémentaire : la variable publique ne doit jamais contenir une clé SECRÈTE
  * (elle serait publiée dans le navigateur).
@@ -321,6 +341,8 @@ export const serverEnvSchema = z.object({
   SMTP_USER: smtpUser,
   SMTP_PASSWORD: smtpPassword,
   SMTP_FROM: smtpFrom,
+  /** Destinataires des alertes d'exploitation (facultative, phase 31). Exige le SMTP ci-dessus. SERVEUR UNIQUEMENT. */
+  ALERT_EMAIL_TO: alertRecipients,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -471,6 +493,9 @@ export function validateEnvironment(
     }
     if ((SMTP_USER === undefined) !== (SMTP_PASSWORD === undefined)) {
       issues.push('SMTP_USER et SMTP_PASSWORD : à renseigner ensemble (ou aucune des deux)');
+    }
+    if (server.data.ALERT_EMAIL_TO !== undefined && connection !== 3) {
+      issues.push('ALERT_EMAIL_TO : exige SMTP_HOST, SMTP_PORT et SMTP_FROM (les alertes partent par e-mail)');
     }
   }
 

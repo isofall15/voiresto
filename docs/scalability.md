@@ -144,6 +144,7 @@ Tout dépassement bloque la livraison de la page concernée, ou doit être justi
 - Les seuils d'alerte sont fixés après les premières mesures, puis revus à chaque palier.
 - Un outil de suivi des erreurs est une dépendance : il suivra la règle de justification de CLAUDE.md, section 2, avant tout ajout.
 - Les objectifs de disponibilité seront définis avec vous avant la phase 13.
+- **État au 10/12/2026 (phase 31), solution légère sans nouvelle dépendance :** alertes par e-mail envoyées par l'application sur les erreurs graves, les échecs de paiement et de tâche planifiée et les pics de refus ; route de santé `GET /api/health` et sonde externe gratuite ; quotas et seuils d'usage relevés à la main chaque mois, car les offres gratuites n'offrent ni alertes d'usage ni plafond de dépense. Détail et limites : [runbooks/supervision.md](runbooks/supervision.md) et [runbooks/quotas.md](runbooks/quotas.md). Ce qui reste à faire quand la charge l'exigera : mesures de latence en continu, tableau de bord de la base (offre payante).
 
 ## 11. Tests de charge (phase 12)
 

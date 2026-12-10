@@ -57,3 +57,9 @@ docs/saspay/
 # Consignes de travail et configuration locale de l outil : jamais dans le depot
 /prompts/
 /.claude/launch.json
+
+# Sauvegardes chiffrées et clés de chiffrement (phase 31) : jamais versionnées. La clé PRIVÉE de restauration reste hors du dépôt.
+*.age
+/sauvegardes/
+cle-privee*
+age-key*

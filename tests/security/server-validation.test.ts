@@ -142,6 +142,8 @@ const ROUTES: Record<string, { guard: RegExp; source: string }> = {
   'src/app/api/geography/countries/route.ts': { source: 'src/features/geography/api/geography-routes.ts', guard: /safeRoute\(/ },
   'src/app/api/geography/levels/route.ts': { source: 'src/features/geography/api/geography-routes.ts', guard: /safeRoute\(/ },
   'src/app/api/geography/children/route.ts': { source: 'src/features/geography/api/geography-routes.ts', guard: /safeRoute\(/ },
+  // Route de santé (phase 31) : safeRoute, schéma strict vide, réponse minimale.
+  'src/app/api/health/route.ts': { source: 'src/features/health/api/health-route.ts', guard: /safeRoute\(/ },
   // Serveur à serveur : secret de la tâche planifiée ; signature du prestataire sur le corps brut, puis schéma.
   'src/app/api/cron/expire-subscriptions/route.ts': {
     source: 'src/features/subscriptions/services/cron-route.ts',

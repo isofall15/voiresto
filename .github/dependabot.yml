@@ -1,0 +1,47 @@
+# Mises à jour automatiques des dépendances (phase 31, docs/runbooks/supervision.md, section « Dépendances »).
+#
+# Dependabot ouvre des demandes de fusion ; il ne fusionne JAMAIS rien lui-même. Chaque demande passe par les trois contrôles
+# obligatoires de la branche main (qualité, base de données, parcours), dont le contrôle des dépendances (scripts/verify-dependencies.mjs :
+# existence réelle, ancienneté, éditeur reconnu, versions exactes) et l'audit des failles connues (npm audit). Le propriétaire relit
+# et accepte chaque fusion.
+#
+# Les failles de sécurité connues sont signalées par Dependabot en dehors de ce calendrier (alertes et demandes de correction).
+version: 2
+updates:
+  # Paquets npm : un lot hebdomadaire pour les mises à jour mineures et correctives, une demande à part pour chaque version majeure.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    # Même délai que .npmrc et que le contrôle des dépendances : une version publiée depuis moins de sept jours n'est pas proposée.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: 'chore(deps)'
+
+  # Actions GitHub des workflows (elles sont épinglées par empreinte de commit : Dependabot propose la nouvelle empreinte).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'chore(ci)'

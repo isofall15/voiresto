@@ -33,6 +33,19 @@ export type LogEntry = {
 /** Destination des lignes de journal. Remplacée dans les tests pour les inspecter. */
 export type LogSink = (level: LogLevel, line: string) => void;
 
+/** Écouteur d'événements (supervision, phase 31) : reçoit chaque ligne de journal expurgée, de façon synchrone. */
+export type LogListener = (entry: LogEntry) => void;
+
+const listeners = new Set<LogListener>();
+
+/** Abonne un écouteur ; retourne la fonction qui le retire. */
+export function addLogListener(listener: LogListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 // Seul endroit du code applicatif où `console` est autorisé : c'est la sortie du logger, qui n'y écrit qu'une ligne JSON
@@ -77,6 +90,14 @@ function write(level: LogLevel, event: string, fields?: LogFields): void {
     sink(level, JSON.stringify(entry));
   } catch {
     // Une journalisation qui échoue ne doit jamais faire échouer la requête.
+  }
+  // Les écouteurs (alertes, phase 31) reçoivent l'événement DÉJÀ expurgé, jamais les champs d'origine.
+  for (const listener of listeners) {
+    try {
+      listener(entry);
+    } catch {
+      // Un écouteur défaillant ne doit jamais faire échouer la requête ni empêcher les autres de s'exécuter.
+    }
   }
 }
 

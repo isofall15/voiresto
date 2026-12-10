@@ -129,6 +129,12 @@ jobs:
         run: npm run test:db
       - name: Tests de connexion à Supabase local
         run: npm run test:supabase
+      # Sauvegarde chiffrée puis restauration (phase 31) : outil de chiffrement figé (scripts/backup/install-age.sh), puis
+      # cycle complet. Ce test VIDE la base locale pour simuler une perte totale puis la restaure : il passe donc en dernier.
+      - name: Installation de age
+        run: bash scripts/backup/install-age.sh
+      - name: Cycle de sauvegarde et de restauration
+        run: npm run test:backup
 
   # Les parcours se terminent par les budgets de performance puis par Lighthouse CI (phase 26), joués seuls : d'où le délai.
   e2e-tests:
