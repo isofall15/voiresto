@@ -1,11 +1,16 @@
 import sharp from 'sharp';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRecordingClient } from '@/features/restaurant-photos/__tests__/recording-client';
-import { NotFoundError } from '@/lib/security/errors';
+import { ForbiddenError, NotFoundError } from '@/lib/security/errors';
 import { MemoryRateLimiter, RATE_LIMIT_RULES, type RateLimiter } from '@/lib/security/rate-limit';
 import type { DbClient } from '@/lib/security/identity';
 
 vi.mock('server-only', () => ({}));
+
+// F7 : la photo d'un menu est écrite par le serveur (fonction de la base réservée à la clé de service) ; doublé ici. Le
+// comportement réel de la fonction est vérifié par pgTAP (43) et par les tests d'intégration.
+const registry = vi.hoisted(() => ({ recordRestaurantPhoto: vi.fn(), setMenuPhoto: vi.fn() }));
+vi.mock('@/features/restaurant-photos/services/photo-registry', () => ({ serverPhotoRegistry: registry }));
 
 const USER_ID = '3f8b2d4e-9a1c-4d5b-8e7f-0a1b2c3d4e5f';
 const RESTAURANT = '33333333-3333-4333-8333-333333333333';
@@ -43,6 +48,7 @@ beforeEach(() => {
   requireUser.mockReset().mockImplementation(async () => ({ userId: USER_ID, roles: ['restaurateur'], supabase: env.client }));
   assertRestaurantOwnership.mockReset().mockResolvedValue(undefined);
   auditLog.mockReset().mockResolvedValue(true);
+  registry.setMenuPhoto.mockReset().mockResolvedValue({ ok: true });
 });
 
 describe('updateMenuCategoryAction : horaires et activation', () => {
@@ -408,7 +414,7 @@ describe('enregistrement d’une photo CARRÉE (vrai contrôle des octets)', () 
     const removed: string[] = [];
     local.storage.list.mockImplementation(async (folder: string, options: { search: string }) => {
       const bytes = files[`${folder}/${options.search}`];
-      return { data: bytes ? [{ name: options.search, metadata: { size: bytes.length } }] : [], error: null };
+      return { data: bytes ? [{ id: `objet-${folder}/${options.search}`, name: options.search, metadata: { size: bytes.length } }] : [], error: null };
     });
     local.storage.download.mockImplementation(async (path: string) => {
       const bytes = files[path];
@@ -419,8 +425,7 @@ describe('enregistrement d’une photo CARRÉE (vrai contrôle des octets)', () 
       return { data: [], error: null };
     });
     local.outcomes['restaurant_menus.select'] = [{ data: current }];
-    local.outcomes['restaurant_menus.update'] = [{ data: [{ id: MENU }] }];
-    const result = await registerMenuPhoto(local.client as unknown as DbClient, { restaurantId: RESTAURANT, menuId: MENU, mainPath: MAIN, thumbnailPath: THUMB });
+    const result = await registerMenuPhoto(local.client as unknown as DbClient, { actorId: USER_ID, restaurantId: RESTAURANT, menuId: MENU, mainPath: MAIN, thumbnailPath: THUMB }, registry);
     return { result, removed, local };
   }
 
@@ -428,7 +433,17 @@ describe('enregistrement d’une photo CARRÉE (vrai contrôle des octets)', () 
     const { result, local, removed } = await run({ [MAIN]: square, [THUMB]: thumbSquare });
 
     expect(result).toEqual({ ok: true });
-    expect(local.callsTo('restaurant_menus', 'update')[0]?.payload).toEqual({ photo_path: MAIN, thumbnail_path: THUMB });
+    // Le propriétaire n'écrit plus le chemin lui-même : le serveur le pose, avec les identifiants d'objet relus.
+    expect(local.callsTo('restaurant_menus', 'update')).toHaveLength(0);
+    expect(registry.setMenuPhoto).toHaveBeenCalledWith({
+      actorId: USER_ID,
+      restaurantId: RESTAURANT,
+      menuId: MENU,
+      photo: {
+        main: { path: MAIN, objectId: `objet-${MAIN}` },
+        thumbnail: { path: THUMB, objectId: `objet-${THUMB}` },
+      },
+    });
     expect(removed).toEqual([]);
   });
 
@@ -440,11 +455,11 @@ describe('enregistrement d’une photo CARRÉE (vrai contrôle des octets)', () 
   });
 
   it('une image NON carrée (ratio 3:2) est refusée et les deux fichiers sont supprimés', async () => {
-    const { result, removed, local } = await run({ [MAIN]: landscape, [THUMB]: thumbSquare });
+    const { result, removed } = await run({ [MAIN]: landscape, [THUMB]: thumbSquare });
 
     expect(result).toEqual({ ok: false, code: 'invalid_dimensions' });
     expect(removed.sort()).toEqual([MAIN, THUMB].sort());
-    expect(local.callsTo('restaurant_menus', 'update')).toHaveLength(0);
+    expect(registry.setMenuPhoto).not.toHaveBeenCalled();
   });
 
   it('un exécutable renommé en .webp est refusé et supprimé', async () => {
@@ -461,5 +476,64 @@ describe('enregistrement d’une photo CARRÉE (vrai contrôle des octets)', () 
     const { result } = await run({ [MAIN]: square, [THUMB]: square });
 
     expect(result).toEqual({ ok: false, code: 'invalid_dimensions' });
+  });
+
+  it('un fichier remplacé entre la relecture et l’enregistrement est refusé, les nouveaux fichiers sont supprimés', async () => {
+    registry.setMenuPhoto.mockResolvedValue({ ok: false, code: 'missing_file' });
+
+    const { result, removed } = await run({ [MAIN]: square, [THUMB]: thumbSquare }, { photo_path: OLD_MAIN, thumbnail_path: OLD_THUMB });
+
+    expect(result).toEqual({ ok: false, code: 'missing_file' });
+    // Seuls les NOUVEAUX fichiers sont supprimés : l'ancienne photo reste en place.
+    expect(removed.sort()).toEqual([MAIN, THUMB].sort());
+  });
+
+  it('un restaurant suspendu ou archivé entre-temps : « interdit » (jamais le détail), les nouveaux fichiers sont supprimés', async () => {
+    registry.setMenuPhoto.mockResolvedValue({ ok: false, code: 'forbidden' });
+    const { registerMenuPhoto } = await import('../services/menu-photo');
+    const local = createRecordingClient();
+    const removed: string[] = [];
+    local.storage.list.mockImplementation(async (folder: string, options: { search: string }) => ({
+      data: [{ id: `objet-${folder}/${options.search}`, name: options.search, metadata: { size: 1000 } }],
+      error: null,
+    }));
+    local.storage.download.mockImplementation(async (path: string) => ({ data: new Blob([(path === MAIN ? square : thumbSquare) as BlobPart]), error: null }));
+    local.storage.remove.mockImplementation(async (paths: string[]) => {
+      removed.push(...paths);
+      return { data: [], error: null };
+    });
+    local.outcomes['restaurant_menus.select'] = [{ data: { photo_path: null, thumbnail_path: null } }];
+
+    await expect(
+      registerMenuPhoto(local.client as unknown as DbClient, { actorId: USER_ID, restaurantId: RESTAURANT, menuId: MENU, mainPath: MAIN, thumbnailPath: THUMB }, registry),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(removed.sort()).toEqual([MAIN, THUMB].sort());
+  });
+});
+
+describe('retrait de la photo d’un menu : écrit par le serveur', () => {
+  const OLD_MAIN = `${RESTAURANT}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp`;
+  const OLD_THUMB = `${RESTAURANT}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.webp`;
+
+  it('efface les deux chemins par le serveur, puis supprime les anciens fichiers du stockage', async () => {
+    const { removeMenuPhoto } = await import('../services/menu-photo');
+    const local = createRecordingClient();
+    local.outcomes['restaurant_menus.select'] = [{ data: { photo_path: OLD_MAIN, thumbnail_path: OLD_THUMB } }];
+
+    await removeMenuPhoto(local.client as unknown as DbClient, RESTAURANT, MENU, USER_ID, registry);
+
+    expect(registry.setMenuPhoto).toHaveBeenCalledWith({ actorId: USER_ID, restaurantId: RESTAURANT, menuId: MENU, photo: null });
+    expect(local.callsTo('restaurant_menus', 'update')).toHaveLength(0);
+    expect(local.storage.remove).toHaveBeenCalledWith([OLD_MAIN, OLD_THUMB]);
+  });
+
+  it('refusé par la base : « interdit », et les fichiers du stockage ne sont PAS supprimés', async () => {
+    const { removeMenuPhoto } = await import('../services/menu-photo');
+    registry.setMenuPhoto.mockResolvedValue({ ok: false, code: 'forbidden' });
+    const local = createRecordingClient();
+    local.outcomes['restaurant_menus.select'] = [{ data: { photo_path: OLD_MAIN, thumbnail_path: OLD_THUMB } }];
+
+    await expect(removeMenuPhoto(local.client as unknown as DbClient, RESTAURANT, MENU, USER_ID, registry)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(local.storage.remove).not.toHaveBeenCalled();
   });
 });

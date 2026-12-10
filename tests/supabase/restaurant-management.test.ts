@@ -6,9 +6,12 @@ import { localSupabase, type LocalSupabase } from './helpers';
 
 // « server-only » protège le code serveur d'une importation par le navigateur ; un test Node peut l'importer.
 vi.mock('server-only', () => ({}));
+// L'enregistrement des photos passe par le registre du serveur (F7) : le VRAI code, avec la clé de service locale du test.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }));
 
 const { insertRestaurant } = await import('../../src/features/restaurants/services/insert-restaurant');
 const { registerPhoto } = await import('../../src/features/restaurant-photos/services/register-photo');
+const { serverPhotoRegistry } = await import('../../src/features/restaurant-photos/services/photo-registry');
 const { buildPhotoPath } = await import('../../src/features/restaurant-photos/services/photo-slot');
 
 // Gestion des restaurants (prompt 14) avec les VRAIS services locaux (base, authentification, stockage) :
@@ -258,12 +261,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
     await upload(a, paths.main, await webp(1200, 800), 'image/webp');
     await upload(a, paths.thumbnail, await webp(400, 267), 'image/webp');
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantA,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantA,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     expect(result.ok).toBe(true);
     const row = await admin
@@ -289,12 +297,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
     await upload(a, paths.main, exe, 'image/jpeg');
     await upload(a, paths.thumbnail, exe, 'image/jpeg');
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantA,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantA,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     expect(result).toEqual({ ok: false, code: 'unsupported_type' });
     const stored = await storedPaths(restaurantA);
@@ -311,12 +324,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
     await upload(a, paths.main, heavy, 'image/webp');
     await upload(a, paths.thumbnail, small, 'image/webp');
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantA,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantA,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     expect(result).toEqual({ ok: false, code: 'too_large' });
     expect(await storedPaths(restaurantA)).not.toContain(paths.main);
@@ -328,12 +346,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
     await upload(a, paths.main, await webp(1800, 900), 'image/webp');
     await upload(a, paths.thumbnail, await webp(400, 200), 'image/webp');
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantA,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantA,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     expect(result).toEqual({ ok: false, code: 'invalid_dimensions' });
     expect(await storedPaths(restaurantA)).not.toContain(paths.main);
@@ -342,12 +365,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
   it('un fichier jamais envoyé : « missing_file »', async () => {
     const paths = await pair(a, restaurantA);
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantA,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantA,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     expect(result).toEqual({ ok: false, code: 'missing_file' });
   });
@@ -357,12 +385,17 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
     await upload(b, paths.main, await webp(800, 600), 'image/webp');
     await upload(b, paths.thumbnail, await webp(400, 300), 'image/webp');
 
-    const result = await registerPhoto(a.client as never, {
-      restaurantId: restaurantB,
-      mainPath: paths.main,
-      thumbnailPath: paths.thumbnail,
-      altText: alt,
-    });
+    const result = await registerPhoto(
+      a.client as never,
+      {
+        actorId: a.id,
+        restaurantId: restaurantB,
+        mainPath: paths.main,
+        thumbnailPath: paths.thumbnail,
+        altText: alt,
+      },
+      serverPhotoRegistry,
+    );
 
     // A ne peut ni lire les fichiers de B (RLS du stockage) ni écrire dans ses photos (RLS de la base).
     expect(result.ok).toBe(false);
@@ -371,29 +404,132 @@ describe('enregistrement d’une photo : le serveur relit les fichiers du VRAI s
   });
 });
 
-describe('huit photos au plus par restaurant, même sous des envois simultanés', () => {
-  it('douze insertions simultanées : exactement huit sont acceptées, les autres sont refusées par la base', async () => {
+describe('huit photos au plus par restaurant, même sous des enregistrements simultanés', () => {
+  it('douze enregistrements simultanés : exactement huit sont acceptés, les autres refusés ; une seule photo principale', async () => {
     const created = await insertRestaurant(a.client as never, a.id, columns('Limite') as never, 'Africa/Dakar');
     createdRestaurants.push(created);
 
-    const attempts = Array.from({ length: 12 }, (_, index) =>
-      a.client.from('restaurant_photos').insert({
-        restaurant_id: created,
-        storage_path: buildPhotoPath(created, 'webp'),
-        position: index,
-        alt_text: 'Photo',
-        content_type: 'image/webp',
-        width: 800,
-        height: 600,
-        byte_size: 1000,
+    const pairs = await Promise.all(
+      Array.from({ length: 12 }, async () => {
+        const paths = { main: buildPhotoPath(created, 'webp'), thumbnail: buildPhotoPath(created, 'webp') };
+        await upload(a, paths.main, await webp(800, 600), 'image/webp');
+        await upload(a, paths.thumbnail, await webp(400, 300), 'image/webp');
+        return paths;
       }),
     );
-    const results = await Promise.all(attempts);
+    // Le contrôle préalable du service lit les photos existantes : douze enregistrements le franchissent ensemble, c'est la
+    // base (verrou du restaurant, limite de huit) qui tranche.
+    const results = await Promise.all(
+      pairs.map((paths) =>
+        registerPhoto(
+          a.client as never,
+          { actorId: a.id, restaurantId: created, mainPath: paths.main, thumbnailPath: paths.thumbnail, altText: 'Photo' },
+          serverPhotoRegistry,
+        ),
+      ),
+    );
 
-    const accepted = results.filter((result) => result.error === null).length;
-    const refused = results.filter((result) => result.error?.code === '23514').length;
+    const accepted = results.filter((result) => result.ok).length;
+    const refused = results.filter((result) => !result.ok && result.code === 'limit_reached').length;
     expect({ accepted, refused }).toEqual({ accepted: 8, refused: 4 });
-    const count = await admin.from('restaurant_photos').select('id', { count: 'exact', head: true }).eq('restaurant_id', created);
-    expect(count.count).toBe(8);
-  }, 60_000);
+    const rows = await admin.from('restaurant_photos').select('position, is_primary').eq('restaurant_id', created);
+    expect(rows.data).toHaveLength(8);
+    expect(rows.data?.filter((row) => row.is_primary)).toHaveLength(1);
+    expect(rows.data?.map((row) => row.position).sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Les quatre photos refusées ne laissent aucun fichier dans le stockage.
+    expect(await storedPaths(created)).toHaveLength(16);
+  }, 120_000);
+});
+
+describe('F7 : le propriétaire ne publie pas un fichier que le serveur n’a pas relu', () => {
+  const photoRow = (restaurantId: string, path: string, thumbnail: string) => ({
+    restaurant_id: restaurantId,
+    storage_path: path,
+    thumbnail_path: thumbnail,
+    position: 0,
+    alt_text: 'Photo',
+    content_type: 'image/webp',
+    width: 800,
+    height: 600,
+    byte_size: 1000,
+  });
+
+  it('un fichier déposé directement dans son dossier ne devient pas une photo : ni insertion, ni appel de la fonction', async () => {
+    const paths = { main: buildPhotoPath(restaurantA, 'webp'), thumbnail: buildPhotoPath(restaurantA, 'webp') };
+    await upload(a, paths.main, await webp(800, 600), 'image/webp');
+    await upload(a, paths.thumbnail, await webp(400, 300), 'image/webp');
+
+    const direct = await a.client.from('restaurant_photos').insert(photoRow(restaurantA, paths.main, paths.thumbnail));
+    expect(direct.error?.code).toBe('42501');
+
+    const args = {
+      p_actor: a.id,
+      p_restaurant_id: restaurantA,
+      p_storage_path: paths.main,
+      p_storage_object_id: randomUUID(),
+      p_thumbnail_path: paths.thumbnail,
+      p_thumbnail_object_id: randomUUID(),
+      p_alt_text: 'Photo',
+      p_content_type: 'image/webp',
+      p_width: 800,
+      p_height: 600,
+      p_byte_size: 1000,
+    };
+    const asOwner = await a.client.rpc('register_restaurant_photo', args);
+    const asVisitor = await anon.rpc('register_restaurant_photo', args);
+    expect(asOwner.error?.code).toBe('42501');
+    expect(asVisitor.error?.code).toBe('42501');
+
+    const rows = await admin.from('restaurant_photos').select('id').eq('storage_path', paths.main);
+    expect(rows.data).toEqual([]);
+    // Non enregistré : le fichier n'est lisible par personne d'autre que son propriétaire.
+    expect((await anon.storage.from(BUCKET).download(paths.main)).error).not.toBeNull();
+  });
+
+  it('un fichier remplacé après la relecture (autre identifiant d’objet) est refusé par la base', async () => {
+    const paths = { main: buildPhotoPath(restaurantA, 'webp'), thumbnail: buildPhotoPath(restaurantA, 'webp') };
+    await upload(a, paths.main, await webp(800, 600), 'image/webp');
+    await upload(a, paths.thumbnail, await webp(400, 300), 'image/webp');
+
+    const refused = await admin.rpc('register_restaurant_photo', {
+      p_actor: a.id,
+      p_restaurant_id: restaurantA,
+      p_storage_path: paths.main,
+      p_storage_object_id: randomUUID(),
+      p_thumbnail_path: paths.thumbnail,
+      p_thumbnail_object_id: randomUUID(),
+      p_alt_text: 'Photo',
+      p_content_type: 'image/webp',
+      p_width: 800,
+      p_height: 600,
+      p_byte_size: 1000,
+    });
+    expect(refused.error?.code).toBe('P0002');
+    expect((await admin.from('restaurant_photos').select('id').eq('storage_path', paths.main)).data).toEqual([]);
+  });
+
+  it('le propriétaire ne remplace pas un fichier enregistré : supprimé, il ne peut plus être redéposé sous le même nom', async () => {
+    const paths = { main: buildPhotoPath(restaurantA, 'webp'), thumbnail: buildPhotoPath(restaurantA, 'webp') };
+    await upload(a, paths.main, await webp(800, 600), 'image/webp');
+    await upload(a, paths.thumbnail, await webp(400, 300), 'image/webp');
+    const registered = await registerPhoto(
+      a.client as never,
+      { actorId: a.id, restaurantId: restaurantA, mainPath: paths.main, thumbnailPath: paths.thumbnail, altText: 'Photo' },
+      serverPhotoRegistry,
+    );
+    expect(registered.ok).toBe(true);
+
+    // Il a le droit de supprimer son fichier ; le déposer de nouveau, avec un autre contenu, sous le même nom doit échouer.
+    await a.client.storage.from(BUCKET).remove([paths.main]);
+    const signed = await a.client.storage.from(BUCKET).createSignedUploadUrl(paths.main);
+    if (signed.error) {
+      expect(signed.error).not.toBeNull();
+    } else {
+      const sent = await anon.storage
+        .from(BUCKET)
+        .uploadToSignedUrl(paths.main, signed.data.token, await webp(100, 100), { contentType: 'image/webp' });
+      expect(sent.error).not.toBeNull();
+    }
+    expect(await storedPaths(restaurantA)).not.toContain(paths.main);
+  });
 });

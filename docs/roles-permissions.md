@@ -128,13 +128,14 @@ Ce catalogue est une base de travail. Il sera figé en phase 3 en même temps qu
 | `restaurants` | Suspendre | Non | Non | Perm. `restaurants:suspend` | Oui |
 | `restaurants` | Supprimer (logique) | Non | Siens | Perm. `restaurants:delete` | Oui |
 | `restaurant_photos` | Lire | Publiques | Siennes | Perm. `restaurants:read_all` | Oui |
-| `restaurant_photos` | Créer, modifier | Non | Siennes, avec contrôle du type et de la taille | Perm. `restaurants:moderate` | Oui |
+| `restaurant_photos` | Créer | Non | Non : la photo est enregistrée par le serveur (fonction réservée à la clé de service) après relecture du fichier | Non | Non |
+| `restaurant_photos` | Modifier (ordre, photo principale, texte alternatif) | Non | Siennes | Perm. `restaurants:moderate` | Oui |
 | `restaurant_photos` | Supprimer | Non | Siennes | Perm. `restaurants:moderate` | Oui |
 | `menu_categories` | Lire | Publiques | Siennes | Perm. `menus:read_all` | Oui |
 | `menu_categories` | Modifier (horaires, activation) | Non | Siennes | Perm. `menus:moderate` | Oui |
 | `restaurant_menus` | Lire | Publiques, menus actifs seulement | Siens | Perm. `menus:read_all` | Oui |
 | `restaurant_menus` | Créer | Non | Siens, dans la limite de quinze par catégorie | Non | Non |
-| `restaurant_menus` | Modifier | Non | Siens | Perm. `menus:moderate` | Oui |
+| `restaurant_menus` | Modifier | Non | Siens, sauf le chemin de la photo et de sa miniature (posés par le serveur après relecture du fichier) | Perm. `menus:moderate` | Oui |
 | `restaurant_menus` | Supprimer | Non | Siens | Perm. `menus:moderate` | Oui |
 
 ### 5.3. Géographie et référentiels

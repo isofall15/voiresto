@@ -1,5 +1,6 @@
 'use server';
 
+import { serverPhotoRegistry } from '@/features/restaurant-photos/services/photo-registry';
 import { revalidateRestaurantPagesById } from '@/lib/cache/restaurant-pages';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/lib/security/errors';
 import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
@@ -73,12 +74,17 @@ export const registerMenuPhotoAction = safeAction({
     if (!slot || slot.restaurantId !== input.restaurantId || slot.menuId !== input.menuId) {
       throw new ValidationError({ slot: ['invalid_slot'] });
     }
-    const result = await registerMenuPhoto(auth.supabase, {
-      restaurantId: input.restaurantId,
-      menuId: input.menuId,
-      mainPath: slot.mainPath,
-      thumbnailPath: slot.thumbnailPath,
-    });
+    const result = await registerMenuPhoto(
+      auth.supabase,
+      {
+        actorId: auth.userId,
+        restaurantId: input.restaurantId,
+        menuId: input.menuId,
+        mainPath: slot.mainPath,
+        thumbnailPath: slot.thumbnailPath,
+      },
+      serverPhotoRegistry,
+    );
     if (!result.ok) throw new ValidationError({ file: [result.code] });
     await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
@@ -92,7 +98,7 @@ export const removeMenuPhotoAction = safeAction({
   rateLimit: RATE_LIMIT_RULES.write,
   schema: menuTargetSchema,
   handler: async ({ input, auth }) => {
-    await removeMenuPhoto(auth.supabase, input.restaurantId, input.menuId);
+    await removeMenuPhoto(auth.supabase, input.restaurantId, input.menuId, auth.userId, serverPhotoRegistry);
     await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { menuId: input.menuId };
   },

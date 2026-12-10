@@ -102,14 +102,16 @@ select has_trigger('public', 'restaurant_photos', 'restaurant_photos_enforce_lim
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Huit photos au plus par restaurant
+-- (F7 : le propriétaire n'écrit plus lui-même une photo ; la clé de service les enregistre. Les règles de la table
+-- — limite, chemins, miniature — sont vérifiées ici avec elle, et le refus au propriétaire l'est dans le test 43.)
 -- ---------------------------------------------------------------------------------------------------------
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a1', '90000000-0000-0000-0000-0000000000a1/' || gen_random_uuid() || '.webp', 8, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'err:23514', 'une neuvième photo est refusée par la base (huit déjà présentes)');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a2', '90000000-0000-0000-0000-0000000000a2/' || gen_random_uuid() || '.webp', 7, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'ok:1', 'la huitième photo (sept déjà présentes) est acceptée');
@@ -125,27 +127,27 @@ select is(
 -- Miniature : format imposé, dossier du restaurant, immuable
 -- ---------------------------------------------------------------------------------------------------------
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, thumbnail_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a3', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.webp', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.webp', 0, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'ok:1', 'le propriétaire enregistre une photo avec sa miniature');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, thumbnail_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a3', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.webp', '90000000-0000-0000-0000-0000000000b1/' || gen_random_uuid() || '.webp', 0, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'err:23514', 'une miniature dans le dossier d''un autre restaurant est refusée');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, thumbnail_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a3', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.webp', '90000000-0000-0000-0000-0000000000a3/../x.webp', 0, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'err:23514', 'une miniature qui sort du format imposé (parcours de répertoire) est refusée');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, thumbnail_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a3', '90000000-0000-0000-0000-0000000000a3/80000000-0000-4000-8000-000000000001.webp', '90000000-0000-0000-0000-0000000000a3/80000000-0000-4000-8000-000000000001.webp', 0, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'err:23514', 'la miniature ne peut pas être le même fichier que la photo');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$insert into public.restaurant_photos (restaurant_id, storage_path, thumbnail_path, position, alt_text, content_type, width, height, byte_size)
        values ('90000000-0000-0000-0000-0000000000a3', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.webp', '90000000-0000-0000-0000-0000000000a3/' || gen_random_uuid() || '.exe', 0, 'Photo', 'image/webp', 800, 600, 1000)$q$),
   'err:23514', 'une miniature avec une extension exécutable est refusée');

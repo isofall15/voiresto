@@ -65,9 +65,12 @@ insert into public.notifications (id, user_id, type, channel)
   values ('48000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000a001', 'payment_succeeded', 'in_app');
 insert into public.audit_logs (id, actor_id, action, resource_type, outcome)
   values ('49000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000a001', 'restaurant.update', 'restaurant', 'success');
+-- Préparation : ces fichiers sont posés APRÈS l'enregistrement de leur photo (une gâchette refuse un nom déjà enregistré).
+set local session_replication_role = replica;
 insert into storage.objects (bucket_id, name) values
   ('restaurant-photos', '41000000-0000-0000-0000-000000000002/60000000-0000-0000-0000-000000000001.webp'),
   ('menu-photos', '41000000-0000-0000-0000-000000000002/60000000-0000-0000-0000-000000000001.webp');
+set local session_replication_role = origin;
 
 -- Identifiants tirés de la base : le rôle d'essai (B) ne peut pas les lire lui-même.
 create temp table fx (k text primary key, v text);

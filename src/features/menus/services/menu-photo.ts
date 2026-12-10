@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { formatOfPath, type PhotoErrorCode, type PhotoFormat } from '@/features/restaurant-photos/services/photo-rules';
+import type { PhotoRegistry } from '@/features/restaurant-photos/services/photo-registry';
 import { checkStoredFile, removeStoredFiles } from '@/features/restaurant-photos/services/stored-file';
+import { ForbiddenError } from '@/lib/security/errors';
 import type { DbClient } from '@/lib/security/identity';
 import { decodeSigned, encodeSigned } from '@/lib/security/signed-value';
 
@@ -56,11 +58,14 @@ export type RegisterMenuPhotoResult = { ok: true } | { ok: false; code: PhotoErr
 /**
  * Enregistrement de la photo d'un menu déjà envoyée au stockage : le serveur RELIT les deux fichiers (carrés, signature binaire,
  * taille, dimensions) ; tout fichier invalide est SUPPRIMÉ et le menu n'est pas modifié. Les anciens fichiers du menu sont supprimés
- * après le remplacement. Écrit avec le client de l'utilisateur : la RLS (propriétaire d'un restaurant modifiable) s'applique.
+ * après le remplacement. Les lectures et suppressions se font avec le client de l'utilisateur (RLS) ; le CHEMIN de la photo est
+ * écrit par le serveur seul (le `registry` transmis par l'action, voir `photo-registry.ts` : fonction de la base réservée à la clé de service) : le propriétaire ne peut plus
+ * l'écrire lui-même (F7).
  */
 export async function registerMenuPhoto(
   supabase: DbClient,
-  input: { restaurantId: string; menuId: string; mainPath: string; thumbnailPath: string },
+  input: { actorId: string; restaurantId: string; menuId: string; mainPath: string; thumbnailPath: string },
+  registry: Pick<PhotoRegistry, 'setMenuPhoto'>,
 ): Promise<RegisterMenuPhotoResult> {
   const fresh = [input.mainPath, input.thumbnailPath];
 
@@ -88,15 +93,29 @@ export async function registerMenuPhoto(
     return { ok: false, code: thumbnail.code };
   }
 
-  const updated = await supabase
-    .from('restaurant_menus')
-    .update({ photo_path: input.mainPath, thumbnail_path: input.thumbnailPath })
-    .eq('id', input.menuId)
-    .eq('restaurant_id', input.restaurantId)
-    .select('id');
-  if (updated.error || updated.data.length === 0) {
+  let recorded: Awaited<ReturnType<PhotoRegistry['setMenuPhoto']>>;
+  try {
+    recorded = await registry.setMenuPhoto({
+      actorId: input.actorId,
+      restaurantId: input.restaurantId,
+      menuId: input.menuId,
+      photo: {
+        main: { path: input.mainPath, objectId: main.objectId },
+        thumbnail: { path: input.thumbnailPath, objectId: thumbnail.objectId },
+      },
+    });
+  } catch (error) {
+    // Erreur inattendue de la base : aucun fichier non enregistré ne reste dans le stockage.
     await removeStoredFiles(supabase, MENU_PHOTOS_BUCKET, fresh);
-    throw new Error(`Enregistrement de la photo du menu impossible (code ${updated.error?.code ?? 'aucune ligne'})`);
+    throw error;
+  }
+  if (!recorded.ok) {
+    await removeStoredFiles(supabase, MENU_PHOTOS_BUCKET, fresh);
+    if (recorded.code === 'forbidden') throw new ForbiddenError('Enregistrement de la photo du menu refusé');
+    // Fichier absent ou remplacé entre la relecture et l'enregistrement : même réponse qu'un fichier jamais envoyé.
+    if (recorded.code === 'missing_file') return { ok: false, code: 'missing_file' };
+    // Règle de chemin refusée par la base : impossible avec des chemins du serveur, donc une erreur interne.
+    throw new Error('Enregistrement de la photo du menu impossible (règle de chemin)');
   }
 
   const old = [current.data.photo_path, current.data.thumbnail_path].filter((path): path is string => path !== null);
@@ -104,8 +123,14 @@ export async function registerMenuPhoto(
   return { ok: true };
 }
 
-/** Retire la photo d'un menu : les chemins sont effacés de la ligne, puis les fichiers du stockage. */
-export async function removeMenuPhoto(supabase: DbClient, restaurantId: string, menuId: string): Promise<void> {
+/** Retire la photo d'un menu : les chemins sont effacés de la ligne (par le serveur), puis les fichiers du stockage. */
+export async function removeMenuPhoto(
+  supabase: DbClient,
+  restaurantId: string,
+  menuId: string,
+  actorId: string,
+  registry: Pick<PhotoRegistry, 'setMenuPhoto'>,
+): Promise<void> {
   const current = await supabase
     .from('restaurant_menus')
     .select('photo_path, thumbnail_path')
@@ -114,14 +139,10 @@ export async function removeMenuPhoto(supabase: DbClient, restaurantId: string, 
     .maybeSingle();
   if (current.error || !current.data) throw new Error('Lecture du menu impossible');
 
-  const cleared = await supabase
-    .from('restaurant_menus')
-    .update({ photo_path: null, thumbnail_path: null })
-    .eq('id', menuId)
-    .eq('restaurant_id', restaurantId)
-    .select('id');
-  if (cleared.error || cleared.data.length === 0) {
-    throw new Error(`Retrait de la photo du menu impossible (code ${cleared.error?.code ?? 'aucune ligne'})`);
+  const cleared = await registry.setMenuPhoto({ actorId, restaurantId, menuId, photo: null });
+  if (!cleared.ok) {
+    if (cleared.code === 'forbidden') throw new ForbiddenError('Retrait de la photo du menu refusé');
+    throw new Error(`Retrait de la photo du menu impossible (${cleared.code})`);
   }
   const old = [current.data.photo_path, current.data.thumbnail_path].filter((path): path is string => path !== null);
   await removeStoredFiles(supabase, MENU_PHOTOS_BUCKET, old);

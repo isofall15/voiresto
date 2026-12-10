@@ -39,6 +39,9 @@ vi.mock('@/lib/security/guards', () => ({
 const auditLog = vi.fn<(entry: Record<string, unknown>) => Promise<boolean>>();
 vi.mock('@/lib/security/audit', () => ({ auditLog }));
 
+// F7 : l'enregistrement final est écrit par le serveur (registre transmis par l'action), doublé ici.
+vi.mock('../services/photo-registry', () => ({ serverPhotoRegistry: { recordRestaurantPhoto: vi.fn(), setMenuPhoto: vi.fn() } }));
+
 const registerPhoto = vi.fn();
 vi.mock('../services/register-photo', () => ({ RESTAURANT_PHOTOS_BUCKET: 'restaurant-photos', registerPhoto }));
 
@@ -167,12 +170,17 @@ describe('registerRestaurantPhotoAction : enregistrement', () => {
     const result = await registerRestaurantPhotoAction({ restaurantId: RESTAURANT, slot: slot.slot });
 
     expect(result).toEqual({ ok: true, data: { photoId: 'photo-1' } });
-    expect(registerPhoto).toHaveBeenCalledWith(expect.anything(), {
-      restaurantId: RESTAURANT,
-      mainPath: slot.main.path,
-      thumbnailPath: slot.thumbnail.path,
-      altText: 'Chez Awa',
-    });
+    expect(registerPhoto).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        actorId: USER_ID,
+        restaurantId: RESTAURANT,
+        mainPath: slot.main.path,
+        thumbnailPath: slot.thumbnail.path,
+        altText: 'Chez Awa',
+      },
+      expect.anything(),
+    );
   });
 
   it('un fichier invalide est refusé avec son code (jamais le détail) : « unsupported_type », « too_large »...', async () => {

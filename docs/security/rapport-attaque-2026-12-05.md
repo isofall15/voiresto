@@ -7,20 +7,29 @@ comptes et des restaurants inventés. Le site en ligne et les services hébergé
 
 - **Aucune faille critique.**
 - **Une faille élevée, à confirmer** : elle dépend de réglages du service de comptes en ligne, que les agents ne voient pas.
-- **Quatre failles moyennes** et **une faible**.
+- **Cinq failles moyennes** (dont deux trouvées par la deuxième vague, section 10) et **une faible**.
 - Les droits d'accès entre restaurateurs et les paiements ont résisté à toutes les attaques essayées.
 - **La partie « injections » n'a pas été faite** par un agent (section 5).
-- **F2 à F5 sont corrigées sur l'ordinateur de développement** (plan approuvé le 5 décembre 2026) ; **rien n'est encore en
+- **F2 à F5 sont corrigées dans le code envoyé sur GitHub le 10 décembre 2026** (contrôles verts). La migration de F3 n'est pas
+  encore appliquée aux bases hébergées, et les réglages F1, F4 et F5 restent à faire dans la console Supabase (section 9).
+- **La deuxième vague (section 10) montre que ces corrections sont partielles** : elles protègent le site, mais F2, F3 et F4
+  peuvent encore être contournées par quelqu'un qui parle directement aux services de Supabase (F7 et F8).
+  Elle n'a trouvé aucune nouvelle faille critique ou élevée.
+- **F7 est corrigée dans le code (10 décembre 2026, option A que vous avez choisie)** : le propriétaire n'écrit plus lui-même
+  les photos, le serveur seul les enregistre après relecture (section 10). Pas encore envoyée sur GitHub ; la migration n'est
+  pas appliquée aux bases hébergées (un « oui » séparé).
   ligne** (section 9).
 
 | N° | Faille | Gravité | Vérification | État au 5 décembre 2026 |
 |---|---|---|---|---|
 | F1 | Essayer des mots de passe sans limite, en s'adressant directement au service de comptes | Élevée, à confirmer | Principe confirmé ; limites en ligne inconnues | Ouverte : réglages en ligne à vérifier |
-| F2 | Une photo envoyée en contournant le navigateur garde sa position GPS | Moyenne | Reproduite par l'agent ; confirmée par lecture du code | Corrigée, à mettre en ligne |
-| F3 | Des fichiers peuvent être déposés sans aucun contrôle de l'application | Moyenne | Reproduite par l'agent ; confirmée par lecture des règles | Corrigée, à mettre en ligne (base) |
-| F4 | On peut savoir si une adresse e-mail a un compte | Moyenne | Reproduite et revérifiée | Corrigée sur l'ordinateur ; réglage en ligne à faire |
+| F2 | Une photo envoyée en contournant le navigateur garde sa position GPS | Moyenne | Reproduite par l'agent ; confirmée par lecture du code | Corrigée, y compris pour le contournement par la base (F7, 10 décembre 2026, en local) |
+| F3 | Des fichiers peuvent être déposés sans aucun contrôle de l'application | Moyenne | Reproduite par l'agent ; confirmée par lecture des règles | Corrigée (lecture, plafond, remplacement par F7) ; migrations pas encore en ligne |
+| F4 | On peut savoir si une adresse e-mail a un compte | Moyenne | Reproduite et revérifiée | Réduite seulement : un indice subsiste (F8) ; réglage en ligne à faire |
 | F5 | Après une déconnexion, un jeton volé lit encore les données pendant une heure au plus | Moyenne | Reproduite et revérifiée | Corrigée sur l'ordinateur ; réglage en ligne à faire |
 | F6 | Un outil de développement a une faille connue | Faible | Déjà connue (phase 28) | Corrigée le 9 décembre 2026 (`cross-spawn` 7.1.2) |
+| F7 | Une photo enregistrée en appelant directement la base échappe aux contrôles du site | Moyenne | Reproduite par l'agent (vague 2) ; confirmée par lecture des droits | Corrigée en local le 10 décembre 2026 (option A, section 10) ; migration pas encore en ligne |
+| F8 | Un indice trahit qu'une adresse a un compte (durée de réponse, liste d'identités vide) | Moyenne | Reproduite par l'agent (vague 2) ; revérifiée pour l'inscription | Non corrigeable par le site seul : même remède que F1 |
 
 ## 2. Comment l'exercice a été mené
 
@@ -144,10 +153,12 @@ d'envoi obtenue à l'avance. Tests : `42-storage-registered-files.test.sql`, `te
 
 **Ce qui reste.**
 
-- Le propriétaire peut encore, avec un outil, supprimer un de ses fichiers enregistrés et en redéposer un autre au même
-  nom, qui n'est pas relu. Seules ses propres photos sont concernées, et la modération peut les masquer.
+- **Corrigé le 10 décembre 2026 (F7)** : le propriétaire ne peut plus redéposer un autre fichier sous le nom d'un fichier
+  enregistré, ni écrire lui-même la ligne d'une photo.
 - Les fichiers abandonnés comptent dans le plafond et ne sont pas nettoyés automatiquement. Un restaurateur honnête ne
   devrait pas l'atteindre ; un nettoyage automatique est une amélioration à décider.
+- **Limite trouvée par la deuxième vague (F7), corrigée le 10 décembre 2026** : le propriétaire pouvait enregistrer lui-même
+  une photo avec des dimensions et un poids inventés, donc échapper au contrôle de position (F2). Ce n'est plus possible.
 
 ### F4. On peut savoir si une adresse e-mail a un compte
 
@@ -171,6 +182,11 @@ L'inscription par téléphone reste fermée.
 
 **Corrigée sur l'ordinateur** (`supabase/config.toml`). Tests : `auth-hardening.test.ts` (service de comptes réel),
 `auth-config.test.ts`. **En production : à régler dans la console.**
+
+**Revérifiée le 10 décembre 2026 : correction partielle.** Le message d'erreur « ce compte existe déjà » a disparu. Mais la
+réponse du service de comptes reste différente : pour une adresse déjà inscrite, la liste `identities` est vide ; pour une
+adresse neuve, elle contient un élément (revérifié sur l'ordinateur). C'est le fonctionnement du service lui-même, que le
+site ne peut pas masquer. Notre test vérifie l'absence d'erreur, pas l'absence d'indice. Voir F8.
 
 ### F5. Après une déconnexion, un jeton volé lit encore les données
 
@@ -278,6 +294,137 @@ Signalées par les agents, non revérifiées sauf mention.
 | 3 | F3 | Migration de la base et tests | Un « oui » avant la mise en production |
 | 4 | F4 | Réglage du projet et test | Activer « Confirm phone » en ligne (guidé) |
 | 5 | F5 | Durée du jeton à 15 minutes et test | Changer la valeur en ligne (guidé) |
-| 6 | F6 | Mise à jour d'un paquet | Aucune (à partir du 06/12) |
+| 6 | F6 | Mise à jour d'un paquet | Faite le 9 décembre 2026 (phase 28) |
+| 7 | F7 | Option A faite en local le 10 décembre 2026 ; restent l'envoi, la migration en production et une nouvelle vérification | Un « oui » avant la mise en production |
+| 8 | F8 | Rien par le site seul ; défi anti-robot de Supabase, décision séparée avec F1 | Votre choix |
 
-Ensuite : nouvelle vague d'agents neufs, jusqu'à ce qu'aucune faille critique ou élevée ne reste.
+La nouvelle vague d'agents neufs a eu lieu du 5 au 10 décembre 2026 (section 10).
+
+## 10. Deuxième vague (du 5 au 10 décembre 2026)
+
+De nouveaux agents, sans mémoire de la première vague, ont repris l'attaque après les corrections F2 à F5, sur une base remise
+à neuf (comptes et restaurants inventés), avec le même garde-fou.
+
+| Agent | Résultat | Commandes refusées par le garde-fou | Écarts au garde-fou | Accès au vrai projet |
+|---|---|---|---|---|
+| Authentification | terminé : F1 retrouvée, F8 trouvée, jeton valable 15 minutes après la déconnexion (reste de F5) | 2 | 0 | 0 |
+| Droits d'accès | terminé : aucune faille | 7 | 0 | 0 |
+| Paiements | terminé : aucune faille | 1 | 0 | 0 |
+| Fichiers | terminé : une faille moyenne (F7) | 4 | 0 | 0 |
+| Infrastructure | **non refait** (voir ci-dessous) | 0 | 0 | 0 |
+| Injections | non relancé (section 5) | — | — | — |
+
+L'agent de l'infrastructure a d'abord été interrompu par une limite d'usage du service (aucun rapport rendu). Son deuxième
+essai a été arrêté dès sa première commande par la protection automatique d'Anthropic. Il n'a pas été relancé, ni sa mission
+reformulée, et son travail n'a pas été fait à sa place. Le résultat de la première vague (aucune faille élevée) reste le seul
+résultat sur ce sujet ; le code n'a pas changé dans ce domaine depuis.
+
+Contrôle après la vague : les fichiers du dépôt étaient identiques avant et après (empreintes comparées) ; aucune valeur
+secrète n'a été trouvée dans les fichiers de travail des agents ; aucun agent n'a touché au vrai projet.
+
+### Ce que la deuxième vague a trouvé
+
+**F1 (retrouvée).** L'agent de l'authentification a de nouveau essayé des mots de passe et des codes sans blocage, en
+appelant directement le service de comptes, et a même changé le mot de passe de son propre compte par ce chemin (remis
+ensuite). Même conclusion que la première vague : la gravité dépend des limites réglées en ligne.
+
+#### F7. Une photo enregistrée en appelant directement la base échappe aux contrôles du site
+
+**Gravité : moyenne.**
+
+**En mots simples.** Quand un restaurateur ajoute une photo par le site, le serveur relit le fichier : est-ce une vraie image,
+quelle taille, y a-t-il une position GPS ? Mais un restaurateur qui parle directement à la base et à l'espace de fichiers
+avec son propre jeton peut déposer un fichier, puis écrire lui-même la ligne qui le déclare « photo », avec des dimensions et
+un poids inventés. Rien ne revérifie. L'agent a ainsi publié, sur son propre restaurant, un fichier qui garde sa position
+GPS et un fichier de page web déguisé en image. Dans un vrai navigateur, le script ne s'exécute pas : le fichier est servi
+comme une image. Même chose pour la photo d'un plat. Il n'a rien pu faire chez les autres restaurants.
+
+**Pourquoi seulement moyenne.** Seul le propriétaire, dans son propre dossier, peut le faire (5 Mo et 60 fichiers au plus
+par restaurant), et son restaurant doit être publié, donc payé. Le risque est l'hébergement détourné et la position de ses
+propres photos. Aucune donnée d'autrui n'est touchée.
+
+**Reproduction (résumé).**
+
+1. Avec son jeton, envoyer directement dans son dossier un fichier déclaré `image/webp` : accepté (le contenu n'est pas relu).
+2. Écrire directement la ligne de la photo avec des dimensions et un poids inventés : acceptée.
+3. Le télécharger avec la seule clé publique : servi tel quel, position GPS comprise.
+4. Pour un plat, modifier directement le chemin de sa photo : même résultat.
+
+**Cause.** Les droits de la base (`20261119230200`, lignes 143 et 191 à 195) laissent le propriétaire écrire lui-même
+les colonnes de la photo. Ma correction de F3 ne lit que les fichiers enregistrés, mais ne vérifie pas que
+l'enregistrement est vrai. Le contrôle de position de F2 ne tourne que dans le site. **Mes annonces « F2 et F3 corrigées »
+n'étaient donc vraies que pour les envois faits par le site.** Confirmée par lecture des droits ; je n'ai pas rejoué
+l'attaque moi-même.
+
+**Choix proposés.**
+
+- **A. Corriger vraiment.** Retirer au propriétaire l'écriture directe des colonnes de photo ; l'enregistrement passe par une
+  fonction de la base réservée au serveur du site, appelée après relecture du fichier. Cela oblige le serveur à utiliser la
+  clé de service pour cette seule opération, ce que la règle du projet ne prévoit que pour les paiements, les tâches
+  planifiées et l'administration : décision de votre part. Travail : une migration, deux actions du site, tests de base et de
+  parcours ; risque de régression moyen.
+- **B. Accepter et noter.** Documenter la limite (risque pour le restaurateur lui-même seulement) et la confier au test
+  d'intrusion professionnel. Une vérification partielle par la base (le fichier existe, son poids correspond) ne sert à
+  rien ici : elle ne peut ni lire la position, ni voir qu'un fichier est déguisé.
+
+**Décision et correction (10 décembre 2026).** Vous avez choisi l'option A. Ce qui a été fait :
+
+- **La base** (migration `20261210120000_photos_registered_by_server.sql`) : le propriétaire n'a plus aucun droit d'insérer une
+  ligne de photo (la règle d'insertion devient sans objet et est supprimée) ni d'écrire le chemin de la photo d'un plat, même pour
+  l'effacer. Deux fonctions réservées à la clé de service, `register_restaurant_photo` et `set_menu_photo`, les écrivent
+  après avoir revérifié : le propriétaire et son compte actif, l'état du restaurant (ni suspendu ni archivé), que le plat est
+  bien à ce restaurant, que le fichier existe, qu'il est **bien celui que le serveur a relu** (même identifiant dans le
+  stockage) et son poids. La position et la photo principale sont fixées par la base, sous verrou. Un déclencheur sur le
+  stockage refuse de redéposer un fichier sous le nom d'une photo déjà enregistrée.
+- **Le site** : les actions d'ajout de photo et de photo de plat appellent ces fonctions après la garde de propriété et la
+  relecture des fichiers (`photo-registry.ts`). **C'est une exception à la règle du projet sur la clé de service** (section 21.1
+  de `docs/security.md`, règle 6) : elle est documentée, limitée à ce seul fichier et décidée par vous. Je n'ai pas modifié
+  `CLAUDE.md` ; une phrase pour la consigner vous est proposée dans le rapport de fin de phase.
+- **Les tests** : un test de base (43) échoue avant la migration et réussit après ; cinq essais d'intégration rejouent
+  l'attaque sur la vraie base et le vrai stockage (écriture directe refusée, appel direct des fonctions refusé, fichier
+  remplacé refusé, nom redéposé refusé) ; les parcours des restaurants et des menus (envoi réel de photos) passent. Les
+  adaptations de tests existants sont listées dans `docs/non-regression-matrix.md` et attendent votre validation.
+- **Ce que cela ne prouve pas** : la correction n'a pas encore été attaquée par des agents neufs, et la migration n'est pas
+  appliquée aux bases hébergées.
+
+#### F8. Un indice trahit qu'une adresse a un compte
+
+**Gravité : moyenne** (faible en pratique).
+
+**En mots simples.** Le site affiche le même message pour une adresse connue ou inconnue. Mais deux indices restent.
+D'abord le temps de réponse à la connexion : environ 110 à 150 millisecondes pour un compte existant, 45 à 60 pour une adresse
+inconnue, y compris par le formulaire du site. Ensuite, en appelant directement le service de comptes à l'inscription : la
+liste `identities` est vide pour une adresse déjà inscrite et contient un élément pour une adresse neuve (revérifié).
+
+**Correction possible.** Un délai minimal sur la connexion égaliserait les durées côté site, mais ne servirait à rien tant que
+le service de comptes, appelé directement, répond de la même façon. Le vrai remède est le même que pour F1 : un défi
+anti-robot du service de comptes, qui demande de modifier les formulaires (décision séparée).
+
+#### Reste de F5
+
+Après une déconnexion, le jeton d'accès déjà émis reste valable jusqu'à sa fin, soit 15 minutes depuis la correction.
+C'est le fonctionnement des jetons sans liste de révocation ; le risque est connu et limité.
+
+### Ce qui a résisté, une fois de plus
+
+- **Droits d'accès** : lire ou modifier les données d'un autre restaurateur dans toutes les tables principales ; se donner le
+  rôle d'administrateur ; se réactiver après une suspension ; mélanger un plat et la catégorie d'un autre restaurant ;
+  rejouer une action du site avec l'identifiant d'un autre restaurant ou des champs interdits ; ouvrir les pages
+  d'administration. Tout refusé.
+- **Paiements** : écrire directement un abonnement, un paiement ou un tarif ; appeler les fonctions réservées au serveur ;
+  message de paiement sans signature, périmé, trop gros ou envoyé par un prestataire inconnu ; double clic simultané (un seul
+  paiement créé) ; fausse page de retour ; tâche planifiée sans le secret. Tout refusé.
+- **Connexion** : variantes de casse et d'espaces dans l'adresse, faux en-têtes d'adresse IP, faux témoin de session, code
+  rejoué, rôle glissé à l'inscription, redirection vers un site extérieur. Tout refusé.
+- **Fichiers** : écrire dans le dossier d'un autre restaurant, remonter les dossiers, supprimer la photo d'un autre, lire
+  la photo d'un restaurant non publié, envoyer un SVG ou un type `text/html`. Tout refusé. L'agent des droits d'accès a
+  aussi constaté qu'un fichier non enregistré n'est plus lisible par les visiteurs (la correction de F3 tient).
+
+### Ce que cette vague ne prouve pas
+
+- Elle ne dit rien des réglages en ligne (limites du service de comptes, secrets, double authentification de
+  l'administration) : les agents n'ont ni la clé de service, ni les fichiers de secrets, ni compte administrateur.
+- Le remboursement, la mise en avant gratuite et le rejeu d'un vrai message de paiement signé n'ont pas été éprouvés.
+- Les injections et l'infrastructure n'ont pas de résultat dans cette vague.
+- **Aucune faille critique ni élevée n'a été démontrée, mais F1 reste « élevée à confirmer » tant que les réglages en ligne
+  ne sont pas vérifiés.** Le critère « aucune faille élevée ouverte » ne sera atteint qu'après cette vérification.

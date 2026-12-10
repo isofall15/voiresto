@@ -829,6 +829,9 @@ isOneToOne: false
               "last_modified": string,"slug": string,"total": number
             }[]
                            },
+"register_restaurant_photo":
+{ Args: { "p_actor": string,"p_alt_text": string,"p_byte_size": number,"p_content_type": string,"p_height": number,"p_restaurant_id": string,"p_storage_object_id": string,"p_storage_path": string,"p_thumbnail_object_id": string,"p_thumbnail_path": string,"p_width": number }; Returns: string
+                           },
 "search_nearby_restaurants":
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_latitude": number,"p_limit"?: number,"p_longitude": number }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
@@ -843,6 +846,9 @@ isOneToOne: false
 { Args: { "p_after_distance"?: number,"p_after_id"?: string,"p_after_name"?: string,"p_area_id"?: string,"p_country_id"?: string,"p_latitude"?: number,"p_limit"?: number,"p_longitude"?: number,"p_neighborhood"?: string,"p_query"?: string }; Returns: {
               "distance_m": number,"id": string,"name": string,"phone_country_code": string,"phone_number": string,"slug": string,"thumbnail_path": string
             }[]
+                           },
+"set_menu_photo":
+{ Args: { "p_actor": string,"p_menu_id": string,"p_photo_object_id"?: string,"p_photo_path"?: string,"p_restaurant_id": string,"p_thumbnail_object_id"?: string,"p_thumbnail_path"?: string }; Returns: undefined
                            },
 "start_scheduled_job_run":
 { Args: { "p_job_name": string,"p_request_id"?: string }; Returns: string

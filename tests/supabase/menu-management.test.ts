@@ -6,9 +6,12 @@ import { localSupabase, type LocalSupabase } from './helpers';
 
 // « server-only » protège le code serveur d'une importation par le navigateur ; un test Node peut l'importer.
 vi.mock('server-only', () => ({}));
+// L'enregistrement des photos passe par le registre du serveur (F7) : le VRAI code, avec la clé de service locale du test.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }));
 
 const { insertRestaurant } = await import('../../src/features/restaurants/services/insert-restaurant');
 const { buildMenuPhotoPath, registerMenuPhoto, removeMenuPhoto } = await import('../../src/features/menus/services/menu-photo');
+const { serverPhotoRegistry } = await import('../../src/features/restaurant-photos/services/photo-registry');
 
 // Gestion des menus (prompt 15) avec les VRAIS services locaux (base, authentification, stockage) :
 //  - quinze menus au plus par catégorie, y compris sous des envois SIMULTANÉS du propriétaire par l'API ;
@@ -221,7 +224,54 @@ describe('un restaurateur A face aux menus d’un restaurateur B (appels directs
       thumbnail_path: buildMenuPhotoPath(restaurantB, 'webp'),
     }).eq('id', own);
 
-    expect(foreign.error?.code).toBe('23514');
+    // F7 : le propriétaire n'écrit plus de chemin de photo (droit de colonne retiré) ; avant, la règle de chemin le refusait (23514).
+    expect(foreign.error?.code).toBe('42501');
+  });
+});
+
+describe('F7 : le propriétaire ne pose pas lui-même une photo sur son menu', () => {
+  it('des fichiers déposés directement dans son dossier ne deviennent pas la photo d’un menu : ni écriture, ni retrait, ni fonction', async () => {
+    const menuId = await newMenu(a, restaurantA, await categoryOf(restaurantA, 'lunch'), 'Menu sans écriture directe');
+    const paths = { main: buildMenuPhotoPath(restaurantA, 'webp'), thumbnail: buildMenuPhotoPath(restaurantA, 'webp') };
+    await upload(a, paths.main, await image(800, 800), 'image/webp');
+    await upload(a, paths.thumbnail, await image(400, 400), 'image/webp');
+
+    const set = await a.client.from('restaurant_menus').update({ photo_path: paths.main, thumbnail_path: paths.thumbnail }).eq('id', menuId);
+    expect(set.error?.code).toBe('42501');
+    const asOwner = await a.client.rpc('set_menu_photo', {
+      p_actor: a.id,
+      p_restaurant_id: restaurantA,
+      p_menu_id: menuId,
+      p_photo_path: paths.main,
+      p_photo_object_id: randomUUID(),
+      p_thumbnail_path: paths.thumbnail,
+      p_thumbnail_object_id: randomUUID(),
+    });
+    expect(asOwner.error?.code).toBe('42501');
+
+    const row = await admin.from('restaurant_menus').select('photo_path, thumbnail_path').eq('id', menuId).single();
+    expect(row.data).toEqual({ photo_path: null, thumbnail_path: null });
+  });
+
+  it('la base refuse un fichier remplacé après la relecture (autre identifiant d’objet)', async () => {
+    const menuId = await newMenu(a, restaurantA, await categoryOf(restaurantA, 'lunch'), 'Menu remplacé');
+    const paths = { main: buildMenuPhotoPath(restaurantA, 'webp'), thumbnail: buildMenuPhotoPath(restaurantA, 'webp') };
+    await upload(a, paths.main, await image(800, 800), 'image/webp');
+    await upload(a, paths.thumbnail, await image(400, 400), 'image/webp');
+
+    const refused = await admin.rpc('set_menu_photo', {
+      p_actor: a.id,
+      p_restaurant_id: restaurantA,
+      p_menu_id: menuId,
+      p_photo_path: paths.main,
+      p_photo_object_id: randomUUID(),
+      p_thumbnail_path: paths.thumbnail,
+      p_thumbnail_object_id: randomUUID(),
+    });
+
+    expect(refused.error?.code).toBe('P0002');
+    const row = await admin.from('restaurant_menus').select('photo_path').eq('id', menuId).single();
+    expect(row.data?.photo_path).toBeNull();
   });
 });
 
@@ -241,7 +291,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     await upload(a, first.main, await image(1200, 1200), 'image/webp');
     await upload(a, first.thumbnail, await image(400, 400), 'image/webp');
 
-    const registered = await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: first.main, thumbnailPath: first.thumbnail });
+    const registered = await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: first.main, thumbnailPath: first.thumbnail }, serverPhotoRegistry);
 
     expect(registered).toEqual({ ok: true });
     const row = await admin.from('restaurant_menus').select('photo_path, thumbnail_path').eq('id', menuId).single();
@@ -250,13 +300,13 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     const second = await pair();
     await upload(a, second.main, await image(800, 800), 'image/webp');
     await upload(a, second.thumbnail, await image(400, 400), 'image/webp');
-    expect(await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: second.main, thumbnailPath: second.thumbnail })).toEqual({ ok: true });
+    expect(await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: second.main, thumbnailPath: second.thumbnail }, serverPhotoRegistry)).toEqual({ ok: true });
     const stored = await storedPaths(restaurantA);
     expect(stored).not.toContain(first.main);
     expect(stored).not.toContain(first.thumbnail);
     expect(stored).toContain(second.main);
 
-    await removeMenuPhoto(a.client as never, restaurantA, menuId);
+    await removeMenuPhoto(a.client as never, restaurantA, menuId, a.id, serverPhotoRegistry);
     const cleared = await admin.from('restaurant_menus').select('photo_path, thumbnail_path').eq('id', menuId).single();
     expect(cleared.data).toEqual({ photo_path: null, thumbnail_path: null });
     expect(await storedPaths(restaurantA)).not.toContain(second.main);
@@ -268,7 +318,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     await upload(a, paths.main, await image(1200, 800), 'image/webp');
     await upload(a, paths.thumbnail, await image(400, 400), 'image/webp');
 
-    const result = await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail });
+    const result = await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail }, serverPhotoRegistry);
 
     expect(result).toEqual({ ok: false, code: 'invalid_dimensions' });
     const stored = await storedPaths(restaurantA);
@@ -286,7 +336,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     await upload(a, paths.main, exe, 'image/jpeg');
     await upload(a, paths.thumbnail, exe, 'image/jpeg');
 
-    const result = await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail });
+    const result = await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail }, serverPhotoRegistry);
 
     expect(result).toEqual({ ok: false, code: 'unsupported_type' });
     const stored = await storedPaths(restaurantA);
@@ -300,7 +350,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     await upload(a, paths.main, Buffer.concat([await image(1200, 1200), Buffer.alloc(1.5 * 1024 * 1024)]), 'image/webp');
     await upload(a, paths.thumbnail, await image(400, 400), 'image/webp');
 
-    const result = await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail });
+    const result = await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail }, serverPhotoRegistry);
 
     expect(result).toEqual({ ok: false, code: 'too_large' });
     expect(await storedPaths(restaurantA)).not.toContain(paths.main);
@@ -310,7 +360,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     const menuId = await menuWithoutPhoto('Menu sans fichier');
     const paths = await pair();
 
-    expect(await registerMenuPhoto(a.client as never, { restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail })).toEqual({
+    expect(await registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantA, menuId, mainPath: paths.main, thumbnailPath: paths.thumbnail }, serverPhotoRegistry)).toEqual({
       ok: false,
       code: 'missing_file',
     });
@@ -323,7 +373,7 @@ describe('photo d’un menu : le serveur relit les fichiers du VRAI stockage (im
     await upload(a, paths.thumbnail, await image(400, 400), 'image/webp');
 
     await expect(
-      registerMenuPhoto(a.client as never, { restaurantId: restaurantB, menuId: menuB, mainPath: paths.main, thumbnailPath: paths.thumbnail }),
+      registerMenuPhoto(a.client as never, { actorId: a.id, restaurantId: restaurantB, menuId: menuB, mainPath: paths.main, thumbnailPath: paths.thumbnail }, serverPhotoRegistry),
     ).rejects.toThrow();
     const row = await admin.from('restaurant_menus').select('photo_path').eq('id', menuB).single();
     expect(row.data?.photo_path).toBeNull();

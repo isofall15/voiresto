@@ -59,11 +59,16 @@ insert into public.restaurant_menus (restaurant_id, category_id, name, is_active
          c.restaurant_id || '/60000000-0000-4000-8000-000000000002.webp'
   from public.menu_categories as c
   where c.restaurant_id = '42000000-0000-4000-8000-000000000001' and c.kind = 'lunch';
+-- Préparation : ces fichiers sont posés APRÈS l'enregistrement de leur photo (une gâchette refuse un nom déjà enregistré).
+set local session_replication_role = replica;
 insert into storage.objects (bucket_id, name)
   select b.bucket, '42000000-0000-4000-8000-000000000001/60000000-0000-4000-8000-000000000' || n.n || '.webp'
   from (values ('restaurant-photos'), ('menu-photos')) as b (bucket), (values ('001'), ('002'), ('003')) as n (n);
+set local session_replication_role = origin;
+set local session_replication_role = replica;
 insert into storage.objects (bucket_id, name)
   values ('menu-photos', '42000000-0000-4000-8000-000000000001/60000000-0000-4000-8000-000000000005.webp');
+set local session_replication_role = origin;
 
 -- Ce que lit une identité dans un espace, pour le restaurant publié : la fin des noms, dans l'ordre.
 create function pg_temp.seen(p_role text, p_uid text, p_bucket text)

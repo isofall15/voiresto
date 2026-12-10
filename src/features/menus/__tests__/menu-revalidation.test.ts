@@ -24,6 +24,11 @@ const requireUser = vi.fn();
 vi.mock('@/lib/security/guards', () => ({ requireUser, requireRole: vi.fn(), requirePermission: vi.fn(), assertRestaurantOwnership: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/lib/security/audit', () => ({ auditLog: vi.fn().mockResolvedValue(true) }));
 
+// F7 : le retrait de la photo d'un menu est écrit par le serveur (fonction de la base réservée à la clé de service), doublé ici.
+vi.mock('@/features/restaurant-photos/services/photo-registry', () => ({
+  serverPhotoRegistry: { recordRestaurantPhoto: vi.fn(), setMenuPhoto: vi.fn().mockResolvedValue({ ok: true }) },
+}));
+
 const revalidateById = vi.fn();
 vi.mock('@/lib/cache/restaurant-pages', () => ({ revalidateRestaurantPagesById: revalidateById }));
 
@@ -76,7 +81,6 @@ describe('menus : les pages publiques sont régénérées après chaque modifica
 
   it('retrait de la photo d’un menu', async () => {
     env.outcomes['restaurant_menus.select'] = [{ data: { photo_path: null, thumbnail_path: null } }];
-    env.outcomes['restaurant_menus.update'] = [{ data: [{ id: MENU }] }];
 
     const result = await removeMenuPhotoAction({ restaurantId: RESTAURANT, menuId: MENU });
 

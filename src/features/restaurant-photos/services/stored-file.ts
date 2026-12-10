@@ -14,7 +14,7 @@ import {
  */
 
 export type CheckedFile =
-  | { ok: true; size: number; width: number; height: number; type: string }
+  | { ok: true; size: number; width: number; height: number; type: string; objectId: string }
   | { ok: false; code: PhotoErrorCode };
 
 /** Supprime des fichiers : aucun fichier invalide ne reste dans le stockage. */
@@ -27,20 +27,27 @@ export async function removeStoredFiles(
   await supabase.storage.from(bucket).remove([...paths]);
 }
 
-/** Taille déclarée par le stockage pour un fichier d'un dossier de restaurant ; nulle si le fichier n'existe pas. */
-export async function storedFileSize(
+/**
+ * Fichier tel que le stockage le déclare : poids et IDENTIFIANT D'OBJET. L'identifiant change si le fichier est supprimé puis
+ * redéposé sous le même nom : la base le revérifie à l'enregistrement, pour que le fichier enregistré soit celui que le
+ * serveur a relu (docs/security.md, F7). Nul si le fichier n'existe pas.
+ */
+export type StoredFileEntry = { objectId: string; size: number };
+
+export async function storedFileEntry(
   supabase: DbClient,
   bucket: string,
   path: string,
-): Promise<number | null> {
+): Promise<StoredFileEntry | null> {
   const slash = path.indexOf('/');
   const folder = path.slice(0, slash);
   const name = path.slice(slash + 1);
   const { data, error } = await supabase.storage.from(bucket).list(folder, { search: name, limit: 5 });
   if (error) throw new Error('Lecture du stockage impossible');
   const entry = data.find((item) => item.name === name);
-  const size = entry?.metadata?.size;
-  return typeof size === 'number' ? size : entry ? 0 : null;
+  if (!entry || typeof entry.id !== 'string') return null;
+  const size = entry.metadata?.size;
+  return { objectId: entry.id, size: typeof size === 'number' ? size : 0 };
 }
 
 /**
@@ -57,10 +64,10 @@ export async function checkStoredFile(
   const format = formatOfPath(path);
   if (!format) return { ok: false, code: 'unsupported_type' };
 
-  const size = await storedFileSize(supabase, bucket, path);
-  if (size === null) return { ok: false, code: 'missing_file' };
+  const entry = await storedFileEntry(supabase, bucket, path);
+  if (entry === null) return { ok: false, code: 'missing_file' };
   // Un fichier démesuré n'est jamais téléchargé : il est refusé d'après la taille déclarée par le stockage.
-  if (size > maxBytesFor(kind)) return { ok: false, code: 'too_large' };
+  if (entry.size > maxBytesFor(kind)) return { ok: false, code: 'too_large' };
 
   const { data, error } = await supabase.storage.from(bucket).download(path);
   if (error || !data) return { ok: false, code: 'missing_file' };
@@ -74,5 +81,6 @@ export async function checkStoredFile(
     width: verdict.info.width,
     height: verdict.info.height,
     type: verdict.info.type,
+    objectId: entry.objectId,
   };
 }

@@ -7,6 +7,7 @@ import { RATE_LIMIT_RULES } from '@/lib/security/rate-limit';
 import { safeAction } from '@/lib/security/safe-action';
 import { getHmacKey } from '@/lib/security/services';
 import { prepareUploadSchema, registerPhotoSchema } from '../schemas/photos';
+import { serverPhotoRegistry } from '../services/photo-registry';
 import { buildPhotoPath, decodePhotoSlot, encodePhotoSlot } from '../services/photo-slot';
 import { RESTAURANT_PHOTOS_BUCKET, registerPhoto } from '../services/register-photo';
 
@@ -65,7 +66,8 @@ export const prepareRestaurantPhotoUploadAction = safeAction({
 /**
  * Étape 2 : ENREGISTREMENT. L'emplacement rendu à la préparation est signé : il prouve que les chemins viennent du serveur et
  * ne vaut que pour ce restaurant et un délai limité. Le serveur relit les fichiers (signature binaire, taille, dimensions), SUPPRIME
- * tout fichier invalide, puis enregistre la photo avec le client de l'utilisateur (RLS). Le texte alternatif est généré à partir
+ * tout fichier invalide, puis enregistre la photo par le serveur (fonction de la base réservée à la clé de service, après la garde de propriété ; le
+ * propriétaire n'écrit plus lui-même la ligne d'une photo). Le texte alternatif est généré à partir
  * du nom du restaurant. La première photo devient la photo principale.
  */
 export const registerRestaurantPhotoAction = safeAction({
@@ -86,12 +88,17 @@ export const registerRestaurantPhotoAction = safeAction({
       .maybeSingle();
     if (restaurant.error || !restaurant.data) throw new Error('Lecture du restaurant impossible');
 
-    const result = await registerPhoto(auth.supabase, {
-      restaurantId: input.restaurantId,
-      mainPath: slot.mainPath,
-      thumbnailPath: slot.thumbnailPath,
-      altText: restaurant.data.name,
-    });
+    const result = await registerPhoto(
+      auth.supabase,
+      {
+        actorId: auth.userId,
+        restaurantId: input.restaurantId,
+        mainPath: slot.mainPath,
+        thumbnailPath: slot.thumbnailPath,
+        altText: restaurant.data.name,
+      },
+      serverPhotoRegistry,
+    );
     if (!result.ok) throw new ValidationError({ file: [result.code] });
     await revalidateRestaurantPagesById(auth.supabase, input.restaurantId);
     return { photoId: result.photoId };

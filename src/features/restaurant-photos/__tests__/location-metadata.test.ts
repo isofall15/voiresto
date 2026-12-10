@@ -5,6 +5,9 @@ import { verifyPhotoBytes } from '../services/photo-rules';
 import { registerPhoto } from '../services/register-photo';
 import { createRecordingClient } from './recording-client';
 
+// L'enregistrement final passe par le serveur (F7) : doublé ici, car ce test ne vérifie que le REFUS avant toute écriture.
+const registry = { recordRestaurantPhoto: vi.fn(), setMenuPhoto: vi.fn() };
+
 /*
  * Campagne d'attaque, constat F2 : une photo qui porte la position de la prise de vue (EXIF ou XMP) était acceptée si la
  * préparation faite par le navigateur était contournée. Le serveur la refuse, sans réencoder ni ajouter de bibliothèque.
@@ -137,7 +140,7 @@ describe('enregistrement d’une photo qui montre sa position', () => {
     const removed: string[] = [];
     env.storage.list.mockImplementation(async (folder: string, options: { search: string }) => {
       const file = files[`${folder}/${options.search}`];
-      return { data: file ? [{ name: options.search, metadata: { size: file.length } }] : [], error: null };
+      return { data: file ? [{ id: `objet-${folder}/${options.search}`, name: options.search, metadata: { size: file.length } }] : [], error: null };
     });
     env.storage.download.mockImplementation(async (path: string) => ({ data: new Blob([files[path] as BlobPart]), error: null }));
     env.storage.remove.mockImplementation(async (paths: string[]) => {
@@ -147,15 +150,17 @@ describe('enregistrement d’une photo qui montre sa position', () => {
     env.outcomes['restaurant_photos.select'] = [{ data: [] }];
 
     const result = await registerPhoto(env.client as unknown as DbClient, {
+      actorId: '3f8b2d4e-9a1c-4d5b-8e7f-0a1b2c3d4e5f',
       restaurantId: RESTAURANT,
       mainPath: MAIN,
       thumbnailPath: THUMB,
       altText: 'Chez Awa',
-    });
+    }, registry);
 
     expect(result).toEqual(REFUSED);
     expect(removed.sort()).toEqual([MAIN, THUMB].sort());
     expect(env.callsTo('restaurant_photos', 'insert')).toHaveLength(0);
+    expect(registry.recordRestaurantPhoto).not.toHaveBeenCalled();
     vi.clearAllMocks();
   });
 });

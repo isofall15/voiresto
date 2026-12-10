@@ -1,10 +1,14 @@
+import { ForbiddenError } from '@/lib/security/errors';
 import type { DbClient } from '@/lib/security/identity';
+import type { PhotoRegistry } from './photo-registry';
 import { MAX_PHOTOS_PER_RESTAURANT, type PhotoErrorCode } from './photo-rules';
 import { checkStoredFile, removeStoredFiles } from './stored-file';
 
 export const RESTAURANT_PHOTOS_BUCKET = 'restaurant-photos';
 
 export type RegisterPhotoInput = {
+  /** Identité de l'utilisateur connecté : la base la revérifie (propriétaire, restaurant modifiable). */
+  actorId: string;
   restaurantId: string;
   /** Chemin de la photo, fixé par le serveur (voir `photo-slot.ts`). */
   mainPath: string;
@@ -18,19 +22,19 @@ export type RegisterPhotoResult = { ok: true; photoId: string } | { ok: false; c
 /**
  * Enregistrement d'une photo déjà envoyée au stockage : le serveur RELIT le contenu des deux fichiers (photo et miniature) et
  * vérifie le type réel par la SIGNATURE BINAIRE (jamais l'extension ni le type annoncé), la taille et les dimensions. Tout fichier
- * invalide est SUPPRIMÉ du stockage et la photo n'est pas enregistrée. Écrit avec le client de l'utilisateur : la RLS
- * (propriétaire d'un restaurant modifiable) et la limite de photos de la base (réglage de la plateforme, huit au plus) s'appliquent.
+ * invalide est SUPPRIMÉ du stockage et la photo n'est pas enregistrée. Les lectures et suppressions se font avec le client de
+ * l'utilisateur (RLS du stockage) ; la LIGNE de la photo est écrite par le serveur seul (le `registry` transmis par l'action, voir
+ * `photo-registry.ts` : fonction de la base réservée à la clé de service) : le propriétaire ne peut plus l'écrire lui-même (F7). La base revérifie le propriétaire, l'état
+ * du restaurant, l'identité des fichiers relus, la limite de huit photos, et fixe la position et la photo principale.
  */
 export async function registerPhoto(
   supabase: DbClient,
   input: RegisterPhotoInput,
+  registry: Pick<PhotoRegistry, 'recordRestaurantPhoto'>,
 ): Promise<RegisterPhotoResult> {
   const paths = [input.mainPath, input.thumbnailPath];
 
-  const existing = await supabase
-    .from('restaurant_photos')
-    .select('position, is_primary')
-    .eq('restaurant_id', input.restaurantId);
+  const existing = await supabase.from('restaurant_photos').select('id').eq('restaurant_id', input.restaurantId);
   if (existing.error) throw new Error(`Lecture des photos impossible (code ${existing.error.code})`);
   if (existing.data.length >= MAX_PHOTOS_PER_RESTAURANT) {
     await removeStoredFiles(supabase, RESTAURANT_PHOTOS_BUCKET, paths);
@@ -48,38 +52,28 @@ export async function registerPhoto(
     return { ok: false, code: thumbnail.code };
   }
 
-  const position = existing.data.reduce((highest, photo) => Math.max(highest, photo.position + 1), 0);
-  let makePrimary = !existing.data.some((photo) => photo.is_primary);
-
-  // Deux premiers envois simultanés : un seul devient la photo principale (index unique) ; l'autre se réécrit sans l'être.
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const { data, error } = await supabase
-      .from('restaurant_photos')
-      .insert({
-        restaurant_id: input.restaurantId,
-        storage_path: input.mainPath,
-        thumbnail_path: input.thumbnailPath,
-        position,
-        is_primary: makePrimary,
-        alt_text: input.altText,
-        content_type: main.type,
-        width: main.width,
-        height: main.height,
-        byte_size: main.size,
-      })
-      .select('id')
-      .single();
-    if (!error) return { ok: true, photoId: data.id };
-
-    if (error.code === '23505' && makePrimary && attempt === 1) {
-      makePrimary = false;
-      continue;
-    }
+  let recorded: Awaited<ReturnType<PhotoRegistry['recordRestaurantPhoto']>>;
+  try {
+    recorded = await registry.recordRestaurantPhoto({
+      actorId: input.actorId,
+      restaurantId: input.restaurantId,
+      main: { path: input.mainPath, objectId: main.objectId },
+      thumbnail: { path: input.thumbnailPath, objectId: thumbnail.objectId },
+      altText: input.altText,
+      contentType: main.type,
+      width: main.width,
+      height: main.height,
+      byteSize: main.size,
+    });
+  } catch (error) {
+    // Erreur inattendue de la base : aucun fichier non enregistré ne reste dans le stockage.
     await removeStoredFiles(supabase, RESTAURANT_PHOTOS_BUCKET, paths);
-    // 23514 : limite de huit photos atteinte (envois simultanés).
-    if (error.code === '23514') return { ok: false, code: 'limit_reached' };
-    throw new Error(`Enregistrement de la photo impossible (code ${error.code})`);
+    throw error;
   }
+  if (recorded.ok) return { ok: true, photoId: recorded.photoId };
+
   await removeStoredFiles(supabase, RESTAURANT_PHOTOS_BUCKET, paths);
-  throw new Error('Enregistrement de la photo impossible');
+  // Restaurant suspendu ou archivé entre-temps : « interdit », jamais le détail.
+  if (recorded.code === 'forbidden') throw new ForbiddenError('Enregistrement de la photo refusé');
+  return { ok: false, code: recorded.code };
 }

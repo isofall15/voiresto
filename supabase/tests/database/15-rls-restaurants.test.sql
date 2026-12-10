@@ -140,10 +140,13 @@ insert into public.country_payment_methods (country_id, method, is_active)
   select id, 'wave', true from public.countries where iso2 = 'SN';
 
 -- Fichiers de stockage de départ (insérés par le propriétaire de la base : hors RLS).
+-- Préparation : ces fichiers sont posés APRÈS l'enregistrement de leur photo (une gâchette refuse un nom déjà enregistré).
+set local session_replication_role = replica;
 insert into storage.objects (bucket_id, name) values
   ('restaurant-photos', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000001.webp'), ('restaurant-photos', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000001.webp'),
   ('restaurant-photos', '40000000-0000-0000-0000-0000000000e3/60000000-0000-0000-0000-000000000001.webp'), ('restaurant-photos', '40000000-0000-0000-0000-0000000000e4/60000000-0000-0000-0000-000000000001.webp'),
   ('menu-photos', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000001.webp'), ('menu-photos', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000001.webp');
+set local session_replication_role = origin;
 
 -- Identifiants tirés de la base, substitués dans les requêtes d'essai ({cat_lunch_r1}...) : le rôle d'essai ne
 -- lit pas cette table.
@@ -222,9 +225,9 @@ from (values
   ('restaurants', 'update', 'date de publication', null::text, $q$update public.restaurants set published_at = now() where id = '40000000-0000-0000-0000-0000000000e1'$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('restaurants', 'delete', 'supprimer', null::text, $q$delete from public.restaurants where id = '40000000-0000-0000-0000-0000000000e1'$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('restaurant_photos', 'select', 'photo d''un restaurant', 'restaurants:read_all'::text, $q$select 1 from public.restaurant_photos where id = '50000000-0000-0000-0000-000000000001'$q$, 'E', '1', 'N', 'N', '1', '1', '1'),
-  ('restaurant_photos', 'insert', 'ajouter une photo', 'restaurants:moderate'::text, $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, is_primary, alt_text, content_type, width, height, byte_size) values ('40000000-0000-0000-0000-0000000000e1', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000009.webp', 1, false, 'Terrasse', 'image/webp', 800, 600, 90000)$q$, 'E', '1', 'E', 'E', 'E', 'E', 'E'),
+  ('restaurant_photos', 'insert', 'ajouter une photo', 'restaurants:moderate'::text, $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, is_primary, alt_text, content_type, width, height, byte_size) values ('40000000-0000-0000-0000-0000000000e1', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000009.webp', 1, false, 'Terrasse', 'image/webp', 800, 600, 90000)$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('restaurant_photos', 'insert', 'photo d''un restaurant suspendu', 'restaurants:moderate'::text, $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, is_primary, alt_text, content_type, width, height, byte_size) values ('40000000-0000-0000-0000-0000000000e3', '40000000-0000-0000-0000-0000000000e3/60000000-0000-0000-0000-000000000009.webp', 1, false, 'Terrasse', 'image/webp', 800, 600, 90000)$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
-  ('restaurant_photos', 'insert', 'chemin d''un autre restaurant', 'restaurants:moderate'::text, $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, is_primary, alt_text, content_type, width, height, byte_size) values ('40000000-0000-0000-0000-0000000000e1', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000009.webp', 1, false, 'Terrasse', 'image/webp', 800, 600, 90000)$q$, 'E', 'err:23514', 'E', 'E', 'E', 'E', 'E'),
+  ('restaurant_photos', 'insert', 'chemin d''un autre restaurant', 'restaurants:moderate'::text, $q$insert into public.restaurant_photos (restaurant_id, storage_path, position, is_primary, alt_text, content_type, width, height, byte_size) values ('40000000-0000-0000-0000-0000000000e1', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000009.webp', 1, false, 'Terrasse', 'image/webp', 800, 600, 90000)$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('restaurant_photos', 'update', 'texte alternatif', 'restaurants:moderate'::text, $q$update public.restaurant_photos set alt_text = 'Autre' where id = '50000000-0000-0000-0000-000000000001'$q$, 'E', '1', 'N', 'N', '1', 'N', '1'),
   ('restaurant_photos', 'update', 'chemin du fichier', null::text, $q$update public.restaurant_photos set storage_path = '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000009.webp' where id = '50000000-0000-0000-0000-000000000001'$q$, 'E', 'E', 'E', 'E', 'E', 'E', 'E'),
   ('restaurant_photos', 'delete', 'supprimer une photo', 'restaurants:moderate'::text, $q$delete from public.restaurant_photos where id = '50000000-0000-0000-0000-000000000001'$q$, 'E', '1', 'N', 'N', '1', 'N', '1'),

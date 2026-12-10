@@ -178,7 +178,7 @@ select is(
   'ok:0', 'B ne lit pas les menus de A');
 select is(
   pg_temp.run_as('00000000-0000-0000-0000-0000000000b1', 'authenticated', $q$update public.restaurant_menus set thumbnail_path = null, photo_path = null where id = '92000000-0000-0000-0000-0000000000a1'$q$),
-  'ok:0', 'B n''efface pas la photo d''un menu de A');
+  'err:42501', 'B n''efface pas la photo d''un menu de A');
 select is(
   pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated', $q$select 1 from public.restaurant_menus where restaurant_id = '91000000-0000-0000-0000-0000000000a1'$q$),
   'ok:16', 'A lit tous ses propres menus');
@@ -272,33 +272,35 @@ select is(
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Miniature de la photo d'un menu
+-- (F7 : le propriétaire ne pose plus lui-même un chemin de photo ; la clé de service le fait. Les règles de la table sont
+-- vérifiées ici avec elle, et le refus au propriétaire l'est dans le test 43.)
 -- ---------------------------------------------------------------------------------------------------------
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set photo_path = '91000000-0000-0000-0000-0000000000a1/93000000-0000-4000-8000-000000000003.webp', thumbnail_path = '91000000-0000-0000-0000-0000000000a1/93000000-0000-4000-8000-000000000004.webp' where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'ok:1', 'le propriétaire remplace la photo et sa miniature ensemble');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set photo_path = null, thumbnail_path = null where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'ok:1', 'il retire la photo et sa miniature ensemble');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set photo_path = null where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'err:23514', 'une miniature sans sa photo est refusée');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set thumbnail_path = photo_path where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'err:23514', 'la miniature ne peut pas être le même fichier que la photo');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set thumbnail_path = '91000000-0000-0000-0000-0000000000b1/93000000-0000-4000-8000-000000000009.webp' where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'err:23514', 'une miniature dans le dossier d''un autre restaurant est refusée');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set thumbnail_path = '91000000-0000-0000-0000-0000000000a1/../x.webp' where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'err:23514', 'un parcours de répertoire est refusé');
 select is(
-  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'authenticated',
+  pg_temp.run_as('00000000-0000-0000-0000-0000000000a1', 'service_role',
     $q$update public.restaurant_menus set thumbnail_path = '91000000-0000-0000-0000-0000000000a1/93000000-0000-4000-8000-000000000009.exe' where id = '92000000-0000-0000-0000-0000000000a1'$q$),
   'err:23514', 'une extension exécutable est refusée');
 select throws_ok(

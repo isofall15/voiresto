@@ -146,10 +146,13 @@ insert into public.country_payment_methods (country_id, method, is_active)
   select id, 'wave', true from public.countries where iso2 = 'SN';
 
 -- Fichiers de stockage de départ (insérés par le propriétaire de la base : hors RLS).
+-- Préparation : ces fichiers sont posés APRÈS l'enregistrement de leur photo (une gâchette refuse un nom déjà enregistré).
+set local session_replication_role = replica;
 insert into storage.objects (bucket_id, name) values
   ('restaurant-photos', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000001.webp'), ('restaurant-photos', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000001.webp'),
   ('restaurant-photos', '40000000-0000-0000-0000-0000000000e3/60000000-0000-0000-0000-000000000001.webp'), ('restaurant-photos', '40000000-0000-0000-0000-0000000000e4/60000000-0000-0000-0000-000000000001.webp'),
   ('menu-photos', '40000000-0000-0000-0000-0000000000e1/60000000-0000-0000-0000-000000000001.webp'), ('menu-photos', '40000000-0000-0000-0000-0000000000e2/60000000-0000-0000-0000-000000000001.webp');
+set local session_replication_role = origin;
 
 -- Identifiants tirés de la base, substitués dans les requêtes d'essai ({cat_lunch_r1}...) : le rôle d'essai ne
 -- lit pas cette table.
