@@ -133,6 +133,10 @@ jobs:
       # cycle complet. Ce test VIDE la base locale pour simuler une perte totale puis la restaure : il passe donc en dernier.
       - name: Installation de age
         run: bash scripts/backup/install-age.sh
+      # Le cycle des photos passe par le protocole S3 du stockage local avec le client « aws », fourni d'office par le runner :
+      # on affiche sa version pour que son absence éventuelle soit lisible dès cette étape.
+      - name: Client S3 (aws)
+        run: aws --version
       - name: Cycle de sauvegarde et de restauration
         run: npm run test:backup
 

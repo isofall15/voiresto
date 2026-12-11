@@ -21,6 +21,7 @@ import { execute, stepFailure } from './lib/exec.mjs';
 import { sha256File } from './lib/manifest.mjs';
 import {
   parseBackupFileName,
+  parsePhotosFileName,
   parseReleaseTag,
   releaseTagFor,
   RETENTION,
@@ -54,6 +55,56 @@ function json(result, step) {
 }
 
 /**
+ * Contrôle indépendant : relit chez GitHub la taille et l'empreinte du fichier reçu (si l'API ne donne pas l'empreinte, le fichier est
+ * retéléchargé et haché). Lève une erreur au moindre écart.
+ */
+async function verifyAsset({ repo, tag, name, bytes, sha256, gh }) {
+  const release = json(gh(['api', `repos/${repo}/releases/tags/${tag}`]), 'relecture du dépôt');
+  const asset = (release.assets ?? []).find((candidate) => candidate.name === name);
+  if (!asset) throw new Error('Vérification échouée : le fichier est absent de la release.');
+  if (asset.size !== bytes) throw new Error('Vérification échouée : la taille reçue par GitHub diffère.');
+
+  let remote = typeof asset.digest === 'string' ? asset.digest.replace(/^sha256:/, '') : null;
+  if (remote === null) {
+    // Empreinte non fournie par l'API : le fichier est retéléchargé et haché.
+    const directory = mkdtempSync(join(tmpdir(), 'voiresto-verif-'));
+    try {
+      const downloaded = gh(['release', 'download', tag, '--repo', repo, '--pattern', name, '--dir', directory]);
+      if (downloaded.status !== 0) throw stepFailure('téléchargement de contrôle', downloaded);
+      remote = await sha256File(join(directory, name));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+  if (remote !== sha256) throw new Error("Vérification échouée : l'empreinte reçue par GitHub diffère.");
+}
+
+/**
+ * Joint le fichier chiffré des PHOTOS à la release de la sauvegarde de la base du MÊME horodatage (« photos-<horodatage>.tar.age » →
+ * étiquette « backup-<horodatage> »), puis le contrôle comme la sauvegarde. La release doit exister : elle n'est jamais créée ici (la
+ * sauvegarde de la base d'abord). Le fichier suit ensuite la rotation de la release. Retourne { tag, bytes, sha256 }.
+ */
+export async function attachPhotos({ file, repo, gh }) {
+  assertRepo(repo);
+  const name = basename(file);
+  const date = parsePhotosFileName(name);
+  if (date === null) throw new Error("Nom de fichier inattendu : ce n'est pas un fichier de photos.");
+  const tag = releaseTagFor(date);
+  const bytes = statSync(file).size;
+  const sha256 = await sha256File(file);
+
+  const existing = gh(['api', `repos/${repo}/releases/tags/${tag}`]);
+  if (existing.status !== 0) {
+    throw new Error("La release de la sauvegarde de la base n'existe pas : les photos ne sont jamais déposées seules.");
+  }
+  const uploaded = gh(['release', 'upload', tag, file, '--repo', repo]);
+  if (uploaded.status !== 0) throw stepFailure('dépôt des photos', uploaded);
+
+  await verifyAsset({ repo, tag, name, bytes, sha256, gh });
+  return { tag, bytes, sha256 };
+}
+
+/**
  * Crée la release, y joint le fichier chiffré, puis relit chez GitHub la taille et l'empreinte du fichier reçu.
  * Retourne { tag }. Lève une erreur si quelque chose ne concorde pas.
  */
@@ -81,25 +132,7 @@ export async function publishBackup({ file, repo, gh, notes = '' }) {
   ]);
   if (created.status !== 0) throw stepFailure('dépôt de la sauvegarde', created);
 
-  // Contrôle indépendant : ce que GitHub dit avoir reçu.
-  const release = json(gh(['api', `repos/${repo}/releases/tags/${tag}`]), 'relecture du dépôt');
-  const asset = (release.assets ?? []).find((candidate) => candidate.name === name);
-  if (!asset) throw new Error('Vérification échouée : le fichier est absent de la release.');
-  if (asset.size !== bytes) throw new Error('Vérification échouée : la taille reçue par GitHub diffère.');
-
-  let remote = typeof asset.digest === 'string' ? asset.digest.replace(/^sha256:/, '') : null;
-  if (remote === null) {
-    // Empreinte non fournie par l'API : le fichier est retéléchargé et haché.
-    const directory = mkdtempSync(join(tmpdir(), 'voiresto-verif-'));
-    try {
-      const downloaded = gh(['release', 'download', tag, '--repo', repo, '--pattern', name, '--dir', directory]);
-      if (downloaded.status !== 0) throw stepFailure('téléchargement de contrôle', downloaded);
-      remote = await sha256File(join(directory, name));
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  }
-  if (remote !== sha256) throw new Error("Vérification échouée : l'empreinte reçue par GitHub diffère.");
+  await verifyAsset({ repo, tag, name, bytes, sha256, gh });
   return { tag, bytes, sha256 };
 }
 
@@ -151,13 +184,17 @@ async function main(argv = process.argv.slice(2), env = process.env) {
         : 'Exécution manuelle.';
     const result = await publishBackup({ file: resolve(values.file), repo, gh, notes: run });
     console.log(`Sauvegarde déposée et vérifiée (${result.tag}, ${result.bytes} octets).`);
+  } else if (positionals[0] === 'attach-photos') {
+    if (!values.file) throw new Error('Option --file <fichier> obligatoire.');
+    const result = await attachPhotos({ file: resolve(values.file), repo, gh });
+    console.log(`Photos déposées et vérifiées (${result.tag}, ${result.bytes} octets).`);
   } else if (positionals[0] === 'rotate') {
     const result = rotateBackups({ repo, gh, dryRun: values['dry-run'] });
     console.log(
       `Rotation${values['dry-run'] ? ' (simulation)' : ''} : ${result.kept} conservée(s), ${result.deleted.length} supprimée(s).`,
     );
   } else {
-    throw new Error('Usage : publish.mjs publish --file <fichier> | publish.mjs rotate [--dry-run]');
+    throw new Error('Usage : publish.mjs publish --file <fichier> | publish.mjs attach-photos --file <fichier> | publish.mjs rotate [--dry-run]');
   }
 }
 
