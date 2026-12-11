@@ -55,9 +55,17 @@ describe('workflow de sauvegarde : déclencheurs et droits', () => {
 describe('workflow de sauvegarde : secrets', () => {
   const references = [...code.matchAll(/\$\{\{\s*secrets\.([A-Z_]+)\s*\}\}/g)].map((match) => match[1]);
 
-  it('ne reçoit que deux secrets, chacun limité à une fonction', () => {
-    expect([...new Set(references)].sort()).toEqual(['BACKUP_DB_URL', 'BACKUP_REPO_TOKEN']);
+  // Photos (décision du propriétaire du 11/12/2026, docs/security.md section 17.2) : deux secrets de plus, la clé d'accès S3 du stockage.
+  it('ne reçoit que quatre secrets, chacun limité à une fonction', () => {
+    expect([...new Set(references)].sort()).toEqual([
+      'BACKUP_DB_URL',
+      'BACKUP_REPO_TOKEN',
+      'BACKUP_STORAGE_ACCESS_KEY_ID',
+      'BACKUP_STORAGE_SECRET_ACCESS_KEY',
+    ]);
     expect(references.filter((name) => name === 'BACKUP_DB_URL')).toHaveLength(1);
+    expect(references.filter((name) => name === 'BACKUP_STORAGE_ACCESS_KEY_ID')).toHaveLength(1);
+    expect(references.filter((name) => name === 'BACKUP_STORAGE_SECRET_ACCESS_KEY')).toHaveLength(1);
     expect(code).not.toContain('secrets: inherit');
     expect(code).not.toMatch(/\$\{\{\s*secrets\s*\}\}/);
   });
@@ -72,7 +80,8 @@ describe('workflow de sauvegarde : secrets', () => {
   it('lit la clé PUBLIQUE et le dépôt privé dans des variables, jamais dans des secrets', () => {
     expect(code).toContain('${{ vars.BACKUP_AGE_RECIPIENT }}');
     expect(code).toContain('${{ vars.BACKUP_REPO }}');
-    expect(code).not.toMatch(/secrets\.[A-Z_]*(AGE|KEY|IDENTITY)/);
+    // Seule exception : la clé d'accès S3 des photos (secrets BACKUP_STORAGE_*), jamais une clé age ni une identité.
+    expect(code).not.toMatch(/secrets\.(?!BACKUP_STORAGE_(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY)\b)[A-Z_]*(AGE|KEY|IDENTITY)/);
   });
 
   it('n’affiche jamais un secret (ni écho, ni trace d’exécution)', () => {
@@ -120,6 +129,59 @@ describe('workflow de sauvegarde : déroulé', () => {
   });
 });
 
+describe('workflow de sauvegarde : photos', () => {
+  /** Texte d'une étape, de son « - name: » au suivant. */
+  function step(name: string): string {
+    const start = code.indexOf(`      - name: ${name}`);
+    expect(start, `étape « ${name} »`).toBeGreaterThan(-1);
+    const next = code.indexOf('\n      - ', start + 1);
+    return code.slice(start, next === -1 ? undefined : next);
+  }
+
+  it('copie les photos après le dépôt vérifié de la base, les dépose, puis fait tourner la rotation', () => {
+    const publish = code.indexOf('scripts/backup/publish.mjs publish');
+    const photos = code.indexOf('scripts/backup/photos.mjs');
+    const attach = code.indexOf('scripts/backup/publish.mjs attach-photos');
+    const rotate = code.indexOf('scripts/backup/publish.mjs rotate');
+
+    expect(photos).toBeGreaterThan(publish);
+    expect(attach).toBeGreaterThan(photos);
+    expect(rotate).toBeGreaterThan(attach);
+  });
+
+  it('ne donne la clé du stockage qu’à l’étape qui copie les photos', () => {
+    const copy = step('Copie et chiffrement des photos');
+    expect(copy).toContain('secrets.BACKUP_STORAGE_ACCESS_KEY_ID');
+    expect(copy).toContain('secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY');
+    for (const other of ['Export et chiffrement de la base', 'Dépôt de la sauvegarde et vérification', 'Dépôt des photos et vérification', 'Rotation (7 jours, 4 semaines, 12 mois)']) {
+      expect(step(other), other).not.toContain('BACKUP_STORAGE_');
+    }
+  });
+
+  it('ne copie les photos que si le stockage est configuré, et seulement si la base est déposée', () => {
+    const copy = step('Copie et chiffrement des photos');
+    expect(copy).toContain("steps.publish.outcome == 'success'");
+    expect(copy).toContain("vars.BACKUP_STORAGE_ENDPOINT != ''");
+    expect(step('Dépôt des photos et vérification')).toContain("steps.photos.outcome == 'success'");
+  });
+
+  it('fait tourner la rotation même si les photos échouent, mais jamais après une annulation ni sans base déposée', () => {
+    const rotation = step('Rotation (7 jours, 4 semaines, 12 mois)');
+    expect(rotation).toContain("!cancelled() && steps.publish.outcome == 'success'");
+  });
+
+  it('ne supprime jamais un fichier du stockage : aucun « --delete » dans les scripts des photos', () => {
+    for (const file of ['lib/photos.mjs', 'photos.mjs', 'restore-photos.mjs']) {
+      const source = readFileSync(join(root, 'scripts', 'backup', file), 'utf8')
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('*') && !line.trim().startsWith('//'))
+        .join('\n');
+      expect(source, file).not.toContain('--delete');
+      expect(source, file).not.toMatch(/s3', 'rm'|s3 rm|delete-object|--recursive.*rm/);
+    }
+  });
+});
+
 describe('installation figée de age', () => {
   it('fixe la version et l’empreinte SHA-256 de l’archive, et vérifie avant d’extraire', () => {
     expect(installAge).toMatch(/AGE_VERSION="\d+\.\d+\.\d+"/);
@@ -140,6 +202,15 @@ describe('intégration continue : cycle sauvegarde → restauration', () => {
     expect(supabase).toBeGreaterThan(-1);
     expect(install).toBeGreaterThan(supabase);
     expect(cycle).toBeGreaterThan(install);
+  });
+});
+
+describe('intégration continue : cycle des photos', () => {
+  it('affiche la version du client S3 avant le cycle, dans le job de base de données', () => {
+    const database = ci.slice(ci.indexOf('\n  database-tests:'), ci.indexOf('\n  e2e-tests:'));
+
+    expect(database.indexOf('run: aws --version')).toBeGreaterThan(database.indexOf('bash scripts/backup/install-age.sh'));
+    expect(database.indexOf('run: aws --version')).toBeLessThan(database.indexOf('run: npm run test:backup'));
   });
 });
 

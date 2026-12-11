@@ -21,7 +21,7 @@ export const KNOWN_PRODUCTION_REFS = Object.freeze(['eutxftaxcrzyassmeufg']);
 // Une référence de projet Supabase : 20 caractères minuscules et chiffres.
 const REF = /^[a-z0-9]{20}$/;
 
-/** Référence du projet d'une adresse de base : « db.<réf>.supabase.co » ou utilisateur « <rôle>.<réf> » (pooler). */
+/** Référence du projet d'une adresse : « db.<réf>.supabase.co », « <réf>.storage.supabase.co », ou utilisateur « <rôle>.<réf> » (pooler). */
 export function projectRefOf(url) {
   let parsed;
   try {
@@ -32,6 +32,9 @@ export function projectRefOf(url) {
   const host = parsed.hostname.toLowerCase();
   const direct = /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(host);
   if (direct) return direct[1];
+  // Stockage (phase 31, photos) : « <réf>.storage.supabase.co » ou l'adresse de l'API « <réf>.supabase.co ».
+  const storage = /^([a-z0-9]{20})\.(?:storage\.)?supabase\.co$/.exec(host);
+  if (storage) return storage[1];
   const user = decodeURIComponent(parsed.username);
   const dot = user.lastIndexOf('.');
   const candidate = dot === -1 ? '' : user.slice(dot + 1);

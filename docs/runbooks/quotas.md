@@ -21,6 +21,7 @@
 - **Plafond de dépense :** le « Spend Cap » est actif **par défaut sur le plan Pro** : tant qu'il l'est, rien n'est facturé au-delà des quotas inclus (le service est limité à la place). Ne le désactiver que par décision écrite du propriétaire. Sur le plan gratuit, aucune facturation n'est possible.
 - **Sauvegardes :** aucune sur le plan gratuit (voir [restauration.md](restauration.md)) ; 7 jours sur Pro.
 - **Taille de la sauvegarde nocturne :** elle suit la taille de la base ; le fichier chiffré reste très inférieur à celle-ci. Si la base approche 500 Mo, la sauvegarde approchera plusieurs dizaines de Mo : sans problème pour GitHub (2 Gio par fichier).
+- **Photos dans la sauvegarde (à partir de la mise en service, runbook de restauration, section 6.2) :** le fichier chiffré des photos fait environ la taille du stockage (au plus 1 Go sur le plan gratuit) et s'ajoute à la sauvegarde de la base dans **chaque** release. Avec 23 sauvegardes conservées (7 jours, 4 semaines, 12 mois), le dépôt privé des copies peut atteindre une vingtaine de Go : GitHub ne fixe pas de plafond de stockage pour les fichiers joints aux releases, mais **à surveiller**. Une photo copiée par GitHub utilise des minutes d'exécution (une copie de 1 Go prend quelques minutes) : négligeable pour un dépôt public. Au-delà de 1,9 Gio chiffrés, la sauvegarde s'arrête avec un message (limite de 2 Gio par fichier de GitHub) : décision à prendre avant un passage au plan Pro.
 
 ## 2. Vercel (hébergement, tâches planifiées)
 

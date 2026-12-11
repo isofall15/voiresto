@@ -7,7 +7,13 @@ name: Sauvegarde
 #   - secret BACKUP_REPO_TOKEN  : jeton à granularité fine limité au SEUL dépôt privé des copies (« Contents » en écriture) ;
 #   - variable BACKUP_REPO      : « propriétaire/dépôt » du dépôt privé (pas un secret) ;
 #   - variable BACKUP_AGE_RECIPIENT : clé PUBLIQUE age (pas un secret). La clé privée n'est JAMAIS dans GitHub.
-# Les secrets ne sont donnés qu'aux trois étapes qui en ont besoin, jamais à tout le job.
+# PHOTOS (compartiments du stockage), décision du propriétaire du 11/12/2026, docs/security.md section 17.2 : deux secrets de plus,
+# donnés à la SEULE étape qui copie les photos, et une variable qui sert d'interrupteur :
+#   - secrets BACKUP_STORAGE_ACCESS_KEY_ID et BACKUP_STORAGE_SECRET_ACCESS_KEY : clé d'accès S3 du stockage de production. Elle donne
+#     un accès COMPLET à tous les compartiments (Supabase n'en propose pas de lecture seule) : révocable à tout moment, jamais utilisée
+#     pour supprimer (les scripts n'emploient jamais « --delete ») ;
+#   - variables BACKUP_STORAGE_ENDPOINT (adresse S3 du projet ; VIDE = photos non sauvegardées) et BACKUP_STORAGE_REGION.
+# Les secrets ne sont donnés qu'aux étapes qui en ont besoin, jamais à tout le job.
 on:
   schedule:
     # 01 h 47 UTC chaque jour : une minute « creuse » (GitHub retarde les départs à l'heure pile) et avant la tâche
@@ -59,13 +65,38 @@ jobs:
         run: node scripts/backup/backup.mjs --out "$RUNNER_TEMP/sauvegardes"
 
       - name: Dépôt de la sauvegarde et vérification
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
           BACKUP_REPO: ${{ vars.BACKUP_REPO }}
         run: node scripts/backup/publish.mjs publish --file "$(ls "$RUNNER_TEMP"/sauvegardes/voiresto-*.tar.age)"
 
+      # Photos : seulement si le stockage est configuré, et seulement APRÈS le dépôt vérifié de la base (elles sont jointes à la même
+      # release, qui doit exister). Un échec des photos rend l'exécution rouge (alerte par e-mail) mais n'empêche ni la sauvegarde de
+      # la base, déjà déposée, ni la rotation.
+      - name: Copie et chiffrement des photos
+        id: photos
+        if: ${{ steps.publish.outcome == 'success' && vars.BACKUP_STORAGE_ENDPOINT != '' }}
+        env:
+          BACKUP_STORAGE_ENDPOINT: ${{ vars.BACKUP_STORAGE_ENDPOINT }}
+          BACKUP_STORAGE_REGION: ${{ vars.BACKUP_STORAGE_REGION }}
+          BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+          BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: node scripts/backup/photos.mjs --out "$RUNNER_TEMP/sauvegardes" --like "$(ls "$RUNNER_TEMP"/sauvegardes/voiresto-*.tar.age)"
+
+      - name: Dépôt des photos et vérification
+        id: attach
+        if: ${{ steps.photos.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+        run: node scripts/backup/publish.mjs attach-photos --file "$(ls "$RUNNER_TEMP"/sauvegardes/photos-*.tar.age)"
+
       # Après la vérification seulement : une sauvegarde non vérifiée ne fait jamais supprimer les anciennes.
+      # S'exécute même si les photos ont échoué (la base, elle, est bien déposée et vérifiée), jamais si on a annulé l'exécution.
       - name: Rotation (7 jours, 4 semaines, 12 mois)
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
           BACKUP_REPO: ${{ vars.BACKUP_REPO }}

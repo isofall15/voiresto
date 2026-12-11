@@ -1,6 +1,6 @@
 # Sauvegarde et restauration de la base
 
-- **Statut :** outils écrits et essayés sur la base locale le 10/12/2026 (cycle automatique : sauvegarde chiffrée, perte totale simulée, restauration, comptages identiques). **Sauvegarde de la production EN SERVICE depuis le 11/12/2026** (première exécution à la main réussie, planification nocturne active) et **restauration réelle réussie sur la préproduction hébergée le 11/12/2026** (section 9). Reste à vérifier la première exécution planifiée et à ranger la clé privée en deux exemplaires (section 6).
+- **Statut :** outils écrits et essayés sur la base locale le 10/12/2026 (cycle automatique : sauvegarde chiffrée, perte totale simulée, restauration, comptages identiques). **Sauvegarde de la production EN SERVICE depuis le 11/12/2026** (première exécution à la main réussie, planification nocturne active) et **restauration réelle réussie sur la préproduction hébergée le 11/12/2026** (section 9). Reste à vérifier la première exécution planifiée. La clé privée est rangée, **selon le propriétaire (11/12/2026)**. **Sauvegarde des PHOTOS** : décision du propriétaire du 11/12/2026 (« il faut les sauvegarder ») ; outils écrits et éprouvés sur le stockage local par l'intégration continue ; **en attente de mise en service** (clé d'accès S3, section 6.2).
 - **Date :** 10 décembre 2026 (phase 31).
 - **Documents liés :** [../security.md](../security.md) (sections 17.1 et 17.2), [deploiement.md](deploiement.md), [rollback.md](rollback.md), [environments.md](environments.md), [supervision.md](supervision.md), [quotas.md](quotas.md), [../../scripts/backup/README.md](../../scripts/backup/README.md).
 
@@ -27,7 +27,7 @@ Source : documentation de Supabase (pages sur les sauvegardes et la facturation
 | Sessions, jetons de rafraîchissement, jetons à usage unique, défis de second facteur | **Non, volontairement** | Chacun se reconnecte après une restauration ; aucune session volée ne survit |
 | Tables techniques de la plateforme (`auth.schema_migrations`, `storage.migrations`, tables vectorielles) | Non | Gérées par Supabase lui-même ; le rôle de sauvegarde n'a pas le droit d'y écrire |
 | Liste des fichiers du stockage (`storage.objects`, `storage.buckets`) | **Oui** (les lignes, pas les fichiers) | Même export |
-| **Fichiers des photos** (buckets `restaurant-photos`, `menu-photos`, `ad-images`) | **Non, pas encore** | Voir la section 8 : il faut une clé d'accès au stockage à pleins pouvoirs, décision à part |
+| **Fichiers des photos** (buckets `restaurant-photos`, `menu-photos`, `ad-images`) | **Oui, une fois la mise en service faite** (section 6.2) ; **non tant que l'interrupteur `BACKUP_STORAGE_ENDPOINT` est vide** | Fichier séparé `photos-<horodatage>.tar.age`, chiffré de la même façon, joint à la **même release** que la base du même jour (donc à la même rotation). Section 3, point 5 |
 | Schéma de la base | Oui, deux fois | Les migrations versionnées du dépôt (source de vérité), et un export `schema.sql` joint à chaque sauvegarde pour information |
 | Secrets (clés Supabase, `CRON_SECRET`, SMTP…) | **Non** | Dans Vercel ; à ressaisir après une perte du projet |
 
@@ -36,7 +36,8 @@ Source : documentation de Supabase (pages sur les sauvegardes et la facturation
 1. **Chaque nuit à 01 h 47 UTC**, le workflow GitHub `Sauvegarde` ([`.github/workflows/backup.yml`](../../.github/workflows/backup.yml)) se connecte à la production avec un **rôle en lecture seule**, exporte les données, calcule un manifeste (empreinte et nombre de lignes de chaque table), puis **chiffre** le tout avec la **clé publique** `age`. Seul le fichier chiffré sort de l'exécuteur.
 2. Le fichier `voiresto-<date>.tar.age` est déposé dans un **dépôt GitHub privé** (une « release » par sauvegarde). Le workflow relit ensuite chez GitHub la taille et l'empreinte du fichier reçu : en cas de différence, il échoue.
 3. **Rotation**, seulement après cette vérification : on garde la dernière sauvegarde de chacun des 7 derniers jours, des 4 dernières semaines et des 12 derniers mois ; la plus récente est toujours gardée ; au plus 10 suppressions par exécution (un bogue ne peut pas vider le dépôt).
-4. Pour restaurer, il faut la **clé privée** `age`. Elle n'est **jamais** dans GitHub, dans Vercel ni dans le dépôt : elle est gardée hors ligne par le propriétaire (section 5).
+4. **Photos** (dès que la section 6.2 est faite) : juste après le dépôt vérifié de la base, le même workflow copie chaque bucket du stockage par le protocole S3 (client `aws`, fourni par GitHub), vérifie que le nombre de fichiers et d'octets copiés égale ce que le stockage annonce, calcule l'empreinte de chaque fichier, puis chiffre le tout dans `photos-<horodatage>.tar.age` et le joint à la release du jour. Un échec des photos rend l'exécution **rouge** (e-mail de GitHub) mais n'empêche ni la sauvegarde de la base, déjà déposée, ni la rotation. Ni la sauvegarde ni la restauration ne **suppriment** jamais un fichier du stockage.
+5. Pour restaurer, il faut la **clé privée** `age`. Elle n'est **jamais** dans GitHub, dans Vercel ni dans le dépôt : elle est gardée hors ligne par le propriétaire (section 5).
 
 Le dépôt du code est public : les journaux du workflow sont lisibles par tous. Ils ne contiennent donc **que des totaux** (nombre de tables, de lignes, taille). Aucun nom de table, aucune valeur, aucune adresse de base ; toute sortie d'un programme passe par un filtre qui masque mots de passe, jetons et clés (`scripts/backup/lib/scrub.mjs`).
 
@@ -59,6 +60,9 @@ Exception documentée à la règle « les secrets de production ne sont saisis 
 | `BACKUP_REPO_TOKEN` | Secret du dépôt | Jeton à granularité fine, **limité au seul dépôt privé des copies**, droit « Contents » en écriture, expiration d'un an | Dépôt des copies seulement | GitHub, Settings, Developer settings, Fine-grained tokens, Revoke |
 | `BACKUP_REPO` | Variable (pas un secret) | `propriétaire/dépôt` du dépôt privé | n/a | n/a |
 | `BACKUP_AGE_RECIPIENT` | Variable (pas un secret) | Clé **publique** `age` (commence par `age1`) | Permet de chiffrer, jamais de déchiffrer | Générer une autre paire de clés et changer la variable |
+| `BACKUP_STORAGE_ACCESS_KEY_ID` et `BACKUP_STORAGE_SECRET_ACCESS_KEY` | Secrets du dépôt (**photos**) | Clé d'accès S3 du stockage **de production** (console Supabase, Project Settings, Storage, S3 connection) | **Accès complet à tous les compartiments** : lecture, écriture, suppression, sans sécurité par ligne ; Supabase n'en propose pas de version en lecture seule. Donnés à la **seule** étape qui copie les photos ; les scripts n'emploient **jamais** `--delete` | Console Supabase, Storage, S3 connection : supprimer la clé |
+| `BACKUP_STORAGE_ENDPOINT` | Variable (**interrupteur**) | Adresse S3 du projet (`https://<référence>.storage.supabase.co/storage/v1/s3`) | **Vide : les photos ne sont pas sauvegardées.** Renseignée : elles le sont | La vider |
+| `BACKUP_STORAGE_REGION` | Variable | Région du projet (production : `eu-west-1`) | n/a | n/a |
 
 **La clé privée `age`** (ligne `AGE-SECRET-KEY-…` du fichier produit par `age-keygen`) :
 - n'est saisie nulle part en ligne, ni envoyée à personne, ni collée dans une conversation ;
@@ -74,7 +78,7 @@ Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production �
 | ☐ | Étape | Qui |
 | --- | --- | --- |
 | ☑ 10/12/2026 | Créer le dépôt GitHub **privé** des copies (`isofall15/voiresto-sauvegardes`), avec un simple fichier de présentation : GitHub refuse de créer une « release » dans un dépôt sans aucun commit | L'assistant, après accord |
-| ☑ 10/12/2026 (génération) ☐ (rangement) | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
+| ☑ 10/12/2026 (génération) ☑ 11/12/2026 (rangement, **déclaré par le propriétaire**, non vérifié par l'assistant : conseil, comparer l'empreinte `Get-FileHash` du fichier d'origine et de chaque copie) | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
 | ☑ 10/12/2026 | Essayer le rôle de lecture seule sur la **préproduction** : droits, lecture des tables protégées par la sécurité par ligne, passage par le serveur de connexions de Supabase (IPv4) ; sauvegarde réelle réussie (section 9) | L'assistant, sur la préproduction |
 | ☑ 10/12/2026 | Production : créer le rôle de lecture seule (`backup_reader`, section 6.1) | L'assistant, après « Oui, production » |
 | ☑ 11/12/2026 | Créer le jeton à granularité fine limité au dépôt des copies (expire dans un an : **prévoir la rotation**, section 10) | Propriétaire |
@@ -82,6 +86,17 @@ Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production �
 | ☑ 11/12/2026 | Lancer une première exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) : **réussie** (57 tables, 14 133 lignes, 6,9 Mio chiffrés, 64 s ; journal public vérifié : aucun secret, aucune adresse) | L'assistant |
 | ☑ 11/12/2026 | Vérifier la release et jouer la **restauration complète sur la préproduction** (section 7) | L'assistant, avec accord pour écrire sur la préproduction |
 | ☑ 11/12/2026 | Consigner date, durée et résultat dans la section 9 | L'assistant |
+
+### 6.2 Mise en service de la sauvegarde des photos (décision du 11/12/2026)
+
+| ☐ | Étape | Qui |
+| --- | --- | --- |
+| ☐ | Fusionner le code des photos (demande de fusion, trois contrôles verts, dont le cycle des photos sur le stockage local) | L'assistant, après accord |
+| ☐ | Créer, dans la console Supabase du projet **de production** (Project Settings, Storage, S3 connection, New access key), une clé d'accès S3 ; **ne jamais la coller dans une conversation** | **Propriétaire** |
+| ☐ | Saisir dans GitHub (Settings, Secrets and variables, Actions, **Secrets**) : `BACKUP_STORAGE_ACCESS_KEY_ID` et `BACKUP_STORAGE_SECRET_ACCESS_KEY` | **Propriétaire** (jamais l'assistant) |
+| ☐ | Variables (pas des secrets) : `BACKUP_STORAGE_REGION` = `eu-west-1`, puis, **en dernier**, `BACKUP_STORAGE_ENDPOINT` = `https://eutxftaxcrzyassmeufg.storage.supabase.co/storage/v1/s3` (c'est elle qui allume la sauvegarde des photos) | L'assistant, après accord |
+| ☐ | Lancer une exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) ; vérifier dans la release du jour la présence de **deux** fichiers (`voiresto-…` et `photos-…`) et dans le journal public l'absence de tout secret, de tout nom de fichier | L'assistant |
+| ☐ | Essayer la restauration des photos sur un stockage de **préproduction** (clé S3 de la préproduction, saisie par le propriétaire), puis consigner le résultat dans la section 9 | L'assistant, avec accord |
 
 ### 6.1 Le rôle de lecture seule, tel qu'il a été éprouvé sur la préproduction
 
@@ -126,13 +141,26 @@ grant pg_read_all_data to backup_reader with inherit true;
 4. Le programme vérifie dans l'ordre : la cible, le déchiffrement, le contenu de l'archive (aucun fichier inattendu), les empreintes du manifeste, la compatibilité des migrations, puis vide et recharge les tables **en une seule transaction** (tout ou rien), et enfin **compare le nombre de lignes de chaque table** au manifeste. Un seul écart : échec, et rien n'est modifié.
 5. **Contrôler à la main** : se connecter avec un compte connu, ouvrir un restaurant, lancer une recherche autour d'un point, ouvrir l'espace d'administration.
 6. **Scénario B, projet perdu** : créer un nouveau projet Supabase dans la même région, appliquer les migrations, restaurer comme ci-dessus, **puis** recopier les nouvelles valeurs d'URL et de clés dans Vercel (variables listées dans [environments.md](environments.md)), mettre à jour la configuration d'authentification (Site URL, Redirect URLs, SMTP : [deploiement.md](deploiement.md)), redéployer, lancer le test de fumée (`npm run smoke`), et prévenir les restaurateurs de **se reconnecter**.
-7. **Fichiers de photos** : voir la section 8.
+7. **Fichiers de photos** (après la base, sur la **même** cible, dont les migrations ont déjà créé les trois buckets, vides) :
+   ```powershell
+   gh release download backup-<horodatage> --repo <propriétaire>/voiresto-sauvegardes --pattern "photos-*.tar.age"
+   $env:RESTORE_STORAGE_ENDPOINT = "https://<référence>.storage.supabase.co/storage/v1/s3"
+   $env:RESTORE_STORAGE_REGION = "<région du projet>"
+   $env:RESTORE_STORAGE_ACCESS_KEY_ID = "<identifiant de la clé S3 de la cible>"
+   $env:RESTORE_STORAGE_SECRET_ACCESS_KEY = "<clé secrète de la cible>"
+   node scripts/backup/restore-photos.mjs --archive photos-<horodatage>.tar.age --identity <chemin-de-la-cle-privee> --confirm-target <référence-du-projet>
+   ```
+   Le programme applique les **mêmes gardes** que pour la base (production refusée sans `--allow-production`, référence à retaper), vérifie l'empreinte de **chaque** fichier contre le manifeste (un fichier en trop ou modifié : archive refusée), exige que les buckets existent, envoie les fichiers **sans jamais rien supprimer**, puis compare le nombre de fichiers et d'octets de chaque bucket au manifeste. **La cible doit être vierge** : un fichier de plus fait échouer le contrôle. Les clés S3 de la cible sont saisies par le propriétaire dans un terminal, jamais dans une conversation. L'outil `aws` doit être installé.
 
 **Si la restauration échoue :** lire le message (il ne contient ni secret ni donnée), ne pas relancer en boucle. Causes fréquentes : mauvaise clé privée, archive tronquée (refaire le téléchargement), migrations manquantes sur la cible, cible non vierge pour une table que la sauvegarde ne couvre pas.
 
 ## 8. Limites connues et décisions ouvertes
 
-- **Photos non sauvegardées.** Les trois buckets sont privés. Les copier demande une **clé d'accès S3 du stockage**, qui donne un accès complet à **tous** les buckets (elle ignore la sécurité par ligne et n'a pas de version en lecture seule). Cet accès dépasse les « deux accès limités » acceptés : **décision séparée du propriétaire**. En attendant, les photos perdues devraient être renvoyées par les restaurateurs (leurs fiches, elles, sont sauvegardées).
+- **Photos : sauvegardées dès la mise en service (section 6.2), avec ces limites.** Décision du propriétaire du 11/12/2026 (« il faut les sauvegarder »), qui accepte la clé d'accès S3 à **accès complet** (elle ignore la sécurité par ligne, n'a pas de version en lecture seule et ne se limite pas à un bucket) : exception n° 3 de [../security.md](../security.md), section 17.2. Mesure de contrôle : les scripts n'emploient jamais `--delete`, la clé n'est donnée qu'à une étape, la sortie est expurgée. **Tant que l'interrupteur `BACKUP_STORAGE_ENDPOINT` est vide, les photos ne sont pas sauvegardées** : les photos perdues devraient alors être renvoyées par les restaurateurs (leurs fiches, elles, sont sauvegardées).
+- **Photos : cohérence.** La copie compare, bucket par bucket, le nombre de fichiers et d'octets copiés à ce que le stockage annonce. Si un restaurateur ajoute ou supprime une photo **pendant** la copie, l'écart est détecté : l'exécution échoue (rouge) et se refait le lendemain ; elle ne dépose jamais une copie incohérente. Le contrôle de cohérence ne couvre pas une photo **remplacée** par une autre de même taille pendant la copie (cas jugé négligeable : les noms sont des identifiants uniques, jamais réécrits).
+- **Photos : type de fichier.** À la restauration, le client `aws` devine le type d'un fichier d'après son extension (`.webp`, `.jpg`, `.png`, tous les noms de l'application). Un fichier sans extension serait refusé par le bucket (types déclarés) : l'échec est franc, jamais silencieux.
+- **Photos : taille.** Le plan gratuit limite le stockage à 1 Go ; le fichier chiffré des photos reste donc sous la limite de 2 Gio d'un fichier de GitHub. Au-delà de 1,9 Gio chiffrés, la sauvegarde **s'arrête avec un message** : il faudrait alors découper la sauvegarde (décision à prendre avant un passage au plan Pro). Aux 23 sauvegardes conservées (7 + 4 + 12), le dépôt privé des copies peut atteindre une vingtaine de Go : à surveiller ([quotas.md](quotas.md)).
+- **Photos : essai réel.** Le cycle complet (photos d'essai, sauvegarde, perte, restauration, empreintes identiques) est joué à chaque intégration continue sur le **stockage local**. Une restauration sur un stockage **hébergé** reste à jouer une fois la mise en service faite (section 6.2, dernière ligne). Le premier appel réel au stockage de production n'a pas encore eu lieu : l'adressage et les sommes de contrôle du client `aws` face au stockage hébergé de Supabase sont documentés comme compatibles, mais **non éprouvés** tant que cette exécution n'a pas réussi.
 - **Planification GitHub.** Un workflow planifié d'un dépôt **public** est désactivé après 60 jours sans activité dans le dépôt ; il peut aussi partir en retard. Le contrôle mensuel ci-dessous le détecte.
 - **Plan gratuit de Supabase.** Le projet est mis en pause après une semaine sans activité ; la base de production doit rester active. La sauvegarde passe par le serveur de connexions mutualisé de Supabase (IPv4), car la connexion directe n'est qu'en IPv6.
 - **Taille.** Le plan gratuit limite la base à 500 Mo. La sauvegarde chiffrée et compressée reste très en deçà de la limite de GitHub (2 Gio par fichier) ; voir [quotas.md](quotas.md).

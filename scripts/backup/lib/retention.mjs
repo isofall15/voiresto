@@ -46,6 +46,28 @@ export function parseBackupFileName(name) {
   return parseStamp(name.slice(BACKUP_PREFIX.length, name.length - BACKUP_SUFFIX.length));
 }
 
+/**
+ * Fichier des PHOTOS (compartiments de stockage), chiffré comme la sauvegarde de la base. Il porte le MÊME horodatage que la sauvegarde
+ * de la base du même jour : il est joint à la même release, donc suit la même rotation sans qu'elle ait à le connaître.
+ */
+export const PHOTOS_PREFIX = 'photos-';
+
+export function photosFileName(date) {
+  return `${PHOTOS_PREFIX}${stampOf(date)}${BACKUP_SUFFIX}`;
+}
+
+/** Date d'un nom de fichier de photos, ou null. */
+export function parsePhotosFileName(name) {
+  if (!name.startsWith(PHOTOS_PREFIX) || !name.endsWith(BACKUP_SUFFIX)) return null;
+  return parseStamp(name.slice(PHOTOS_PREFIX.length, name.length - BACKUP_SUFFIX.length));
+}
+
+/** Nom du fichier de photos qui accompagne un fichier de sauvegarde de la base (même horodatage), ou null. */
+export function photosFileNameFor(databaseFileName) {
+  const date = parseBackupFileName(databaseFileName);
+  return date === null ? null : photosFileName(date);
+}
+
 export function releaseTagFor(date) {
   return `${RELEASE_TAG_PREFIX}${stampOf(date)}`;
 }
