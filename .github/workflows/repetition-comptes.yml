@@ -1,0 +1,76 @@
+name: Répétition des parcours de compte
+
+# Validation finale (phase 32) : chaque parcours d'inscription, de connexion et de mot de passe (oublié ou modifié) est
+# rejoué au moins 20 fois, sur téléphone puis sur ordinateur, sans aucune reprise : un parcours qui n'aboutit pas une seule
+# fois sur vingt fait échouer l'exécution. Environnement « local » uniquement (Supabase local de GitHub, courrier de test,
+# faux service Turnstile) : aucun secret, aucun service réel, jamais la production (docs/runbooks/environments.md).
+#
+# Lancement : à la main (onglet Actions, « Run workflow », nombre de répétitions modifiable) ou automatiquement quand ce
+# fichier change dans une demande de fusion. Les trois contrôles obligatoires de l'intégration continue (ci.yml) ne dépendent
+# pas de ce workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Nombre de répétitions de chaque parcours (20 au minimum pour la validation finale)
+        required: true
+        default: '20'
+  pull_request:
+    paths:
+      - .github/workflows/repetition-comptes.yml
+
+# Droits minimaux : le workflow ne fait que lire le dépôt.
+permissions:
+  contents: read
+
+concurrency:
+  group: repetition-comptes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parcours:
+    name: ${{ matrix.groupe }} (${{ matrix.projet }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # Un groupe qui échoue ne doit pas masquer le résultat des autres.
+      fail-fast: false
+      matrix:
+        projet: [mobile, desktop]
+        include:
+          - groupe: inscription
+            fichiers: tests/e2e/auth-signup.spec.ts
+          - groupe: connexion
+            fichiers: tests/e2e/auth-login.spec.ts
+          - groupe: mot-de-passe
+            fichiers: tests/e2e/auth-password-reset.spec.ts tests/e2e/profile-password.spec.ts
+    env:
+      # Nombre de répétitions lu dans l'environnement (jamais collé dans la commande), puis contrôlé : un entier d'au moins 1.
+      REPETITIONS: ${{ inputs.repetitions || '20' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Installation du navigateur de test
+        run: npx playwright install --with-deps chromium
+      - name: Démarrage de Supabase local
+        run: npm run db:start
+      - name: Variables d'environnement locales
+        run: node scripts/write-local-env.mjs --github-env
+      - name: Build
+        run: npm run build
+      # --no-deps : seuls les parcours demandés sont joués (pas les groupes de recherche dont dépend le projet).
+      # --retries=0 : aucune seconde chance ; --repeat-each : chaque parcours est joué N fois, chacun avec son compte et son
+      # adresse IP d'essai propres (tests/e2e/helpers/fixtures.ts), si bien que les répétitions ne s'influencent pas.
+      - name: Parcours répétés
+        run: |
+          if ! [[ "$REPETITIONS" =~ ^[0-9]+$ ]] || [ "$REPETITIONS" -lt 1 ]; then
+            echo "Nombre de répétitions invalide."
+            exit 1
+          fi
+          npx playwright test ${{ matrix.fichiers }} --project=${{ matrix.projet }} --no-deps --repeat-each="$REPETITIONS" --retries=0 --workers=3 --reporter=github,list
