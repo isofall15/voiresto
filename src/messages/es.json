@@ -18,46 +18,46 @@
     "title": "Voiresto",
     "slogan": "Descubra • Saboree • Comparta",
     "tagline": "Su guía culinaria en África",
-    "description": "Encuentra los restaurantes más cercanos a ti."
+    "description": "Encuentre los restaurantes más cercanos a usted."
   },
   "search": {
     "title": "Búsqueda",
-    "intro": "Encuentra los restaurantes más cercanos a ti.",
+    "intro": "Encuentre los restaurantes más cercanos a usted.",
     "nearMe": {
       "title": "Cerca de mí"
     },
     "manual": {
       "title": "Buscar por zona",
-      "hint": "Elige un país, una región o una ciudad. También puedes escribir un nombre.",
+      "hint": "Elija un país, una región o una ciudad. También puede escribir un nombre.",
       "name": "Nombre del restaurante",
       "nameHint": "Al menos 3 letras.",
-      "nameShort": "Escribe al menos 3 letras.",
+      "nameShort": "Escriba al menos 3 letras.",
       "neighborhood": "Barrio",
-      "neighborhoodNeedsArea": "Elige primero una región o una ciudad.",
-      "needCriterion": "Elige un país o escribe un nombre.",
-      "needScope": "Elige también un país o usa «Cerca de mí».",
+      "neighborhoodNeedsArea": "Elija primero una región o una ciudad.",
+      "needCriterion": "Elija un país o escriba un nombre.",
+      "needScope": "Elija también un país o use «Cerca de mí».",
       "submit": "Buscar"
     },
     "approximate": {
       "button": "Usar mi conexión",
-      "hint": "Posición aproximada, deducida de tu conexión. No se muestran las distancias.",
-      "notice": "Resultados cerca de tu conexión (aproximado). No se muestran las distancias.",
+      "hint": "Posición aproximada, deducida de su conexión. No se muestran las distancias.",
+      "notice": "Resultados cerca de su conexión (aproximado). No se muestran las distancias.",
       "noticeCity": "Resultados cerca de {city} (aproximado). No se muestran las distancias.",
-      "unavailable": "Posición aproximada no disponible. Busca por zona."
+      "unavailable": "Posición aproximada no disponible. Busque por zona."
     },
     "results": {
       "title": "Resultados",
       "loading": "Buscando…",
       "empty": "No se encontró ningún restaurante.",
-      "emptyHint": "Prueba otra zona u otro nombre.",
+      "emptyHint": "Pruebe otra zona u otro nombre.",
       "more": "Ver más",
       "moreLoading": "Cargando…",
-      "moreError": "No se pudieron cargar los siguientes restaurantes. Inténtalo de nuevo.",
-      "limit": "Has visto los 50 más cercanos. Precisa tu búsqueda para ver otros.",
-      "end": "Lo has visto todo.",
-      "error": "La búsqueda no ha funcionado. Comprueba tu conexión.",
+      "moreError": "No se pudieron cargar los siguientes restaurantes. Inténtelo de nuevo.",
+      "limit": "Ha visto los 50 más cercanos. Precise su búsqueda para ver otros.",
+      "end": "Lo ha visto todo.",
+      "error": "La búsqueda no ha funcionado. Compruebe su conexión.",
       "retry": "Reintentar",
-      "tooMany": "Demasiadas búsquedas. Espera un momento y vuelve a intentarlo."
+      "tooMany": "Demasiadas búsquedas. Espere un momento y vuelva a intentarlo."
     },
     "card": {
       "whatsapp": "WhatsApp",
@@ -70,8 +70,8 @@
       "sponsored": "Patrocinado"
     },
     "offline": {
-      "title": "Estás sin conexión",
-      "hint": "Comprueba tu conexión a Internet y vuelve a intentarlo.",
+      "title": "Está sin conexión",
+      "hint": "Compruebe su conexión a Internet y vuelva a intentarlo.",
       "retry": "Reintentar"
     }
   },
@@ -86,42 +86,42 @@
     },
     "boundary": {
       "title": "Ha ocurrido un problema",
-      "description": "No hemos podido mostrar esta página. Inténtalo de nuevo en un momento.",
+      "description": "No hemos podido mostrar esta página. Inténtelo de nuevo en un momento.",
       "retry": "Reintentar",
       "reference": "Referencia del error: {errorId}",
       "backHome": "Volver al inicio"
     },
     "codes": {
-      "UNAUTHENTICATED": "Inicia sesión para continuar.",
-      "FORBIDDEN": "No tienes permiso para realizar esta acción.",
+      "UNAUTHENTICATED": "Inicie sesión para continuar.",
+      "FORBIDDEN": "No tiene permiso para realizar esta acción.",
       "NOT_FOUND": "No se ha encontrado este elemento.",
-      "VALIDATION": "Algunos datos no son válidos. Revísalos e inténtalo de nuevo.",
-      "RATE_LIMITED": "Demasiados intentos. Inténtalo de nuevo en unos instantes.",
-      "INVALID_ORIGIN": "No se ha podido verificar esta solicitud. Recarga la página e inténtalo de nuevo.",
+      "VALIDATION": "Algunos datos no son válidos. Revíselos e inténtelo de nuevo.",
+      "RATE_LIMITED": "Demasiados intentos. Inténtelo de nuevo en unos instantes.",
+      "INVALID_ORIGIN": "No se ha podido verificar esta solicitud. Recargue la página e inténtelo de nuevo.",
       "UNSUPPORTED_MEDIA_TYPE": "Este tipo de contenido no se acepta.",
       "PAYLOAD_TOO_LARGE": "El contenido enviado es demasiado grande.",
-      "INTERNAL": "Ha ocurrido un error. Inténtalo de nuevo en un momento."
+      "INTERNAL": "Ha ocurrido un error. Inténtelo de nuevo en un momento."
     }
   },
   "seo": {
     "defaultTitle": "Voiresto",
-    "defaultDescription": "Encuentra los restaurantes más cercanos a ti.",
+    "defaultDescription": "Encuentre los restaurantes más cercanos a usted.",
     "home": {
-      "title": "Voiresto | Restaurantes cerca de ti",
-      "description": "Encuentra los restaurantes más cercanos en África: menús, horarios y contacto por WhatsApp o teléfono."
+      "title": "Voiresto | Restaurantes cerca de usted",
+      "description": "Encuentre los restaurantes más cercanos en África: menús, horarios y contacto por WhatsApp o teléfono."
     },
     "search": {
       "title": "Buscar un restaurante | Voiresto",
-      "description": "Busca un restaurante cerca de ti, por nombre o por barrio, y consulta sus menús y horarios."
+      "description": "Busque un restaurante cerca de usted, por nombre o por barrio, y consulte sus menús y horarios."
     },
-    "imageAlt": "Voiresto, tu guía gastronómica en África",
+    "imageAlt": "Voiresto, su guía gastronómica en África",
     "restaurantImageAlt": "Foto del restaurante {name}"
   },
   "auth": {
     "title": "Autenticación",
     "signup": {
       "title": "Crear mi cuenta",
-      "intro": "Bastan unos pocos datos. Recibirás un código de verificación por correo electrónico.",
+      "intro": "Bastan unos pocos datos. Recibirá un código de verificación por correo electrónico.",
       "fullName": {
         "label": "Nombre completo",
         "placeholder": "Awa Diop"
@@ -132,7 +132,7 @@
       },
       "phone": {
         "label": "Teléfono (opcional)",
-        "hint": "Elige el país y escribe el número.",
+        "hint": "Elija el país y escriba el número.",
         "placeholder": "77 123 45 67",
         "hintFallback": "Con el prefijo del país, por ejemplo +221 77 123 45 67.",
         "placeholderFallback": "+221 77 123 45 67",
@@ -156,35 +156,35 @@
       },
       "submit": "Crear mi cuenta",
       "submitting": "Creando la cuenta…",
-      "haveAccount": "¿Ya tienes una cuenta?",
+      "haveAccount": "¿Ya tiene una cuenta?",
       "signIn": "Iniciar sesión"
     },
     "verify": {
-      "title": "Verifica tu correo",
+      "title": "Verifique su correo",
       "intro": "Hemos enviado un código de seis dígitos a {email}.",
       "codeLabel": "Código de verificación",
-      "codeHint": "Escribe o pega el código recibido.",
+      "codeHint": "Escriba o pegue el código recibido.",
       "submit": "Validar",
       "submitting": "Verificando…",
       "resend": "Reenviar el código",
       "resendIn": "Reenviar el código en {seconds} s",
       "resent": "Se ha enviado un código nuevo.",
       "changeEmail": "Cambiar de correo electrónico",
-      "notReceived": "¿No recibes nada? Revisa la carpeta de correo no deseado. Quizá ya tengas una cuenta: inicia sesión o restablece tu contraseña.",
+      "notReceived": "¿No recibe nada? Revise la carpeta de correo no deseado. Quizá ya tenga una cuenta: inicie sesión o restablezca su contraseña.",
       "signIn": "Iniciar sesión",
       "forgotPassword": "Contraseña olvidada",
       "noPending": {
         "title": "Registro no encontrado",
-        "text": "Tu solicitud ya no está en curso. Vuelve a empezar el registro.",
+        "text": "Su solicitud ya no está en curso. Vuelva a empezar el registro.",
         "action": "Crear mi cuenta"
       },
       "errors": {
-        "incorrect": "Código incorrecto. Comprueba el código e inténtalo de nuevo.",
-        "expired": "Este código ha caducado. Solicita uno nuevo.",
-        "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "incorrect": "Código incorrecto. Compruebe el código e inténtelo de nuevo.",
+        "expired": "Este código ha caducado. Solicite uno nuevo.",
+        "tooMany": "Demasiados intentos. Inténtelo de nuevo en {minutes} min.",
         "incomplete": "El código tiene seis dígitos."
       },
-      "introFromLogin": "Tu correo electrónico aún no está verificado. Introduce el código recibido en {email} o solicita uno nuevo."
+      "introFromLogin": "Su correo electrónico aún no está verificado. Introduzca el código recibido en {email} o solicite uno nuevo."
     },
     "errors": {
       "field": {
@@ -192,33 +192,33 @@
         "fullNameTooLong": "El nombre es demasiado largo (120 caracteres como máximo).",
         "fullNameInvalid": "El nombre contiene caracteres no permitidos.",
         "emailInvalid": "Correo electrónico no válido. Ejemplo: nombre@ejemplo.com.",
-        "phoneInvalid": "Número no válido. Escríbelo con el prefijo del país, por ejemplo +221 77 123 45 67.",
-        "phoneDialRequired": "Elige el país del número.",
+        "phoneInvalid": "Número no válido. Escríbalo con el prefijo del país, por ejemplo +221 77 123 45 67.",
+        "phoneDialRequired": "Elija el país del número.",
         "passwordTooShort": "Al menos 8 caracteres.",
-        "passwordNoLetter": "Añade al menos una letra.",
-        "passwordNoDigit": "Añade al menos un número.",
+        "passwordNoLetter": "Añada al menos una letra.",
+        "passwordNoDigit": "Añada al menos un número.",
         "passwordTooLong": "Contraseña demasiado larga.",
-        "passwordRepeated": "Evita repetir el mismo carácter.",
-        "passwordCommon": "Esta contraseña es demasiado común. Elige otra.",
-        "passwordWeak": "Contraseña demasiado débil. Añade letras y números.",
+        "passwordRepeated": "Evite repetir el mismo carácter.",
+        "passwordCommon": "Esta contraseña es demasiado común. Elija otra.",
+        "passwordWeak": "Contraseña demasiado débil. Añada letras y números.",
         "passwordMismatch": "Las dos contraseñas son distintas.",
         "invalid": "Valor no válido.",
-        "passwordSameAsCurrent": "Elige una contraseña distinta de la anterior.",
+        "passwordSameAsCurrent": "Elija una contraseña distinta de la anterior.",
         "currentPasswordIncorrect": "Contraseña actual incorrecta.",
         "passwordSecondFactor": "Esta cuenta usa la autenticación de dos factores: introduzca primero su código en el área de administración o contacte a un superadministrador."
       },
       "form": {
-        "offline": "Conexión perdida. Tus datos se conservan: inténtalo de nuevo en un momento.",
-        "generic": "Se ha producido un error. Inténtalo de nuevo en un momento.",
-        "rateLimitedSeconds": "Demasiados intentos. Inténtalo de nuevo en {seconds} s.",
-        "rateLimitedMinutes": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "offline": "Conexión perdida. Sus datos se conservan: inténtelo de nuevo en un momento.",
+        "generic": "Se ha producido un error. Inténtelo de nuevo en un momento.",
+        "rateLimitedSeconds": "Demasiados intentos. Inténtelo de nuevo en {seconds} s.",
+        "rateLimitedMinutes": "Demasiados intentos. Inténtelo de nuevo en {minutes} min.",
         "reference": "Referencia: {errorId}",
-        "fixErrors": "Corrige los campos señalados."
+        "fixErrors": "Corrija los campos señalados."
       }
     },
     "login": {
       "title": "Iniciar sesión",
-      "intro": "Introduce tu correo electrónico y tu contraseña para abrir tu espacio.",
+      "intro": "Introduzca su correo electrónico y su contraseña para abrir su espacio.",
       "email": {
         "label": "Correo electrónico",
         "placeholder": "nombre@ejemplo.com"
@@ -231,11 +231,11 @@
       "submit": "Iniciar sesión",
       "submitting": "Iniciando sesión…",
       "forgotPassword": "Contraseña olvidada",
-      "noAccount": "¿Todavía no tienes una cuenta?",
+      "noAccount": "¿Todavía no tiene una cuenta?",
       "signUp": "Crear mi cuenta",
-      "expired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+      "expired": "Su sesión ha caducado. Inicie sesión de nuevo.",
       "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
-      "suspended": "Esta cuenta está suspendida. Contacta con el servicio de asistencia."
+      "suspended": "Esta cuenta está suspendida. Contacte con el servicio de asistencia."
     },
     "signOut": {
       "label": "Cerrar sesión",
@@ -243,7 +243,7 @@
     },
     "forgot": {
       "title": "Contraseña olvidada",
-      "intro": "Escribe tu correo electrónico. Si existe una cuenta, te enviaremos un código de seis dígitos para elegir una nueva contraseña.",
+      "intro": "Escriba su correo electrónico. Si existe una cuenta, le enviaremos un código de seis dígitos para elegir una nueva contraseña.",
       "email": {
         "label": "Correo electrónico",
         "placeholder": "nombre@ejemplo.com"
@@ -252,28 +252,28 @@
       "submitting": "Enviando…",
       "back": "Volver al inicio de sesión",
       "challenge": {
-        "intro": "Por tu seguridad, confirma que no eres un robot.",
-        "failed": "La verificación ha fallado. Inténtalo de nuevo.",
+        "intro": "Por su seguridad, confirme que no es un robot.",
+        "failed": "La verificación ha fallado. Inténtelo de nuevo.",
         "loading": "Cargando la verificación…",
-        "error": "No se ha podido cargar la verificación. Comprueba tu conexión y recarga la página."
+        "error": "No se ha podido cargar la verificación. Compruebe su conexión y recargue la página."
       }
     },
     "reset": {
       "title": "Nueva contraseña",
-      "codeIntro": "Si existe una cuenta con {email}, acabamos de enviar un código de seis dígitos. Escríbelo a continuación.",
+      "codeIntro": "Si existe una cuenta con {email}, acabamos de enviar un código de seis dígitos. Escríbalo a continuación.",
       "codeLabel": "Código recibido por correo",
-      "codeHint": "Escribe o pega el código recibido.",
+      "codeHint": "Escriba o pegue el código recibido.",
       "codeSubmit": "Validar el código",
       "codeSubmitting": "Verificando…",
-      "notReceived": "¿No recibes nada? Revisa la carpeta de correo no deseado o solicita un código nuevo.",
+      "notReceived": "¿No recibe nada? Revise la carpeta de correo no deseado o solicite un código nuevo.",
       "newCode": "Solicitar un código nuevo",
       "signIn": "Iniciar sesión",
       "noPending": {
         "title": "Solicitud no encontrada",
-        "text": "Tu solicitud ya no está en curso. Solicita un código nuevo.",
+        "text": "Su solicitud ya no está en curso. Solicite un código nuevo.",
         "action": "Solicitar un código"
       },
-      "passwordIntro": "Tu código es válido. Elige tu nueva contraseña.",
+      "passwordIntro": "Su código es válido. Elija su nueva contraseña.",
       "password": {
         "label": "Nueva contraseña",
         "hint": "Al menos 8 caracteres, con una letra y un número.",
@@ -286,21 +286,21 @@
       "passwordSubmit": "Cambiar mi contraseña",
       "passwordSubmitting": "Guardando…",
       "errors": {
-        "incorrect": "Código incorrecto o ya utilizado. Compruébalo o solicita un código nuevo.",
-        "expired": "Este código ha caducado. Solicita uno nuevo.",
-        "tooMany": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+        "incorrect": "Código incorrecto o ya utilizado. Compruébelo o solicite un código nuevo.",
+        "expired": "Este código ha caducado. Solicite uno nuevo.",
+        "tooMany": "Demasiados intentos. Inténtelo de nuevo en {minutes} min.",
         "incomplete": "El código tiene seis dígitos.",
-        "suspended": "Esta cuenta está suspendida. Contacta con el servicio de asistencia."
+        "suspended": "Esta cuenta está suspendida. Contacte con el servicio de asistencia."
       },
       "done": {
         "title": "Contraseña cambiada",
-        "text": "Tu nueva contraseña se ha guardado. Se ha cerrado la sesión en tus otros dispositivos. Te enviamos un correo de confirmación.",
+        "text": "Su nueva contraseña se ha guardado. Se ha cerrado la sesión en sus otros dispositivos. Le enviamos un correo de confirmación.",
         "action": "Abrir mi espacio"
       }
     },
     "changePassword": {
       "title": "Contraseña",
-      "intro": "Para cambiar tu contraseña, escribe la actual y después la nueva.",
+      "intro": "Para cambiar su contraseña, escriba la actual y después la nueva.",
       "currentPassword": {
         "label": "Contraseña actual"
       },
@@ -315,14 +315,14 @@
       },
       "submit": "Cambiar mi contraseña",
       "submitting": "Guardando…",
-      "success": "Tu contraseña se ha cambiado. Se ha cerrado la sesión en tus otros dispositivos.",
+      "success": "Su contraseña se ha cambiado. Se ha cerrado la sesión en sus otros dispositivos.",
       "forgot": "Contraseña actual olvidada"
     }
   },
   "dashboard": {
     "title": "Espacio del restaurador",
-    "welcome": "Te damos la bienvenida, {name}.",
-    "intro": "Gestiona los datos de tu cuenta.",
+    "welcome": "Le damos la bienvenida, {name}.",
+    "intro": "Gestione los datos de su cuenta.",
     "profileLink": "Mi perfil",
     "subscriptionsLink": "Suscripciones y pagos"
   },
@@ -334,7 +334,7 @@
   },
   "profile": {
     "title": "Mi perfil",
-    "intro": "Consulta y modifica tus datos.",
+    "intro": "Consulte y modifique sus datos.",
     "fullName": {
       "label": "Nombre completo",
       "placeholder": "Awa Diop"
@@ -345,15 +345,15 @@
     },
     "preferredLocale": {
       "label": "Idioma preferido",
-      "hint": "Idioma de tus correos y notificaciones."
+      "hint": "Idioma de sus correos y notificaciones."
     },
     "submit": "Guardar",
     "submitting": "Guardando…",
-    "saved": "Tus datos se han guardado.",
+    "saved": "Sus datos se han guardado.",
     "back": "Volver al panel",
     "phone": {
       "label": "Teléfono (opcional)",
-      "hint": "Elige el país y escribe el número.",
+      "hint": "Elija el país y escriba el número.",
       "placeholder": "77 123 45 67",
       "hintFallback": "Con el prefijo del país, por ejemplo +221 77 123 45 67.",
       "placeholderFallback": "+221 77 123 45 67",
@@ -675,12 +675,12 @@
   },
   "geolocation": {
     "button": "Cerca de mí",
-    "hint": "Tu posición solo sirve para encontrar los restaurantes cercanos.",
-    "locating": "Buscando tu posición…",
+    "hint": "Su posición solo sirve para encontrar los restaurantes cercanos.",
+    "locating": "Buscando su posición…",
     "refresh": "Actualizar mi posición",
     "retry": "Reintentar",
-    "denied": "Has rechazado la posición.",
-    "deniedHelp": "Para permitirla, abre los ajustes de tu navegador. También puedes buscar por zona.",
+    "denied": "Ha rechazado la posición.",
+    "deniedHelp": "Para permitirla, abra los ajustes de su navegador. También puede buscar por zona.",
     "unavailable": "La posición no está disponible por ahora.",
     "timeout": "La posición tarda demasiado en responder.",
     "unsupported": "Este dispositivo no puede dar su posición.",
@@ -689,16 +689,16 @@
   },
   "publicPages": {
     "home": {
-      "intro": "Mira los menús y los horarios, y luego escribe al restaurante por WhatsApp o llámalo. Es gratis para los visitantes.",
+      "intro": "Mire los menús y los horarios, y luego escriba al restaurante por WhatsApp o llámelo. Es gratis para los visitantes.",
       "searchTitle": "Buscar un restaurante",
       "searchLabel": "Nombre del restaurante",
-      "searchHint": "Por ejemplo: Chez Awa. Para buscar en un país o en una ciudad, usa la búsqueda completa.",
+      "searchHint": "Por ejemplo: Chez Awa. Para buscar en un país o en una ciudad, use la búsqueda completa.",
       "searchSubmit": "Buscar",
-      "nearbyTitle": "Cerca de ti",
+      "nearbyTitle": "Cerca de usted",
       "nearbySeeAll": "Ver todos los resultados",
       "advancedSearch": "Buscar por país, ciudad o barrio",
-      "professionalTitle": "¿Tienes un restaurante?",
-      "professionalText": "Muestra tus menús y tus horarios a quienes buscan dónde comer cerca de ti.",
+      "professionalTitle": "¿Tiene un restaurante?",
+      "professionalText": "Muestre sus menús y sus horarios a quienes buscan dónde comer cerca de usted.",
       "professionalCta": "Espacio profesional"
     },
     "restaurant": {
@@ -1116,7 +1116,7 @@
       "toLabel": "Inscrito hasta el",
       "all": "Todos",
       "filter": "Filtrar",
-      "reset": "Borrar filtros",
+      "reset": "Borrar los filtros",
       "count": "{count, plural, =0 {Ningún restaurante} one {# restaurante} other {# restaurantes}}",
       "empty": "Ningún restaurante coincide con estos criterios.",
       "listLabel": "Lista de restaurantes",
@@ -1232,7 +1232,7 @@
       "toLabel": "Vence hasta el",
       "all": "Todos",
       "filter": "Filtrar",
-      "reset": "Borrar filtros",
+      "reset": "Borrar los filtros",
       "count": "{count, plural, =0 {Ninguna suscripción} one {# suscripción} other {# suscripciones}}",
       "empty": "Ninguna suscripción coincide con estos criterios.",
       "listLabel": "Lista de suscripciones",
@@ -1277,7 +1277,7 @@
       "toLabel": "Iniciado hasta el",
       "all": "Todos",
       "filter": "Filtrar",
-      "reset": "Borrar filtros",
+      "reset": "Borrar los filtros",
       "count": "{count, plural, =0 {Ningún pago} one {# pago} other {# pagos}}",
       "empty": "Ningún pago coincide con estos criterios.",
       "listLabel": "Lista de pagos",
@@ -1533,7 +1533,7 @@
       "saved": "Cambio guardado.",
       "imageTitle": "Imagen",
       "imageAfter": "Guarde primero: la imagen se añade después.",
-      "imageHint": "Imagen ancha (tres veces más ancha que alta). Se recorta por el centro y se aligera automáticamente.",
+      "imageHint": "Imagen ancha (tres veces más ancha que alta). Se recorta por el centro y se comprime automáticamente.",
       "imageChoose": "Elegir una imagen",
       "imageReplace": "Cambiar la imagen",
       "imageSending": "Enviando…",
@@ -1591,7 +1591,7 @@
       "apply": "Actualizar"
     },
     "install": {
-      "title": "Instala Voiresto en este teléfono",
+      "title": "Instale Voiresto en este teléfono",
       "action": "Instalar",
       "dismiss": "Más tarde"
     },
@@ -1607,12 +1607,12 @@
       "menus": "Ver el menú"
     },
     "guard": {
-      "message": "Sin conexión: los pagos y los cambios no están disponibles. Inténtalo de nuevo cuando vuelva la conexión."
+      "message": "Sin conexión: los pagos y los cambios no están disponibles. Inténtelo de nuevo cuando vuelva la conexión."
     },
     "page": {
       "metaTitle": "Sin conexión | Voiresto",
-      "title": "No tienes conexión",
-      "hint": "Comprueba tu conexión. Los restaurantes que ya has consultado siguen visibles abajo.",
+      "title": "No tiene conexión",
+      "hint": "Compruebe su conexión. Los restaurantes que ya ha consultado siguen visibles abajo.",
       "retry": "Reintentar"
     }
   }

@@ -1,6 +1,6 @@
 {
   "title": "Ha ocurrido un problema",
-  "description": "No hemos podido mostrar esta página. Inténtalo de nuevo en un momento.",
+  "description": "No hemos podido mostrar esta página. Inténtelo de nuevo en un momento.",
   "retry": "Reintentar",
   "reference": "Referencia del error: {errorId}"
 }

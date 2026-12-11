@@ -11,10 +11,10 @@
 {{ else if eq (printf "%v" .Data.locale) "es" }}
 <html lang="es" dir="ltr">
   <body style="font-family: system-ui, sans-serif; color: #14201b;">
-    <h1>Restablece tu contraseña</h1>
-    <p>Escribe este código de seis dígitos en Voiresto para elegir una nueva contraseña. Es válido durante diez minutos.</p>
-    <p>Tu código de restablecimiento: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
-    <p>Si no has pedido este mensaje, ignóralo: tu contraseña no cambia.</p>
+    <h1>Restablezca su contraseña</h1>
+    <p>Escriba este código de seis dígitos en Voiresto para elegir una nueva contraseña. Es válido durante diez minutos.</p>
+    <p>Su código de restablecimiento: <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
+    <p>Si no ha pedido este mensaje, ignórelo: su contraseña no cambia.</p>
   </body>
 </html>
 {{ else if eq (printf "%v" .Data.locale) "pt" }}
@@ -41,7 +41,7 @@
     <h1>Réinitialisez votre mot de passe</h1>
     <p>Saisissez ce code à six chiffres dans Voiresto pour choisir un nouveau mot de passe. Il est valable dix minutes.</p>
     <p>Votre code de réinitialisation : <strong dir="ltr" style="font-size: 1.5em; letter-spacing: 0.15em;">{{ .Token }}</strong></p>
-    <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.</p>
+    <p>Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.</p>
   </body>
 </html>
 {{ end }}

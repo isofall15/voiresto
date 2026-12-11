@@ -348,7 +348,7 @@
     },
     "users": {
       "title": "Accounts",
-      "searchLabel": "Name or e-mail address",
+      "searchLabel": "Name or email address",
       "roleLabel": "Role",
       "statusLabel": "Status",
       "fromLabel": "Registered from",
@@ -381,7 +381,7 @@
       "title": "Account details",
       "back": "Back to the list",
       "name": "Name",
-      "email": "E-mail address",
+      "email": "Email address",
       "phone": "Phone",
       "language": "Language",
       "registered": "Registration",
@@ -450,7 +450,7 @@
     "audit": {
       "title": "Audit log",
       "filtersLabel": "Filter the log",
-      "actorLabel": "Author (e-mail address or identifier)",
+      "actorLabel": "Author (email address or identifier)",
       "actionLabel": "Action (for example role.grant)",
       "fromLabel": "From",
       "toLabel": "To",
@@ -559,7 +559,7 @@
       "phone": "Phone",
       "country": "Country",
       "area": "Area",
-      "neighborhood": "Neighbourhood",
+      "neighborhood": "Neighborhood",
       "manualLocality": "Place typed by hand",
       "description": "Description",
       "descriptionHidden": "Hidden description",
@@ -690,7 +690,7 @@
       "cancel": "Cancel the subscription",
       "cancelTitle": "Cancel this subscription?",
       "cancelText": "The restaurant disappears from the site. No refund is made.",
-      "cancelDone": "Subscription cancelled."
+      "cancelDone": "Subscription canceled."
     },
     "payments": {
       "title": "Payments",
@@ -777,7 +777,7 @@
       "save": "Save",
       "saved": "Setting saved.",
       "radiusTitle": "Sponsored radius",
-      "radiusLabel": "Distance in kilometres",
+      "radiusLabel": "Distance in kilometers",
       "radiusHint": "A sponsored restaurant only appears within this radius.",
       "radiusError": "A whole number from {min} to {max}.",
       "photosTitle": "Photos per restaurant",
@@ -935,7 +935,7 @@
         "scheduled": "Scheduled",
         "expired": "Period over"
       },
-      "advertiserLabel": "Advertiser (read with the image)",
+      "advertiserLabel": "Advertiser (shown with the image)",
       "titleLabel": "Internal title",
       "titleHint": "Never shown to the public.",
       "textError": "Write up to 120 characters, without the < and > signs.",
@@ -957,7 +957,7 @@
       "saved": "Change saved.",
       "imageTitle": "Image",
       "imageAfter": "Save first: the image is added afterwards.",
-      "imageHint": "Wide image (three times wider than tall). It is cropped at the centre and lightened automatically.",
+      "imageHint": "Wide image (three times wider than tall). It is cropped at the center and compressed automatically.",
       "imageChoose": "Choose an image",
       "imageReplace": "Replace the image",
       "imageSending": "Sending…",
@@ -965,7 +965,7 @@
         "saved": "Image saved.",
         "unreadable": "This file is not a readable image.",
         "too_small": "Image too small: at least 600 pixels wide and 200 tall.",
-        "too_large": "Image too heavy.",
+        "too_large": "Image too large.",
         "invalid": "Image refused by the server.",
         "failed": "Sending failed. Try again."
       }
@@ -1011,14 +1011,14 @@
     },
     "boundary": {
       "title": "Something went wrong",
-      "description": "We couldn't display this page. Please try again in a moment.",
+      "description": "We couldn’t display this page. Please try again in a moment.",
       "retry": "Try again",
       "reference": "Error reference: {errorId}",
       "backHome": "Back to home"
     },
     "codes": {
       "UNAUTHENTICATED": "Sign in to continue.",
-      "FORBIDDEN": "You don't have permission to do this.",
+      "FORBIDDEN": "You don’t have permission to do this.",
       "NOT_FOUND": "This item could not be found.",
       "VALIDATION": "Some information is invalid. Check it and try again.",
       "RATE_LIMITED": "Too many attempts. Please try again in a few moments.",
@@ -1037,7 +1037,7 @@
     },
     "search": {
       "title": "Find a restaurant | Voiresto",
-      "description": "Search for a restaurant around you, by name or by neighbourhood, and see its menus and opening hours."
+      "description": "Search for a restaurant around you, by name or by neighborhood, and see its menus and opening hours."
     },
     "imageAlt": "Voiresto, your food guide in Africa",
     "restaurantImageAlt": "Photo of the restaurant {name}"
@@ -1134,7 +1134,7 @@
         "null_island": "The point 0, 0 is not a real position."
       },
       "geoErrors": {
-        "denied": "You refused access to your position. Allow it in your browser or enter the coordinates.",
+        "denied": "You declined access to your position. Allow it in your browser or enter the coordinates.",
         "unavailable": "Your position cannot be found. Try again outdoors or enter the coordinates.",
         "timeout": "The search is taking too long. Try again or enter the coordinates.",
         "unsupported": "This browser cannot give your position. Enter the coordinates."
@@ -1205,7 +1205,7 @@
         "label": "Phone and WhatsApp",
         "hint": "The same number is used for calls and for WhatsApp.",
         "placeholder": "77 123 45 67",
-        "dialLabel": "Country dialling code",
+        "dialLabel": "Country dialing code",
         "dialPlaceholder": "Code"
       },
       "neighborhood": {
@@ -1330,7 +1330,7 @@
       },
       "description": {
         "label": "Description (optional)",
-        "hint": "One line per return. A dash for a list, *word* for bold."
+        "hint": "One line per line break. A dash for a list, *word* for bold."
       },
       "category": {
         "label": "Service",
@@ -1389,7 +1389,7 @@
     "locating": "Finding your position…",
     "refresh": "Update my position",
     "retry": "Try again",
-    "denied": "You refused the position.",
+    "denied": "You declined to share your position.",
     "deniedHelp": "To allow it, open your browser settings. You can also search by area.",
     "unavailable": "The position is not available right now.",
     "timeout": "The position is taking too long to answer.",
@@ -1406,10 +1406,10 @@
       "searchSubmit": "Search",
       "nearbyTitle": "Near you",
       "nearbySeeAll": "See all results",
-      "advancedSearch": "Search by country, city or neighbourhood",
+      "advancedSearch": "Search by country, city or neighborhood",
       "professionalTitle": "Do you run a restaurant?",
       "professionalText": "Show your menus and opening hours to people looking for something to eat near you.",
-      "professionalCta": "Professional space"
+      "professionalCta": "Professional area"
     },
     "restaurant": {
       "backToSearch": "Back to search",
@@ -1420,8 +1420,8 @@
       },
       "contact": {
         "title": "Contact the restaurant",
-        "whatsapp": "Write on WhatsApp",
-        "whatsappLabel": "Write on WhatsApp to {name}",
+        "whatsapp": "Message on WhatsApp",
+        "whatsappLabel": "Message {name} on WhatsApp",
         "call": "Call",
         "callLabel": "Call {name}",
         "number": "Phone number:"
@@ -1584,7 +1584,7 @@
   },
   "pwa": {
     "banner": {
-      "offline": "No internet connection"
+      "offline": "No Internet connection"
     },
     "update": {
       "available": "New version available",
