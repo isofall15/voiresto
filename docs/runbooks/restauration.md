@@ -41,14 +41,14 @@ Source : documentation de Supabase (pages sur les sauvegardes et la facturation
 
 Le dépôt du code est public : les journaux du workflow sont lisibles par tous. Ils ne contiennent donc **que des totaux** (nombre de tables, de lignes, taille). Aucun nom de table, aucune valeur, aucune adresse de base ; toute sortie d'un programme passe par un filtre qui masque mots de passe, jetons et clés (`scripts/backup/lib/scrub.mjs`).
 
-## 4. Objectifs de reprise (propositions à valider)
+## 4. Objectifs de reprise (validés par le propriétaire le 11/12/2026)
 
-| Objectif | Valeur proposée | Pourquoi |
+| Objectif | Valeur retenue | Pourquoi |
 | --- | --- | --- |
 | **RPO** (perte de données acceptable) | **24 heures** (au pire environ 26 heures : GitHub peut retarder le départ d'une planification) | Une sauvegarde par jour. Les données changent peu (fiches de restaurants, menus, abonnements) |
 | **RTO** (durée de remise en service) | **4 heures** (confirmé : l'essai du 11/12/2026 a pris 74 secondes pour restaurer et environ 5 minutes avec la sauvegarde ; le reste est du travail manuel, section 7) | Création d'un projet Supabase, application des migrations, restauration, ressaisie des variables Vercel, essai de connexion et de recherche |
 
-Si l'objectif de 24 heures est trop large pour un paiement reçu juste avant une panne : le prestataire de paiement garde l'historique des transactions, et le webhook est rejouable. Pour descendre à une heure ou moins, il faut le plan Pro **et** l'option de restauration à la minute (coût à l'échelle de la section 1).
+Ces deux valeurs ont été **validées par le propriétaire le 11/12/2026** (« Oui, valide les objectifs de reprise »). Elles se revoient si l'activité change (volume de paiements, nombre de restaurants). Si l'objectif de 24 heures est trop large pour un paiement reçu juste avant une panne : le prestataire de paiement garde l'historique des transactions, et le webhook est rejouable. Pour descendre à une heure ou moins, il faut le plan Pro **et** l'option de restauration à la minute (coût à l'échelle de la section 1).
 
 ## 5. Secrets, accès et clés
 
