@@ -110,6 +110,7 @@ describe('rapport de lancement', () => {
       '## 8. Gestes à faire par le propriétaire',
       '## 9. Ce que ce rapport ne couvre pas',
       '## 10. Suite',
+      '## 11. Mise en ligne du 11/12/2026',
     ];
     const positions = headings.map((heading) => report.indexOf(heading));
     expect(positions.filter((position) => position === -1)).toEqual([]);
@@ -134,11 +135,10 @@ describe('rapport de lancement', () => {
     ).toBeGreaterThanOrEqual(10);
   });
 
-  it('réserve la décision au propriétaire : rien n’est déployé sans son feu vert', () => {
-    expect(report).toMatch(/en attente de son feu vert/);
-    expect(report).toMatch(
-      /Rien n'est fusionné ni déployé pour cette phase sans ton feu vert explicite/,
-    );
+  it('garde la décision au propriétaire et journalise la mise en ligne avec son test de fumée', () => {
+    expect(report).toMatch(/feu vert explicite/);
+    expect(report).toMatch(/## 11\. Mise en ligne du 11\/12\/2026[\s\S]*14 vérifications sur 14/);
+    expect(report).toMatch(/Aucun retour arrière n'a été nécessaire/);
   });
 
   it('ne contient aucune adresse e-mail ni valeur ressemblant à un secret', () => {

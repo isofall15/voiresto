@@ -1,15 +1,15 @@
 # Rapport de lancement : validation finale (phase 32)
 
-- **Statut :** présenté au propriétaire le 11/12/2026, **en attente de son feu vert**. Rien n'a été mis en production pour cette phase.
-- **Version contrôlée :** branche `main` au commit `2f24581` (les trois contrôles de GitHub verts), plus deux demandes de fusion prêtes mais **non fusionnées**, chacune avec ses trois contrôles verts : la n° 20 (répétition vingt fois des parcours de compte) et la n° 21 (relecture des traductions : 5 127 tests unitaires, 3 380 tests de base de données, 687 parcours de navigateur, tous réussis).
+- **Statut :** présenté au propriétaire le 11/12/2026 ; **feu vert explicite reçu le même jour** ; mise en ligne faite le 11/12/2026 (section 11). Restent les gestes du propriétaire (section 8).
+- **Version contrôlée :** branche `main` au commit `2f24581` (les trois contrôles de GitHub verts), plus deux demandes de fusion, chacune avec ses trois contrôles verts : la n° 20 (répétition vingt fois des parcours de compte) et la n° 21 (relecture des traductions : 5 127 tests unitaires, 3 380 tests de base de données, 687 parcours de navigateur, tous réussis). **Elles ont été fusionnées après le feu vert** (section 11).
 - **Documents liés :** [non-regression-matrix.md](non-regression-matrix.md) (preuve de chaque critère), [security/audit-interne.md](security/audit-interne.md), [security/rapport-attaque-2026-12-05.md](security/rapport-attaque-2026-12-05.md), [runbooks/deploiement.md](runbooks/deploiement.md), [payments.md](payments.md), [scalability.md](scalability.md).
 
 ## 1. En bref
 
-**Le site est prêt à s'ouvrir au public, sans paiement réel, sous quatre conditions.**
+**Le site est prêt à s'ouvrir au public, sans paiement réel, sous trois conditions restantes.**
 
-1. Fusionner les demandes 20 et 21 (la 21 met en ligne les textes corrigés : c'est une mise en production).
-2. Recoller les trois modèles d'e-mail dans les consoles Supabase (production, puis préproduction).
+1. ~~Fusionner les demandes 20 et 21~~ : **fait le 11/12/2026**, textes corrigés en production (section 11).
+2. Recoller les trois modèles d'e-mail dans les consoles Supabase (préproduction, puis production).
 3. Décider des pages légales (confidentialité, conditions) : **elles n'existent pas** (section 6, risque R1).
 4. Faire l'essai sur un vrai téléphone (WhatsApp, installation, vitesse) : je ne peux pas le faire depuis ce poste.
 
@@ -256,4 +256,17 @@ Je ne peux pas faire ces gestes depuis ce poste (consoles) ou ils demandent ta d
 
 ## 10. Suite
 
-Ce rapport est remis pour **décision**. Rien n'est fusionné ni déployé pour cette phase sans ton feu vert explicite. Après ton « oui », je te donne la séquence exacte de mise en ligne (fusion des demandes 20 et 21, déploiement par Vercel, test de fumée, vérifications) et le contrôle à lancer ensuite.
+Le propriétaire a donné son **feu vert explicite le 11/12/2026**, puis son accord précis pour la séquence de fusion. Ce qui a été fait est décrit en section 11. Reste à faire : les gestes de la section 8, dont le premier (recoller les trois modèles d'e-mail) est nécessaire pour que les e-mails d'inscription et de mot de passe aient eux aussi les textes corrigés.
+
+## 11. Mise en ligne du 11/12/2026
+
+| Heure (UTC) | Étape | Résultat |
+| --- | --- | --- |
+| 20 h 32 | Demande 20 (répétition des parcours de compte) fusionnée en « rebase » | Deux commits dans `main`, auteur et committeur à l'adresse anonyme ; Vercel reconstruit le site à l'identique |
+| 20 h 33 à 20 h 53 | Demande 21 remise à jour sur le nouveau `main` (conflit de la matrice résolu en gardant les deux lignes), contrôles refaits | Trois contrôles verts sur le dernier commit |
+| 20 h 53 | Demande 21 (traductions) fusionnée : **mise en production des textes** | Commit `242acce`, auteur et committeur à l'adresse anonyme |
+| 20 h 55 | Textes en ligne et déploiement Vercel | Espagnol (« Encuentre… a usted ») et portugais (« … de si ») servis ; plus aucun « você » en portugais sur l'accueil ; Vercel : déploiement terminé |
+| 20 h 55 | Test de fumée de la production (`npm run smoke -- https://www.voiresto.com`) | **14 vérifications sur 14** |
+| 20 h 55 | Pages d'accueil et de recherche dans les cinq langues | Toutes répondent 200 |
+
+La décision « on garde » du guide de déploiement ([runbooks/deploiement.md](runbooks/deploiement.md), section 5.4) est remplie : test de fumée vert et déploiement terminé. Aucun retour arrière n'a été nécessaire. La présente demande (le rapport) est une documentation : sa fusion ne change pas le site.
