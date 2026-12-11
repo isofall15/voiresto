@@ -18,17 +18,17 @@
     "title": "Voiresto",
     "slogan": "Descubra • Saboreie • Partilhe",
     "tagline": "O seu guia gastronómico em África",
-    "description": "Encontre os restaurantes mais próximos de você."
+    "description": "Encontre os restaurantes mais próximos de si."
   },
   "search": {
     "title": "Pesquisa",
-    "intro": "Encontre os restaurantes mais perto de você.",
+    "intro": "Encontre os restaurantes mais perto de si.",
     "nearMe": {
       "title": "Perto de mim"
     },
     "manual": {
       "title": "Pesquisar por zona",
-      "hint": "Escolha um país, uma região ou uma cidade. Você também pode escrever um nome.",
+      "hint": "Escolha um país, uma região ou uma cidade. Também pode escrever um nome.",
       "name": "Nome do restaurante",
       "nameHint": "Pelo menos 3 letras.",
       "nameShort": "Escreva pelo menos 3 letras.",
@@ -39,23 +39,23 @@
       "submit": "Pesquisar"
     },
     "approximate": {
-      "button": "Usar minha conexão",
-      "hint": "Posição aproximada, deduzida da sua conexão. As distâncias não são mostradas.",
-      "notice": "Resultados perto da sua conexão (aproximado). As distâncias não são mostradas.",
+      "button": "Usar a minha ligação",
+      "hint": "Posição aproximada, deduzida da sua ligação. As distâncias não são mostradas.",
+      "notice": "Resultados perto da sua ligação (aproximado). As distâncias não são mostradas.",
       "noticeCity": "Resultados perto de {city} (aproximado). As distâncias não são mostradas.",
       "unavailable": "Posição aproximada indisponível. Pesquise por zona."
     },
     "results": {
       "title": "Resultados",
-      "loading": "Pesquisando…",
+      "loading": "A pesquisar…",
       "empty": "Nenhum restaurante encontrado.",
       "emptyHint": "Tente outra zona ou outro nome.",
       "more": "Ver mais",
-      "moreLoading": "Carregando…",
+      "moreLoading": "A carregar…",
       "moreError": "Não foi possível carregar os próximos restaurantes. Tente novamente.",
-      "limit": "Você viu os 50 mais próximos. Refine sua pesquisa para ver outros.",
-      "end": "Você viu tudo.",
-      "error": "A pesquisa não funcionou. Verifique sua conexão.",
+      "limit": "Viu os 50 mais próximos. Refine a pesquisa para ver outros.",
+      "end": "Viu tudo.",
+      "error": "A pesquisa não funcionou. Verifique a sua ligação.",
       "retry": "Tentar novamente",
       "tooMany": "Pesquisas demais. Aguarde um instante e tente novamente."
     },
@@ -70,8 +70,8 @@
       "sponsored": "Patrocinado"
     },
     "offline": {
-      "title": "Você está sem conexão",
-      "hint": "Verifique sua conexão com a Internet e tente novamente.",
+      "title": "Está sem ligação",
+      "hint": "Verifique a sua ligação à Internet e tente novamente.",
       "retry": "Tentar novamente"
     }
   },
@@ -105,7 +105,7 @@
   },
   "seo": {
     "defaultTitle": "Voiresto",
-    "defaultDescription": "Encontre os restaurantes mais próximos de você.",
+    "defaultDescription": "Encontre os restaurantes mais próximos de si.",
     "home": {
       "title": "Voiresto | Restaurantes perto de si",
       "description": "Encontre os restaurantes mais próximos em África: menus, horários e contacto por WhatsApp ou telefone."
@@ -447,7 +447,7 @@
   },
   "manageRestaurants": {
     "list": {
-      "title": "Meus restaurantes",
+      "title": "Os meus restaurantes",
       "add": "Adicionar um restaurante",
       "emptyTitle": "Ainda não há restaurantes",
       "emptyText": "Adicione o seu primeiro restaurante para que os seus clientes o encontrem.",
@@ -675,41 +675,41 @@
   },
   "geolocation": {
     "button": "Perto de mim",
-    "hint": "Sua posição serve apenas para encontrar os restaurantes próximos.",
-    "locating": "Procurando sua posição…",
-    "refresh": "Atualizar minha posição",
+    "hint": "A sua posição serve apenas para encontrar os restaurantes próximos.",
+    "locating": "A procurar a sua posição…",
+    "refresh": "Atualizar a minha posição",
     "retry": "Tentar novamente",
-    "denied": "Você recusou a posição.",
-    "deniedHelp": "Para permitir, abra as configurações do navegador. Você também pode pesquisar por zona.",
-    "unavailable": "A posição não está disponível no momento.",
-    "timeout": "A posição está demorando demais para responder.",
-    "unsupported": "Este aparelho não consegue informar a posição.",
+    "denied": "Recusou a posição.",
+    "deniedHelp": "Para permitir, abra as definições do navegador. Também pode pesquisar por zona.",
+    "unavailable": "A posição não está disponível neste momento.",
+    "timeout": "A posição está a demorar demasiado a responder.",
+    "unsupported": "Este dispositivo não consegue indicar a posição.",
     "saved": "Posição guardada {when}.",
-    "forget": "Esquecer minha posição"
+    "forget": "Esquecer a minha posição"
   },
   "publicPages": {
     "home": {
       "intro": "Veja os menus e os horários e depois escreva ao restaurante pelo WhatsApp ou ligue. É grátis para os visitantes.",
       "searchTitle": "Procurar um restaurante",
       "searchLabel": "Nome do restaurante",
-      "searchHint": "Por exemplo: Chez Awa. Para procurar em um país ou em uma cidade, use a pesquisa completa.",
+      "searchHint": "Por exemplo: Chez Awa. Para procurar num país ou numa cidade, use a pesquisa completa.",
       "searchSubmit": "Pesquisar",
-      "nearbyTitle": "Perto de você",
+      "nearbyTitle": "Perto de si",
       "nearbySeeAll": "Ver todos os resultados",
       "advancedSearch": "Pesquisar por país, cidade ou bairro",
-      "professionalTitle": "Você tem um restaurante?",
-      "professionalText": "Mostre seus menus e seus horários a quem procura onde comer perto de você.",
+      "professionalTitle": "Tem um restaurante?",
+      "professionalText": "Mostre os seus menus e os seus horários a quem procura onde comer perto de si.",
       "professionalCta": "Espaço profissional"
     },
     "restaurant": {
       "backToSearch": "Voltar à pesquisa",
       "meta": {
         "title": "{name} | Voiresto",
-        "description": "{name}: menus, horários e contato. Restaurante em {place}.",
-        "descriptionNoPlace": "{name}: menus, horários e contato."
+        "description": "{name}: menus, horários e contacto. Restaurante em {place}.",
+        "descriptionNoPlace": "{name}: menus, horários e contacto."
       },
       "contact": {
-        "title": "Contatar o restaurante",
+        "title": "Contactar o restaurante",
         "whatsapp": "Escrever pelo WhatsApp",
         "whatsappLabel": "Escrever pelo WhatsApp para {name}",
         "call": "Ligar",
@@ -720,12 +720,12 @@
         "label": "Fotos do restaurante",
         "moreLabel": "Mais fotos",
         "photoAlt": "Foto {index} de {name}",
-        "open": "Ver a foto {index} em tamanho grande",
+        "open": "Ver a foto {index} ampliada",
         "none": "Ainda não há fotos"
       },
       "hours": {
         "title": "Horários",
-        "noHours": "Horário não informado",
+        "noHours": "Horário não indicado",
         "notOffered": "Não oferecido"
       },
       "menus": {
@@ -751,7 +751,7 @@
     "openNow": {
       "open": "Aberto agora",
       "until": "{service}, até às {time}",
-      "closed": "Fechado no momento",
+      "closed": "Fechado neste momento",
       "next": "Próximo serviço: {service} às {time}"
     }
   },
@@ -759,12 +759,12 @@
     "title": "Subscrições",
     "intro": "Pague a subscrição de cada restaurante para que os clientes o vejam.",
     "back": "Voltar ao início",
-    "empty": "Você não tem nenhum restaurante para pagar por enquanto.",
-    "paymentsClosed": "O pagamento online abrirá em breve. Seus restaurantes continuam salvos.",
-    "notPayable": "Este restaurante não pode ser pago por enquanto.",
+    "empty": "Não tem nenhum restaurante para pagar de momento.",
+    "paymentsClosed": "O pagamento online abrirá em breve. Os seus restaurantes estão guardados.",
+    "notPayable": "Este restaurante não pode ser pago de momento.",
     "noPrice": "O preço ainda não está disponível no seu país.",
     "noMethods": "Nenhum meio de pagamento é oferecido ainda no seu país.",
-    "inProgress": "Há um pagamento aguardando confirmação.",
+    "inProgress": "Há um pagamento a aguardar confirmação.",
     "seePayment": "Ver o pagamento",
     "expiresOn": "Válido até {date}",
     "neverPaid": "Ainda não pago",
@@ -772,7 +772,7 @@
     "pay": "Pagar",
     "renew": "Renovar",
     "choose": "Escolha como pagar",
-    "starting": "Preparando o pagamento…",
+    "starting": "A preparar o pagamento…",
     "identityNotice": "Para pagar, o seu nome e o seu e-mail são enviados ao nosso prestador de pagamentos. Só são usados para este pagamento.",
     "methods": {
       "wave": "Wave",
@@ -782,10 +782,10 @@
       "card": "Cartão bancário"
     },
     "unavailable": {
-      "no_provider": "Este meio de pagamento não está disponível por enquanto.",
+      "no_provider": "Este meio de pagamento não está disponível de momento.",
       "no_price": "O preço ainda não está disponível no seu país.",
       "method_unavailable": "Este meio de pagamento não é oferecido no seu país.",
-      "not_payable": "Este restaurante não pode ser pago por enquanto.",
+      "not_payable": "Este restaurante não pode ser pago de momento.",
       "price_changed": "O preço acabou de mudar. Atualize a página e tente de novo.",
       "provider_error": "Não foi possível iniciar o pagamento. Tente de novo em instantes.",
       "not_eligible": "Só se pode destacar um restaurante visível para os clientes."
@@ -799,25 +799,25 @@
       "partially_refunded": "Reembolsado em parte"
     },
     "history": {
-      "title": "Meus pagamentos",
+      "title": "Os meus pagamentos",
       "empty": "Ainda não há nenhum pagamento."
     },
     "return": {
-      "title": "Seu pagamento",
+      "title": "O seu pagamento",
       "back": "Voltar às subscrições",
       "waiting": "Aguardamos a confirmação…",
-      "waitingHint": "Leva alguns segundos. Você pode fechar esta página: seu restaurante será ativado assim que for confirmado.",
-      "stalled": "A confirmação está demorando. Verifique de novo em alguns minutos.",
+      "waitingHint": "Demora alguns segundos. Pode fechar esta página: o seu restaurante será ativado assim que for confirmado.",
+      "stalled": "A confirmação está a demorar. Verifique de novo dentro de alguns minutos.",
       "check": "Verificar agora",
       "succeededTitle": "Pagamento recebido. Obrigado!",
       "succeededBody": "A sua subscrição está ativa até {date}.",
       "refundedTitle": "Pagamento reembolsado.",
-      "refundedBody": "O prestador de pagamento devolveu a você o valor reembolsado.",
+      "refundedBody": "O prestador de pagamentos devolveu-lhe o valor reembolsado.",
       "failedTitle": "O pagamento não foi concluído.",
-      "failedBody": "Nenhum valor é cobrado por este pagamento. Você pode tentar de novo.",
+      "failedBody": "Não é cobrado nenhum valor por este pagamento. Pode tentar de novo.",
       "canceledTitle": "Pagamento cancelado.",
-      "canceledBody": "Você pode pagar de novo quando quiser.",
-      "seeRestaurant": "Ver meu restaurante",
+      "canceledBody": "Pode pagar de novo quando quiser.",
+      "seeRestaurant": "Ver o meu restaurante",
       "retry": "Tentar de novo",
       "reference": "Referência: {reference}",
       "sponsorshipSucceededBody": "O seu restaurante está em destaque até {date}."
@@ -1007,8 +1007,8 @@
       "restaurants_suspend": "Suspender restaurantes",
       "restaurants_deactivate": "Desativar restaurantes",
       "restaurants_delete": "Eliminar restaurantes",
-      "menus_read_all": "Ver todas as ementas",
-      "menus_moderate": "Moderar ementas",
+      "menus_read_all": "Ver todos os menus",
+      "menus_moderate": "Moderar menus",
       "geography_manage": "Gerir a geografia",
       "subscriptions_read_all": "Ver todas as subscrições",
       "subscriptions_manage": "Gerir subscrições",

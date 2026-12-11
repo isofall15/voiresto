@@ -1,6 +1,6 @@
 {
   "title": "Something went wrong",
-  "description": "We couldn't display this page. Please try again in a moment.",
+  "description": "We couldn’t display this page. Please try again in a moment.",
   "retry": "Try again",
   "reference": "Error reference: {errorId}"
 }
