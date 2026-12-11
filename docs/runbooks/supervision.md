@@ -1,6 +1,6 @@
 # Supervision : erreurs, alertes, disponibilité et dépendances
 
-- **Statut :** code écrit et testé le 10/12/2026 (phase 31). **Mise en service à faire** : adresse d'alerte dans Vercel (section 5) et sonde externe (section 4). Tant que ces deux gestes ne sont pas faits, rien ne prévient le propriétaire d'une panne.
+- **Statut :** code écrit et testé le 10/12/2026 (phase 31). **En service depuis le 11/12/2026** : adresse d'alerte active dans Vercel (section 5), deux sondes externes (section 4) et alertes de sécurité de GitHub (section 6). Reste à voir une première vraie alerte pour confirmer la chaîne complète jusqu'à la boîte de réception.
 - **Documents liés :** [quotas.md](quotas.md), [restauration.md](restauration.md), [cron.md](cron.md), [email.md](email.md), [../security.md](../security.md) (sections 11 et 17), [environments.md](environments.md).
 
 ## 1. Pourquoi une solution maison
@@ -53,7 +53,7 @@ Pour comprendre une alerte : Vercel, le projet, onglet **Logs**, chercher l'ide
 
 Elle **ne révèle aucun détail** (ni version, ni nom de table, ni message d'erreur, ni état d'un prestataire), n'utilise **aucune clé de service**, n'est jamais mise en cache, refuse tout paramètre, et la base reçoit au plus une lecture toutes les 20 secondes par instance (résultat gardé en mémoire).
 
-**Sonde externe (à mettre en place par le propriétaire).** Un service gratuit qui appelle l'adresse ci-dessus toutes les **5 minutes** et envoie un e-mail (ou un message sur téléphone) quand elle ne répond pas `200` deux fois de suite. Candidats usuels : UptimeRobot, Better Stack, Freshping (offres gratuites ; **vérifier les conditions et la fréquence minimale actuelles** avant de choisir, je n'ai pas relevé leurs pages). Réglages :
+**Sonde externe (en service depuis le 11/12/2026).** Un service gratuit qui appelle l'adresse ci-dessus toutes les **5 minutes** et envoie un e-mail (ou un message sur téléphone) quand elle ne répond pas `200` deux fois de suite. Candidats usuels : UptimeRobot, Better Stack, Freshping (offres gratuites ; **vérifier les conditions et la fréquence minimale actuelles** avant de choisir, je n'ai pas relevé leurs pages). Réglages :
 
 | Réglage | Valeur |
 | --- | --- |
@@ -65,6 +65,8 @@ Elle **ne révèle aucun détail** (ni version, ni nom de table, ni message d'er
 
 Une seconde sonde sur la **page d'accueil** (`https://www.voiresto.com/fr`) est conseillée : elle prouve que les pages se construisent, pas seulement que l'API répond.
 
+**Mise en place du 11/12/2026** (par le propriétaire, guidé pas à pas) : service UptimeRobot, offre gratuite (50 sondes, vérification toutes les 5 minutes ; les pages officielles du prestataire autorisent l'usage commercial, plusieurs blogs disent le contraire : relire les conditions à chaque changement d'offre). Deux sondes HTTP, « Voiresto santé » (`/api/health`) et « Voiresto accueil » (`/fr`), méthode HEAD (GET est payante ; la route répond `200` à HEAD), alerte par **e-mail** seulement (SMS et appels demandent un numéro de téléphone et ne sont pas branchés). Les deux sondes affichent « Up » à 100 % ; l'essai « Test Notification » est arrivé en boîte de réception, hors courriers indésirables.
+
 **Ce que ne voit aucune des deux :** une panne limitée à une fonction (le paiement, par exemple). C'est le rôle des alertes de la section 2.
 
 ## 5. Mise en service des alertes
@@ -74,6 +76,8 @@ Une seconde sonde sur la **page d'accueil** (`https://www.voiresto.com/fr`) est 
 3. **Vérifier** : au démarrage, le journal contient `alerting_enabled` (ou `alerting_not_configured` si la variable manque). Un essai réel d'alerte demande de provoquer une erreur : sur la préproduction, appeler une route avec une base volontairement indisponible n'est pas souhaitable ; **le test automatique `tests/supabase/alert-mail.test.ts` prouve déjà l'envoi réel, jusqu'à la boîte de réception du courrier de test local**, et la première vraie alerte confirmera la chaîne complète.
 4. **Boîte de réception :** vérifier que les alertes ne tombent pas dans les courriers indésirables (domaine d'expéditeur vérifié : SPF, DKIM, [email.md](email.md)).
 
+**Mise en service du 11/12/2026 :** `ALERT_EMAIL_TO` posée dans Vercel (portée Production, trois adresses), redéploiement, puis `alerting_enabled` relevé dans les journaux d'exécution de Vercel (et non plus `alerting_not_configured`). La première vraie alerte confirmera la chaîne complète.
+
 **Limite assumée :** si le SMTP lui-même est en panne, l'alerte ne part pas (l'échec est journalisé : `alert_delivery_failed`, sans nouvelle alerte). C'est la raison d'être de la sonde externe, indépendante de l'application.
 
 ## 6. Dépendances : Dependabot
@@ -81,7 +85,7 @@ Une seconde sonde sur la **page d'accueil** (`https://www.voiresto.com/fr`) est 
 [`.github/dependabot.yml`](../../.github/dependabot.yml) : chaque **lundi**, Dependabot cherche les mises à jour des paquets npm et des actions GitHub et ouvre des **demandes de fusion** (cinq au plus pour npm, trois pour les actions). Les mises à jour mineures et correctives sont **regroupées** ; chaque version **majeure** a sa propre demande. Une version publiée depuis **moins de sept jours** n'est pas proposée (même délai que `.npmrc`, protection contre les paquets piégés).
 
 - Dependabot **ne fusionne jamais** rien : chaque demande passe par les **trois contrôles obligatoires** de `main`, dont `npm run check:dependencies` (le paquet existe, son éditeur est reconnu, versions exactes) et `npm audit --audit-level=high`. Le propriétaire relit, et dit « oui » avant chaque fusion.
-- Les **failles de sécurité** connues sont signalées en dehors de ce calendrier (onglet Security du dépôt, e-mail de GitHub). **Geste du propriétaire :** dans GitHub, Settings, Code security, vérifier que « Dependabot alerts » et « Dependabot security updates » sont **activés** (le fichier de configuration ne règle que les mises à jour de version).
+- Les **failles de sécurité** connues sont signalées en dehors de ce calendrier (onglet Security du dépôt, e-mail de GitHub). **Geste du propriétaire :** dans GitHub, Settings, Code security, vérifier que « Dependabot alerts » et « Dependabot security updates » sont **activés** (le fichier de configuration ne règle que les mises à jour de version). **Fait le 11/12/2026** : « Dependabot alerts » et « Dependabot security updates » sont activés, ainsi que « Secret scanning » et « Push protection » (état relu par l'interface de programmation de GitHub).
 - Les demandes de Dependabot n'ont **accès à aucun secret** : l'intégration continue n'en emploie aucun ([tests/security/ci-workflow.test.ts](../../tests/security/ci-workflow.test.ts)). L'auteur d'un commit de Dependabot est le compte de service de GitHub (adresse « noreply »), pas le propriétaire : le contrôle de l'identité après fusion en tient compte.
 - **Nouvelle dépendance** (jamais proposée par Dependabot, qui ne fait que mettre à jour) : règles de CLAUDE.md, section 2 (justification écrite, vérification avec `npm view`, poids et maintenance).
 - Si un lundi la liste devient trop longue : fermer les demandes sans importance ; Dependabot ne les rouvre pas avant la version suivante.
