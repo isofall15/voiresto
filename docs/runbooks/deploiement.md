@@ -261,6 +261,8 @@ Voir [dns.md](dns.md) (enregistrements, sous-domaines, HTTPS, HSTS).
 | 10/12/2026 | GitHub | Première demande de fusion (n° 1, documentation) fusionnée en « squash » : le commit de fusion créé par GitHub portait l'adresse du propriétaire. Commit remplacé (même contenu, adresse anonyme) après désactivation temporaire de la règle de protection par le propriétaire, règle réactivée aussitôt | 79 commits publics, tous à l'adresse anonyme (auteur et committeur) ; ancien commit atteignable par son adresse directe jusqu'à purge par le support GitHub |
 | 10/12/2026 | GitHub | Le propriétaire a coché « Keep my email addresses private » dans les réglages de son compte | Fusion suivante (n° 2, F8) en « rebase » : auteur et committeur anonymes |
 | 10/12/2026 | Vercel | Déploiement de production du correctif F8 (commit `ee71598`) | Test de fumée de la production : **14 vérifications sur 14** |
+| 11/12/2026 | GitHub | Demande 20 (répétition vingt fois des parcours de compte) fusionnée en « rebase » après trois contrôles verts et 3 080 parcours rejoués sans échec | Auteur et committeur à l'adresse anonyme |
+| 11/12/2026 | Production | Demande 21 (relecture des traductions, commit `242acce`) fusionnée sur feu vert explicite du propriétaire ; Vercel déploie | Textes espagnols et portugais servis en une minute ; test de fumée de la production : **14 vérifications sur 14** ; les cinq langues répondent 200 |
 
 ## 10. Aperçu de préproduction : mode d'emploi et pièges rencontrés le 10/12/2026
 
