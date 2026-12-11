@@ -35,15 +35,25 @@ jobs:
     strategy:
       # Un groupe qui échoue ne doit pas masquer le résultat des autres.
       fail-fast: false
+      # Six combinaisons écrites une à une (3 groupes x 2 appareils). Un « include » qui complète un axe « projet » fusionne
+      # les groupes entre eux (constaté à la première exécution : seul le dernier groupe tournait) ; les combinaisons
+      # explicites ne le permettent pas, et un test du dépôt vérifie qu'il y en a bien six.
       matrix:
-        projet: [mobile, desktop]
         include:
-          - groupe: inscription
-            fichiers: tests/e2e/auth-signup.spec.ts
-          - groupe: connexion
-            fichiers: tests/e2e/auth-login.spec.ts
-          - groupe: mot-de-passe
-            fichiers: tests/e2e/auth-password-reset.spec.ts tests/e2e/profile-password.spec.ts
+          - { groupe: inscription, projet: mobile, fichiers: tests/e2e/auth-signup.spec.ts }
+          - { groupe: inscription, projet: desktop, fichiers: tests/e2e/auth-signup.spec.ts }
+          - { groupe: connexion, projet: mobile, fichiers: tests/e2e/auth-login.spec.ts }
+          - { groupe: connexion, projet: desktop, fichiers: tests/e2e/auth-login.spec.ts }
+          - {
+              groupe: mot-de-passe,
+              projet: mobile,
+              fichiers: 'tests/e2e/auth-password-reset.spec.ts tests/e2e/profile-password.spec.ts',
+            }
+          - {
+              groupe: mot-de-passe,
+              projet: desktop,
+              fichiers: 'tests/e2e/auth-password-reset.spec.ts tests/e2e/profile-password.spec.ts',
+            }
     env:
       # Nombre de répétitions lu dans l'environnement (jamais collé dans la commande), puis contrôlé : un entier d'au moins 1.
       REPETITIONS: ${{ inputs.repetitions || '20' }}

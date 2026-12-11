@@ -50,8 +50,33 @@ describe('workflow de répétition des parcours de compte (phase 32)', () => {
     expect(workflow).toContain('tests/e2e/auth-login.spec.ts');
     expect(workflow).toContain('tests/e2e/auth-password-reset.spec.ts');
     expect(workflow).toContain('tests/e2e/profile-password.spec.ts');
-    expect(workflow).toMatch(/projet: \[mobile, desktop\]/);
     expect(workflow).toContain('fail-fast: false');
+  });
+
+  // Constaté à la première exécution (11/12/2026) : avec un axe « projet » complété par des « include », GitHub fusionne les
+  // groupes entre eux et seul le dernier tournait (2 tâches sur 6). Les six combinaisons sont donc écrites une à une, et ce
+  // test les compte : trois groupes, chacun sur téléphone et sur ordinateur, sans doublon.
+  it('écrit les six combinaisons (3 groupes x mobile et desktop), chacune avec ses fichiers de parcours', () => {
+    const combos = [
+      ...workflow.matchAll(
+        /- \{\s*groupe:\s*([\w-]+),\s*projet:\s*(\w+),\s*fichiers:\s*'?([^}']+?)'?,?\s*\}/g,
+      ),
+    ].map((m) => ({ groupe: m[1]!, projet: m[2]!, fichiers: m[3]!.trim() }));
+    expect(combos).toHaveLength(6);
+    expect(new Set(combos.map((c) => `${c.groupe}/${c.projet}`)).size).toBe(6);
+    expect(new Set(combos.map((c) => c.groupe))).toEqual(
+      new Set(['inscription', 'connexion', 'mot-de-passe']),
+    );
+    expect(new Set(combos.map((c) => c.projet))).toEqual(new Set(['mobile', 'desktop']));
+    const byGroup = (groupe: string) =>
+      combos.filter((c) => c.groupe === groupe).map((c) => c.fichiers);
+    for (const files of byGroup('inscription')) expect(files).toBe('tests/e2e/auth-signup.spec.ts');
+    for (const files of byGroup('connexion')) expect(files).toBe('tests/e2e/auth-login.spec.ts');
+    for (const files of byGroup('mot-de-passe'))
+      expect(files).toBe(
+        'tests/e2e/auth-password-reset.spec.ts tests/e2e/profile-password.spec.ts',
+      );
+    expect(workflow).not.toMatch(/matrix:\n\s+projet:/);
   });
 
   it('ne nomme que des fichiers de parcours qui existent', () => {
