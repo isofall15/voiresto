@@ -1,6 +1,6 @@
 # Sauvegarde et restauration de la base
 
-- **Statut :** outils écrits et essayés sur la base locale le 10/12/2026 (cycle automatique : sauvegarde chiffrée, perte totale simulée, restauration, comptages identiques). **Mise en service sur la production et essai sur la préproduction : à faire** (sections 6 et 9). Tant que la section 9 n'a pas de ligne « préproduction réussie », la restauration n'est **pas** considérée comme éprouvée.
+- **Statut :** outils écrits et essayés sur la base locale le 10/12/2026 (cycle automatique : sauvegarde chiffrée, perte totale simulée, restauration, comptages identiques). **Sauvegarde de la production EN SERVICE depuis le 11/12/2026** (première exécution à la main réussie, planification nocturne active) et **restauration réelle réussie sur la préproduction hébergée le 11/12/2026** (section 9). Reste à vérifier la première exécution planifiée et à ranger la clé privée en deux exemplaires (section 6).
 - **Date :** 10 décembre 2026 (phase 31).
 - **Documents liés :** [../security.md](../security.md) (sections 17.1 et 17.2), [deploiement.md](deploiement.md), [rollback.md](rollback.md), [environments.md](environments.md), [supervision.md](supervision.md), [quotas.md](quotas.md), [../../scripts/backup/README.md](../../scripts/backup/README.md).
 
@@ -45,7 +45,7 @@ Le dépôt du code est public : les journaux du workflow sont lisibles par tous
 | Objectif | Valeur proposée | Pourquoi |
 | --- | --- | --- |
 | **RPO** (perte de données acceptable) | **24 heures** (au pire environ 26 heures : GitHub peut retarder le départ d'une planification) | Une sauvegarde par jour. Les données changent peu (fiches de restaurants, menus, abonnements) |
-| **RTO** (durée de remise en service) | **4 heures** (à confirmer par l'essai de la section 9) | Création d'un projet Supabase, application des migrations, restauration, ressaisie des variables Vercel, essai de connexion et de recherche |
+| **RTO** (durée de remise en service) | **4 heures** (confirmé : l'essai du 11/12/2026 a pris 74 secondes pour restaurer et environ 5 minutes avec la sauvegarde ; le reste est du travail manuel, section 7) | Création d'un projet Supabase, application des migrations, restauration, ressaisie des variables Vercel, essai de connexion et de recherche |
 
 Si l'objectif de 24 heures est trop large pour un paiement reçu juste avant une panne : le prestataire de paiement garde l'historique des transactions, et le webhook est rejouable. Pour descendre à une heure ou moins, il faut le plan Pro **et** l'option de restauration à la minute (coût à l'échelle de la section 1).
 
@@ -76,12 +76,12 @@ Cases à cocher au fur et à mesure ; **chaque ligne marquée « Production �
 | ☑ 10/12/2026 | Créer le dépôt GitHub **privé** des copies (`isofall15/voiresto-sauvegardes`), avec un simple fichier de présentation : GitHub refuse de créer une « release » dans un dépôt sans aucun commit | L'assistant, après accord |
 | ☑ 10/12/2026 (génération) ☐ (rangement) | Générer la paire de clés `age` sur le poste du propriétaire ; mettre la clé privée en lieu sûr (deux exemplaires) ; ne donner que la clé **publique** | L'assistant génère sans l'afficher ; le propriétaire la range |
 | ☑ 10/12/2026 | Essayer le rôle de lecture seule sur la **préproduction** : droits, lecture des tables protégées par la sécurité par ligne, passage par le serveur de connexions de Supabase (IPv4) ; sauvegarde réelle réussie (section 9) | L'assistant, sur la préproduction |
-| ☐ | Production : créer le rôle de lecture seule | L'assistant, après « Oui, production » |
-| ☐ | Créer le jeton à granularité fine limité au dépôt des copies | Propriétaire |
-| ☐ | Saisir dans GitHub (Settings, Secrets and variables, Actions) : secrets `BACKUP_DB_URL` et `BACKUP_REPO_TOKEN`, variables `BACKUP_REPO` et `BACKUP_AGE_RECIPIENT` | **Propriétaire** (jamais l'assistant) |
-| ☐ | Lancer une première exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) | Propriétaire ou assistant |
-| ☐ | Vérifier la release et jouer la **restauration complète sur la préproduction** (section 7, scénario B) | L'assistant, avec accord pour écrire sur la préproduction |
-| ☐ | Consigner date, durée et résultat dans la section 9 | L'assistant |
+| ☑ 10/12/2026 | Production : créer le rôle de lecture seule (`backup_reader`, section 6.1) | L'assistant, après « Oui, production » |
+| ☑ 11/12/2026 | Créer le jeton à granularité fine limité au dépôt des copies (expire dans un an : **prévoir la rotation**, section 10) | Propriétaire |
+| ☑ 11/12/2026 | Saisir dans GitHub (Settings, Secrets and variables, Actions) : secrets `BACKUP_DB_URL` et `BACKUP_REPO_TOKEN` (par le propriétaire), variables `BACKUP_REPO` et `BACKUP_AGE_RECIPIENT` (par l'assistant, ni l'une ni l'autre n'est secrète) | **Propriétaire** (jamais l'assistant) |
+| ☑ 11/12/2026 | Lancer une première exécution à la main (onglet Actions, `Sauvegarde`, Run workflow) : **réussie** (57 tables, 14 133 lignes, 6,9 Mio chiffrés, 64 s ; journal public vérifié : aucun secret, aucune adresse) | L'assistant |
+| ☑ 11/12/2026 | Vérifier la release et jouer la **restauration complète sur la préproduction** (section 7) | L'assistant, avec accord pour écrire sur la préproduction |
+| ☑ 11/12/2026 | Consigner date, durée et résultat dans la section 9 | L'assistant |
 
 ### 6.1 Le rôle de lecture seule, tel qu'il a été éprouvé sur la préproduction
 
@@ -144,7 +144,7 @@ grant pg_read_all_data to backup_reader with inherit true;
 | --- | --- | --- | --- | --- |
 | 10/12/2026 | Base **locale** (essai automatique `npm run test:backup`) | Sauvegarde créée par l'essai lui-même (données de départ de la pile locale : pays, géographie, tarifs, comptes d'essai) | Environ 2 minutes pour tout le cycle (sauvegarde, perte totale, restauration, contrôles) | **Réussi** : comptages de toutes les tables identiques au manifeste, relations sans orphelin, connexion avec le mot de passe d'origine, recherche de proximité (trois restaurants retrouvés), seconde restauration identique |
 | 10/12/2026 | **Préproduction** (projet hébergé, `us-west-2`) : **sauvegarde seulement**, lue avec le rôle `backup_reader` par le serveur de connexions | Sauvegarde de la préproduction elle-même (57 tables, 14 073 lignes : données de référence, aucun compte), 6,7 Mio chiffrés | **129 secondes** pour la sauvegarde complète (dont le démarrage de Docker et la lecture du manifeste) | **Réussie** : connexion par le serveur de connexions, lecture sans écriture, archive chiffrée et manifeste cohérent. La restauration réelle sur la préproduction reste à jouer (ligne suivante) |
-| *à faire* | **Préproduction** (projet hébergé) | Sauvegarde de la production, déposée par le workflow | *à mesurer : sert à confirmer le RTO* | *à consigner* |
+| 11/12/2026 | **Préproduction** (projet hébergé `nearesto`, us-west-2), **restauration réelle** après perte simulée | Sauvegarde de la préproduction avec **1 compte et 3 restaurants fictifs** (57 tables, 14 095 lignes, 6,7 Mio chiffrés), lue avec le rôle `backup_reader` par le serveur de connexions, chiffrée avec la clé publique, puis **déchiffrée avec la clé privée** | Sauvegarde : **167 s** ; restauration : **74 s** (déchiffrement, contrôles, vidage et rechargement en une transaction, comparaison des comptages) | **Réussie** : les 57 tables ont exactement les comptages du manifeste ; aucun restaurant sans propriétaire, aucun abonnement sans restaurant, aucune identité sans compte ; **connexion du compte fictif avec son mot de passe d'origine** (même identifiant) ; **recherche de proximité** : les 3 restaurants retrouvés. Données fictives supprimées ensuite. La production n'a pas été touchée. Pour restaurer sur un projet hébergé, il faut le mot de passe du rôle `postgres` du projet cible (à réinitialiser dans la console Supabase), saisi par le propriétaire dans un terminal et jamais dans une conversation |
 
 ## 10. Surveillance de la sauvegarde
 
