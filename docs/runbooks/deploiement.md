@@ -121,7 +121,7 @@ git push -u origin <nom-de-la-branche>
 gh pr create --fill
 ```
 
-Les trois contrôles se lancent sur la demande de fusion. **Quand ils sont verts** (et sur accord du propriétaire), la fusion se fait par `gh pr merge <numéro> --squash` ou depuis la page de la demande. Aucun envoi direct sur `main` : GitHub le refuse.
+Les trois contrôles se lancent sur la demande de fusion. **Quand ils sont verts** (et sur accord du propriétaire), la fusion se fait par `gh pr merge <numéro> --repo isofall15/voiresto --rebase --delete-branch` (jamais en « squash » : GitHub y écrirait l'adresse du propriétaire dans le commit, voir le journal de la section 9), puis `git log origin/main -2 --format='%h | %ae | %ce'` doit ne montrer que l'adresse anonyme. Aucun envoi direct sur `main` : GitHub le refuse.
 
 Vercel construit puis déploie (`next build`, régions et tâche planifiée de `vercel.json`). Suivre le déploiement dans Vercel (onglet **Deployments**) jusqu'à « Ready ». Le build **échoue** si une variable d'environnement manque ou est invalide : le message cite le nom de la variable, jamais sa valeur.
 
