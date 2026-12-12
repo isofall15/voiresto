@@ -38,6 +38,20 @@ describe('workflow de sauvegarde : déclencheurs et droits', () => {
     expect(Number(cron![1])).not.toBe(0);
   });
 
+  // Constaté le 12/12/2026 : GitHub a lancé la première sauvegarde planifiée avec 15 heures de retard. Avec un seul horaire
+  // par jour, un tel retard fait dépasser la perte maximale validée (24 h) : deux tentatives par jour, à douze heures d'écart.
+  it('planifie deux tentatives par jour, à douze heures d’écart, jamais à l’heure pile', () => {
+    const crons = [...code.matchAll(/cron: '(\d+) (\d+) \* \* \*'/g)].map((match) => ({
+      minute: Number(match[1]),
+      hour: Number(match[2]),
+    }));
+
+    expect(crons).toHaveLength(2);
+    for (const cron of crons) expect(cron.minute).not.toBe(0);
+    const [first, second] = crons.map((cron) => cron.hour * 60 + cron.minute).sort((a, b) => a - b);
+    expect(second! - first!).toBe(12 * 60);
+  });
+
   it('garde des droits en lecture seule', () => {
     expect(code).toMatch(/permissions:\n {2}contents: read\n/);
     expect(code).not.toMatch(/: write/);
