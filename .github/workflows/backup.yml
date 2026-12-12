@@ -16,10 +16,13 @@ name: Sauvegarde
 # Les secrets ne sont donnés qu'aux étapes qui en ont besoin, jamais à tout le job.
 on:
   schedule:
-    # 01 h 47 UTC chaque jour : une minute « creuse » (GitHub retarde les départs à l'heure pile) et avant la tâche
-    # d'expiration de 03 h UTC. Un dépôt public sans activité pendant 60 jours voit ses planifications désactivées :
-    # docs/runbooks/restauration.md, section « Surveillance de la sauvegarde ».
+    # Deux tentatives par jour, à 01 h 47 et 13 h 47 UTC (décision du 12/12/2026) : GitHub a lancé la première sauvegarde
+    # planifiée avec 15 heures de retard, ce qui, avec un seul horaire, dépassait la perte maximale de 24 heures. La rotation
+    # ne garde que la dernière copie de chaque jour. Minutes « creuses » (GitHub retarde les départs à l'heure pile) ; la
+    # première passe avant la tâche d'expiration de 03 h UTC. Un dépôt public sans activité pendant 60 jours voit ses
+    # planifications désactivées : docs/runbooks/restauration.md, section « Surveillance de la sauvegarde ».
     - cron: '47 1 * * *'
+    - cron: '47 13 * * *'
   # Lancement à la main (onglet Actions) ; seule la branche main est acceptée (voir « if » du job).
   workflow_dispatch:
 

@@ -781,7 +781,7 @@ Exigence : sauvegardes régulières et procédure de restauration éprouvée.
 
 **Mesure : une sauvegarde nocturne indépendante, chiffrée, hors de Supabase.**
 
-- Le workflow GitHub « Sauvegarde » (`.github/workflows/backup.yml`) s'exécute chaque jour à 01 h 47 UTC (lancement manuel possible), **sur la branche `main` du dépôt d'origine seulement** (jamais sur un fork), avec des droits minimaux et sans jamais être interrompu en cours de route.
+- Le workflow GitHub « Sauvegarde » (`.github/workflows/backup.yml`) s'exécute deux fois par jour, à 01 h 47 et 13 h 47 UTC (lancement manuel possible), **sur la branche `main` du dépôt d'origine seulement** (jamais sur un fork), avec des droits minimaux et sans jamais être interrompu en cours de route.
 - L'export (structure, données de `public`, `auth` et `storage`, liste des migrations appliquées) est fait par un rôle de base **en lecture seule**. Les sessions et les jetons éphémères en sont exclus. Un manifeste donne l'empreinte et le nombre de lignes de chaque table.
 - Le tout est **chiffré** avec `age` (clé publique seulement sur l'exécuteur). **La clé privée n'est jamais dans GitHub, dans Vercel ni dans le dépôt** : elle est gardée hors ligne par le propriétaire, en deux exemplaires.
 - Le fichier chiffré est déposé dans un **dépôt GitHub privé distinct** ; le workflow relit chez GitHub sa taille et son empreinte et échoue au moindre écart. La rotation (7 jours, 4 semaines, 12 mois ; au plus 10 suppressions par exécution) n'a lieu qu'après cette vérification.

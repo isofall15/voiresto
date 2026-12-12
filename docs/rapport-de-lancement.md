@@ -160,7 +160,7 @@ Le tableau complet, avec les contrôles et les fichiers de test de chaque catég
 | Route de santé | `/api/health` répond 200, sans mise en cache | Fait |
 | Migrations | 45 appliquées, la dernière `20261210120000` : identiques au dépôt | Fait |
 | Tâche d'expiration | Exécutée chaque jour vers 03 h 17 UTC, succès, 0 erreur (09, 10 et 11/12/2026) | Fait |
-| Sauvegarde et restauration | Sauvegarde quotidienne en service ; restauration réelle éprouvée (base : 74 s ; photos : 5 sur 5 identiques) ; objectifs de reprise validés (perte au plus 24 h, reprise en 4 h) | Fait ; **première exécution planifiée à vérifier le 12/12** |
+| Sauvegarde et restauration | Sauvegarde deux fois par jour depuis le 12/12/2026 ; restauration réelle éprouvée (base : 74 s ; photos : 5 sur 5 identiques) ; objectifs de reprise validés (perte au plus 24 h, reprise en 4 h) | Fait ; première exécution planifiée vérifiée le 12/12 (réussie, mais lancée par GitHub avec 15 heures de retard : un second horaire a été ajouté) |
 | Supervision | Sondes externes et alertes par e-mail en service | Fait |
 | E-mails | Envoi réel de production prouvé le 02/12/2026 (inscription) ; DKIM présent, DMARC en mode « observation » | **SPF absent : à ajouter** (R4) |
 | Variables d'environnement de Vercel | 16 en production (relevé du 10/12/2026) | **Propriétaire : relire** |
@@ -236,7 +236,7 @@ Je ne peux pas faire ces gestes depuis ce poste (consoles) ou ils demandent ta d
 
 **Rendez-vous déjà prévus**
 
-- ☐ **12/12/2026** : me dire « vérifie la sauvegarde » (première exécution planifiée, base et photos).
+- ☑ **12/12/2026** : sauvegarde planifiée vérifiée (base et photos) ; retard de GitHub constaté, second horaire ajouté.
 - ☐ **Vers le 17/12/2026** : me dire « reprends Dependabot » (demandes n° 13 et n° 14).
 
 **Pour ouvrir les paiements (plus tard)**
