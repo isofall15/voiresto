@@ -768,7 +768,7 @@
     "seePayment": "عرض الدفعة",
     "expiresOn": "صالح حتى {date}",
     "neverPaid": "لم يُدفع بعد",
-    "price": "{amount} في الشهر",
+    "price": "{amount} في الشهر، إضافةً إلى رسوم الدفع",
     "pay": "ادفع",
     "renew": "جدّد",
     "choose": "اختر طريقة الدفع",

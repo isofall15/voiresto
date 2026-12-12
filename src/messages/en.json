@@ -1478,7 +1478,7 @@
     "seePayment": "See the payment",
     "expiresOn": "Valid until {date}",
     "neverPaid": "Not paid yet",
-    "price": "{amount} per month",
+    "price": "{amount} per month, plus payment fees",
     "pay": "Pay",
     "renew": "Renew",
     "choose": "Choose how to pay",

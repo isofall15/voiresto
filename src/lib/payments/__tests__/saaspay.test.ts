@@ -284,7 +284,7 @@ describe('createPayment', () => {
       customer_name: 'Awa Diop',
       return_url: input.returnUrl,
       metadata: { nearesto_reference: REFERENCE },
-      fee_charge_mode: 'DEDUCTED',
+      fee_charge_mode: 'ADD_ON',
       // 30 minutes : la durée d'une tentative en attente côté base.
       expires_at: '2026-11-24T20:30:00.000Z',
     });
