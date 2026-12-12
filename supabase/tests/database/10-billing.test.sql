@@ -1,4 +1,4 @@
--- Facturation : tarifs (seed 3 000 XOF et 3 000 XAF, exclusion de chevauchement), abonnements (création automatique,
+-- Facturation : tarifs (seed 2 000 XOF et 2 000 XAF, exclusion de chevauchement), abonnements (création automatique,
 -- contraintes), paiements (références uniques, tentative en attente unique, montants immuables), journal des
 -- transactions (immuable), notifications du prestataire (idempotence) et remboursements (plafonnés).
 begin;
@@ -28,8 +28,8 @@ select columns_are(
 select col_type_is('public', 'pricing_plans', 'amount_minor', 'bigint', 'le montant est un entier (bigint), jamais un flottant');
 select is(
   (select string_agg(currency_code || ':' || amount_minor || ':' || period_months || ':' || is_active, ',' order by currency_code) from public.pricing_plans),
-  'CDF:1200000:1:true,GHS:6000:1:true,GNF:45000:1:true,KES:66000:1:true,MWK:880000:1:true,NGN:670000:1:true,RWF:7500:1:true,TZS:1400000:1:true,UGX:21000:1:true,XAF:3000:1:true,XOF:3000:1:true,ZMW:11000:1:true',
-  'tarif de base : 3 000 XOF et XAF, et l''équivalent arrondi au-dessus dans les dix autres devises (unité minimale), par mois, actifs'
+  'CDF:780000:1:true,GHS:4000:1:true,GNF:30000:1:true,KES:44000:1:true,MWK:590000:1:true,NGN:450000:1:true,RWF:5000:1:true,TZS:890000:1:true,UGX:14000:1:true,XAF:2000:1:true,XOF:2000:1:true,ZMW:7000:1:true',
+  'tarif de base : 2 000 XOF et XAF, et l''équivalent arrondi au-dessus dans les dix autres devises (unité minimale), par mois, actifs'
 );
 select is(
   (select count(*)::int from public.currencies as c
@@ -39,16 +39,16 @@ select is(
 );
 select throws_ok(
   $$ insert into public.pricing_plans (currency_code, amount_minor, effective_from, is_active)
-     values ('XOF', 3500, '2026-12-01 00:00:00+00', true) $$,
+     values ('XOF', 3500, '2027-02-01 00:00:00+00', true) $$,
   '23P01', null, 'une version active qui chevauche la version en vigueur est refusée (exclusion)'
 );
 select lives_ok(
   $$ insert into public.pricing_plans (currency_code, amount_minor, effective_from, is_active)
-     values ('XOF', 3500, '2026-12-01 00:00:00+00', false) $$,
+     values ('XOF', 3500, '2027-02-01 00:00:00+00', false) $$,
   'une version INACTIVE (brouillon) peut chevaucher'
 );
 select lives_ok(
-  $$ update public.pricing_plans set effective_to = '2026-12-01 00:00:00+00' where currency_code = 'XOF' and amount_minor = 3000 $$,
+  $$ update public.pricing_plans set effective_to = '2027-02-01 00:00:00+00' where currency_code = 'XOF' and amount_minor = 2000 $$,
   'on clôt la version en vigueur (effective_to)'
 );
 select lives_ok(

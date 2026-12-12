@@ -106,15 +106,15 @@ select is(
   'aucun rôle attribué dans les données de départ (le premier superadministrateur est créé par procédure d''amorçage)'
 );
 
--- Tarifs de départ (003_pricing_plans.sql) : 3 000 FCFA, ou son équivalent en monnaie locale arrondi au-dessus (décision du
+-- Tarifs de départ (003_pricing_plans.sql) : 2 000 FCFA (décision du 12/12/2026), ou son équivalent en monnaie locale arrondi au-dessus (décision du
 -- propriétaire, 22/11/2026), soit une version de prix par devise (docs/pricing-currency-policy.md). Montants en unité minimale.
 select results_eq(
   $$ select currency_code::text, amount_minor, period_months::int, is_active
      from public.pricing_plans where plan_code = 'restaurant_base' order by currency_code $$,
-  $$ values ('CDF'::text, 1200000::bigint, 1, true), ('GHS', 6000, 1, true), ('GNF', 45000, 1, true), ('KES', 66000, 1, true),
-            ('MWK', 880000, 1, true), ('NGN', 670000, 1, true), ('RWF', 7500, 1, true), ('TZS', 1400000, 1, true),
-            ('UGX', 21000, 1, true), ('XAF', 3000, 1, true), ('XOF', 3000, 1, true), ('ZMW', 11000, 1, true) $$,
-  'le tarif de base : 3 000 en XOF et XAF et l''équivalent arrondi dans les dix autres devises, pour un mois, actif'
+  $$ values ('CDF'::text, 780000::bigint, 1, true), ('GHS', 4000, 1, true), ('GNF', 30000, 1, true), ('KES', 44000, 1, true),
+            ('MWK', 590000, 1, true), ('NGN', 450000, 1, true), ('RWF', 5000, 1, true), ('TZS', 890000, 1, true),
+            ('UGX', 14000, 1, true), ('XAF', 2000, 1, true), ('XOF', 2000, 1, true), ('ZMW', 7000, 1, true) $,
+  'le tarif de base : 2 000 en XOF et XAF et l''équivalent arrondi dans les dix autres devises, pour un mois, actif'
 );
 select is(
   (select count(*)::int from public.pricing_plans), 12,
@@ -129,7 +129,7 @@ select is(
 );
 select lives_ok(
   $$ insert into public.pricing_plans (plan_code, currency_code, amount_minor, period_months, effective_from, is_active)
-     values ('restaurant_base', 'XOF', 3000, 1, '2026-11-19 00:00:00+00', true)
+     values ('restaurant_base', 'XOF', 2000, 1, '2026-12-12 00:00:00+00', true)
      on conflict (plan_code, currency_code, period_months, effective_from) do nothing $$,
   'rejouer le chargement des tarifs ne produit ni erreur ni doublon (idempotent)'
 );

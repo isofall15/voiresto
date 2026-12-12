@@ -768,7 +768,7 @@
     "seePayment": "Ver o pagamento",
     "expiresOn": "Válido até {date}",
     "neverPaid": "Ainda não pago",
-    "price": "{amount} por mês",
+    "price": "{amount} por mês, mais os custos de pagamento",
     "pay": "Pagar",
     "renew": "Renovar",
     "choose": "Escolha como pagar",

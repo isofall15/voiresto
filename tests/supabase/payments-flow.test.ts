@@ -254,7 +254,7 @@ describe('démarrage d’un paiement (code TypeScript, base et RLS réelles)', (
       .single();
     expect(row.data).toMatchObject({
       status: 'pending',
-      amount_minor: 3000,
+      amount_minor: 2000,
       currency_code: 'XOF',
       provider_code: 'mock',
       method: 'wave',
@@ -306,7 +306,7 @@ describe('démarrage d’un paiement (code TypeScript, base et RLS réelles)', (
       .select('internal_reference, status, amount_minor')
       .eq('internal_reference', reference);
     expect(own.data).toEqual([
-      { internal_reference: reference, status: 'pending', amount_minor: 3000 },
+      { internal_reference: reference, status: 'pending', amount_minor: 2000 },
     ]);
     const other = await b.client.from('payments').select('id').eq('internal_reference', reference);
     expect(other.data).toEqual([]);
@@ -458,7 +458,7 @@ describe('webhook : de la signature à la visibilité publique', () => {
     expect(await response.json()).toEqual({ received: true, outcome: 'confirmed' });
 
     const after = await state();
-    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 3000 });
+    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 2000 });
     expect(new Date(after.subscription!.expires_at as string).getTime()).toBeGreaterThan(
       Date.now() + 27 * 86_400_000,
     );
@@ -488,7 +488,7 @@ describe('webhook : de la signature à la visibilité publique', () => {
       .from('payment_transactions')
       .select('type, status, amount_minor, currency_code');
     expect(ops.data).toEqual([
-      { type: 'charge', status: 'succeeded', amount_minor: 3000, currency_code: 'XOF' },
+      { type: 'charge', status: 'succeeded', amount_minor: 2000, currency_code: 'XOF' },
     ]);
     expect((await b.client.from('payment_transactions').select('id')).data).toEqual([]);
   });

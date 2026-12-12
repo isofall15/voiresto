@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Tarifs de départ (supabase/seed/003_pricing_plans.sql) : règle du propriétaire du 22/11/2026 : le MÊME tarif partout,
-// 3 000 FCFA ou son équivalent en monnaie locale, arrondi AU-DESSUS à une valeur ronde (deux chiffres significatifs).
+// 2 000 FCFA (décision du 12/12/2026, à la place de 3 000) ou son équivalent en monnaie locale, arrondi AU-DESSUS à une valeur
+// ronde (deux chiffres significatifs).
 // Ces tests relisent le fichier : aucune base de données n'est nécessaire (la base est contrôlée par pgTAP : 07 et 10).
 
 const root = path.join(__dirname, '..', '..', '..', '..');
@@ -79,10 +80,10 @@ describe('tarifs de départ : un tarif actif par devise', () => {
     }
   });
 
-  it('XOF et XAF : exactement 3 000 (le franc CFA n’a pas de décimale)', () => {
+  it('XOF et XAF : exactement 2 000 (le franc CFA n’a pas de décimale)', () => {
     for (const currency of ['XOF', 'XAF']) {
       expect(decimals.get(currency)).toBe(0);
-      expect(prices.find((price) => price.currency === currency)?.amountMinor).toBe(3000);
+      expect(prices.find((price) => price.currency === currency)?.amountMinor).toBe(2000);
     }
   });
 
@@ -90,7 +91,7 @@ describe('tarifs de départ : un tarif actif par devise', () => {
     for (const price of prices) {
       expect(Number.isInteger(price.amountMinor), price.currency).toBe(true);
       expect(price.amountMinor, price.currency).toBeGreaterThan(0);
-      if (price.currency === 'XOF' || price.currency === 'XAF') continue; // 3 000 : tarif du cahier
+      if (price.currency === 'XOF' || price.currency === 'XAF') continue; // 2 000 : tarif décidé
       expect(significantDigits(price.amountMinor), price.currency).toBeLessThanOrEqual(2);
     }
   });
@@ -116,9 +117,9 @@ describe('tarifs de départ : le prix suit le taux documenté dans le fichier', 
     expect(pricing).toContain('22/11/2026');
   });
 
-  it('le prix enregistré est exactement 3 000 FCFA × taux, arrondi au-dessus à deux chiffres, et égal à celui du tableau', () => {
+  it('le prix enregistré est exactement 2 000 FCFA × taux, arrondi au-dessus à deux chiffres, et égal à celui du tableau', () => {
     for (const row of documented) {
-      const major = roundUpTwoDigits(3000 * row.rate);
+      const major = roundUpTwoDigits(2000 * row.rate);
       expect(row.retained, `${row.currency} (tableau)`).toBe(major);
       const stored = prices.find((price) => price.currency === row.currency)!;
       expect(stored.amountMinor, `${row.currency} (enregistré)`).toBe(
@@ -127,11 +128,11 @@ describe('tarifs de départ : le prix suit le taux documenté dans le fichier', 
     }
   });
 
-  it('le prix n’est jamais inférieur à l’équivalent exact de 3 000 FCFA, et reste à moins de 7 % au-dessus', () => {
+  it('le prix n’est jamais inférieur à l’équivalent exact de 2 000 FCFA, et reste à moins de 7 % au-dessus', () => {
     for (const row of documented) {
       const stored = prices.find((price) => price.currency === row.currency)!;
       const major = stored.amountMinor / 10 ** decimals.get(row.currency)!;
-      const exact = 3000 * row.rate;
+      const exact = 2000 * row.rate;
       expect(major, row.currency).toBeGreaterThanOrEqual(exact);
       expect(major / exact - 1, row.currency).toBeLessThan(0.07);
     }
@@ -149,7 +150,7 @@ describe('tarifs de départ : script rejouable', () => {
 
   it('chaque version porte une date de début de validité', () => {
     for (const price of prices) {
-      expect(price.effectiveFrom, price.currency).toMatch(/^2026-11-(19|22) 00:00:00\+00$/);
+      expect(price.effectiveFrom, price.currency).toMatch(/^2026-12-12 00:00:00\+00$/);
     }
   });
 });

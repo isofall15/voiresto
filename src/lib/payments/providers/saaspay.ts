@@ -25,8 +25,9 @@ import { paymentEventSchema, type PaymentEventType } from '../webhook-event';
  *    son réseau et confirme. Nous y inscrivons notre référence interne dans `metadata` : SasPay la renvoie dans chaque webhook.
  *  - Montants : chaîne décimale en unité principale (« 3000.00 »), calculée à partir de l'entier de la base (jamais d'un nombre à
  *    virgule). Le montant n'est jamais lu depuis le navigateur.
- *  - Frais : nous demandons `DEDUCTED` (frais prélevés sur le montant, décision du propriétaire du 24/11/2026). SasPay a pourtant
- *    appliqué `ADD_ON` à la confirmation dans l'essai réel : l'adaptateur fonctionne donc dans les DEUX modes (voir `interpretEvent`).
+ *  - Frais : nous demandons `ADD_ON` (frais ajoutés au prix et réglés par le payeur, décision du propriétaire du 12/12/2026, à la
+ *    place de `DEDUCTED`) ; l'écran l'annonce sous le prix. L'adaptateur fonctionne toutefois dans les DEUX modes (voir
+ *    `interpretEvent`).
  *  - Webhook : en-têtes `X-Webhook-Signature` (HMAC-SHA256 hexadécimal de `{horodatage}.{corps brut}`) et `X-Webhook-Timestamp` ;
  *    fenêtre de rejeu de 300 secondes ; aucune identification d'événement dans le corps (clé d'idempotence : événement + identifiant
  *    de transaction).
@@ -239,7 +240,7 @@ export class SaaSPayProvider implements PaymentProvider {
       return_url: input.returnUrl,
       // Notre référence interne : SasPay la renvoie dans les webhooks (`data.metadata`), c'est ainsi que le paiement est retrouvé.
       metadata: { nearesto_reference: input.internalReference },
-      fee_charge_mode: 'DEDUCTED',
+      fee_charge_mode: 'ADD_ON',
       expires_at: new Date(this.now().getTime() + SESSION_LIFETIME_MS).toISOString(),
     };
 

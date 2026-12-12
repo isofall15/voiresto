@@ -96,7 +96,7 @@ test.describe('parcours de paiement', () => {
       page.getByRole('status').filter({ hasText: 'Nous attendons la confirmation' }),
     ).toBeVisible();
     const pending = await paymentByReference(reference);
-    expect(pending).toMatchObject({ status: 'pending', amount_minor: 3000, currency_code: 'XOF' });
+    expect(pending).toMatchObject({ status: 'pending', amount_minor: 2000, currency_code: 'XOF' });
     expect(pending.provider_reference).toMatch(/^mock_/);
     expect(await stateOf(restaurant.id)).toMatchObject({
       restaurant: { status: 'pending_payment', is_publicly_visible: false },
@@ -113,7 +113,7 @@ test.describe('parcours de paiement', () => {
     await expect(page.getByText('Nous attendons la confirmation')).toHaveCount(0);
 
     const after = await stateOf(restaurant.id);
-    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 3000 });
+    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 2000 });
     expect(after.restaurant).toEqual({ status: 'active', is_publicly_visible: true });
 
     // Le restaurant est public tout de suite (pages invalidées par le webhook, pas dix minutes plus tard).
@@ -454,7 +454,7 @@ test.describe('sécurité des paiements', () => {
 
     // Corps modifié après la signature (montant minimal) : la signature ne correspond plus.
     const raw = JSON.stringify(event);
-    const tamperedBody = raw.replace('"amount":3000', '"amount":1');
+    const tamperedBody = raw.replace('"amount":2000', '"amount":1');
     const tampered = await request.post('/api/webhooks/payments/mock', {
       data: tamperedBody,
       headers: { 'content-type': 'application/json', ...signMockWebhook(MOCK_WEBHOOK_SECRET, raw) },

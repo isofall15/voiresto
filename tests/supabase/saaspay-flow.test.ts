@@ -69,7 +69,7 @@ const { handlePaymentWebhook } =
 // (réseau) est simulé. Vérifie que le code TypeScript, l'adaptateur et les fonctions SQL se comprennent de bout en bout :
 //  - le nom et l'e-mail du restaurateur sont lus dans SON profil (sous la RLS) et envoyés à SasPay, mais ne sont enregistrés nulle
 //    part dans les tables de paiement ;
-//  - un webhook signé au format SasPay (frais ADD_ON : 3 158 déboursés pour 3 000 demandés) active l'abonnement, le restaurant et sa
+//  - un webhook signé au format SasPay (frais ADD_ON : 2 105 déboursés pour 2 000 demandés) active l'abonnement, le restaurant et sa
 //    visibilité publique, SANS écraser l'identifiant de session enregistré (celui du webhook est la transaction) ;
 //  - le numéro de téléphone du payeur, présent dans le webhook, n'est enregistré nulle part ;
 //  - les livraisons répétées de SasPay (5 d'affilée) et un événement sans objet n'ont aucun effet.
@@ -126,18 +126,18 @@ function transactionEvent(
     event: name,
     data: {
       id: tx,
-      fee: '158.00',
+      fee: '105.00',
       type: 'PAIEMENT',
-      amount: '3000.00',
+      amount: '2000.00',
       msisdn: FAKE_PHONE,
       status: 'SUCCESS',
-      charged: '3158.00',
+      charged: '2105.00',
       country: 'SN',
       network: 'wave_sn',
       currency: 'XOF',
       metadata: reference ? { nearesto_reference: reference } : {},
       reference: '9a9610c3804640aebbe9cf467afc0e27',
-      net_amount: '3000.00',
+      net_amount: '2000.00',
       fee_charge_mode: 'ADD_ON',
       ...overrides,
     },
@@ -305,13 +305,13 @@ describe('démarrage d’un paiement SasPay (base et RLS réelles)', () => {
     expect(call.url).toBe('https://sandbox-api.saspay.me/api/v1/checkout-sessions/');
     expect(call.authorization).toBe(`Bearer ${config.apiKey}`);
     expect(call.body).toMatchObject({
-      amount: '3000.00',
+      amount: '2000.00',
       currency: 'XOF',
       country: 'SN',
       customer_name: `Essai Restaurateur ${RUN}`,
       customer_email: owner.email,
       metadata: { nearesto_reference: result.reference },
-      fee_charge_mode: 'DEDUCTED',
+      fee_charge_mode: 'ADD_ON',
     });
 
     // Ce qui est enregistré chez nous : l'identifiant de SESSION, jamais le nom ni l'e-mail du payeur.
@@ -322,7 +322,7 @@ describe('démarrage d’un paiement SasPay (base et RLS réelles)', () => {
       .single();
     expect(row.data).toMatchObject({
       status: 'pending',
-      amount_minor: 3000,
+      amount_minor: 2000,
       currency_code: 'XOF',
       provider_code: 'saaspay',
       provider_reference: SESSION_ID,
@@ -366,7 +366,7 @@ describe('webhook SasPay : de la signature à la visibilité publique', () => {
       transactionEvent('transaction.created', tx, reference, {
         status: 'PENDING',
         fee: '0.00',
-        charged: '3000.00',
+        charged: '2000.00',
         fee_charge_mode: 'DEDUCTED',
       }),
     );
@@ -429,7 +429,7 @@ describe('webhook SasPay : de la signature à la visibilité publique', () => {
     expect(await response.json()).toEqual({ received: true, outcome: 'confirmed' });
 
     const after = await state();
-    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 3000 });
+    expect(after.subscription).toMatchObject({ status: 'active', amount_minor: 2000 });
     expect(new Date(after.subscription!.expires_at as string).getTime()).toBeGreaterThan(
       Date.now() + 27 * 86_400_000,
     );
@@ -444,7 +444,7 @@ describe('webhook SasPay : de la signature à la visibilité publique', () => {
     expect(payment.data).toEqual({
       status: 'succeeded',
       provider_reference: SESSION_ID,
-      amount_minor: 3000,
+      amount_minor: 2000,
     });
     // Les pages publiques sont invalidées (phase 17).
     expect(revalidateTag).toHaveBeenCalled();
@@ -455,7 +455,7 @@ describe('webhook SasPay : de la signature à la visibilité publique', () => {
     expect((events.data ?? []).length).toBeGreaterThanOrEqual(3);
     const ops = await admin.from('payment_transactions').select('*').eq('payment_id', paymentId);
     expect(ops.data).toHaveLength(1);
-    expect(ops.data![0]).toMatchObject({ type: 'charge', status: 'succeeded', amount_minor: 3000 });
+    expect(ops.data![0]).toMatchObject({ type: 'charge', status: 'succeeded', amount_minor: 2000 });
     const audit = await admin
       .from('audit_logs')
       .select('action, after_state')
