@@ -101,7 +101,7 @@ begin
 end;
 $fn$;
 
-create function pg_temp.hook(p_event text, p_ref text, p_amount bigint default 3000) returns jsonb language sql as $$
+create function pg_temp.hook(p_event text, p_ref text, p_amount bigint default 2000) returns jsonb language sql as $$
   select public.process_payment_webhook(
     p_provider_code => 'mock', p_event_id => p_event, p_event_type => 'payment.succeeded', p_internal_reference => p_ref,
     p_payload => jsonb_build_object('type', 'payment.succeeded'), p_provider_reference => 'prov-' || p_event,

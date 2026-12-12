@@ -392,7 +392,7 @@ describe('webhook SasPay : de la signature à la visibilité publique', () => {
 
   it('un payeur qui a payé MOINS que le prix n’active rien', async () => {
     const response = await webhook(
-      transactionEvent('transaction.success', `${tx}-moins`, reference, { charged: '2000.00' }),
+      transactionEvent('transaction.success', `${tx}-moins`, reference, { charged: '1500.00' }),
     );
     expect(await response.json()).toMatchObject({ outcome: 'ignored', reason: 'amount_mismatch' });
     expect((await state()).subscription?.status).toBe('pending');

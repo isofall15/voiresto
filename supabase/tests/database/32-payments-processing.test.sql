@@ -65,7 +65,7 @@ create function pg_temp.ref(p_key text) returns text language sql as $$
 $$;
 
 create function pg_temp.hook(
-  p_event text, p_type text, p_ref text, p_provider_ref text default null, p_amount bigint default 3000,
+  p_event text, p_type text, p_ref text, p_provider_ref text default null, p_amount bigint default 2000,
   p_currency text default 'XOF', p_failure text default null, p_provider text default 'mock'
 ) returns jsonb language sql as $$
   select public.process_payment_webhook(
@@ -173,7 +173,7 @@ select pg_temp.put('b1', pg_temp.begin_pay('60000000-0000-0000-0000-000000000001
 select is((select j ->> 'ok' from st where k = 'b1'), 'true', 'premier paiement : tentative créée');
 select is((select amount_minor || '/' || currency_code || '/' || status || '/' || provider_code || '/' || method
            from public.payments where internal_reference = pg_temp.ref('b1')),
-  '3000/XOF/pending/mock/wave', 'le montant (3000 XOF) vient de la base, pas d''un paramètre');
+  '2000/XOF/pending/mock/wave', 'le montant (2000 XOF) vient de la base, pas d''un paramètre');
 select ok(pg_temp.ref('b1') ~ '^PAY-[0-9A-F]{20}$', 'la référence interne est générée par la base');
 select is(pg_temp.begin_pay('60000000-0000-0000-0000-000000000001') ->> 'code', 'payment_in_progress', 'une seconde tentative récente est refusée');
 select is(pg_temp.begin_pay('60000000-0000-0000-0000-000000000001') ->> 'internal_reference', pg_temp.ref('b1'),
@@ -183,8 +183,8 @@ select is(pg_temp.hook('evt-inconnu', 'payment.succeeded', 'PAY-INCONNU000000000
 select is((select processing_status || '/' || last_error from public.webhook_events where provider_event_id = 'evt-inconnu'),
   'ignored/unknown_reference', 'l''événement inconnu est conservé comme ignoré');
 select is(pg_temp.hook('evt-montant', 'payment.succeeded', pg_temp.ref('b1'), 'prov-x', 1) ->> 'reason', 'amount_mismatch', 'montant différent : ignoré');
-select is(pg_temp.hook('evt-devise', 'payment.succeeded', pg_temp.ref('b1'), 'prov-x', 3000, 'EUR') ->> 'reason', 'currency_mismatch', 'devise différente : ignoré');
-select is(pg_temp.hook('evt-autre', 'payment.succeeded', pg_temp.ref('b1'), 'prov-x', 3000, 'XOF', null, 'autre') ->> 'reason', 'provider_mismatch', 'autre prestataire : ignoré');
+select is(pg_temp.hook('evt-devise', 'payment.succeeded', pg_temp.ref('b1'), 'prov-x', 2000, 'EUR') ->> 'reason', 'currency_mismatch', 'devise différente : ignoré');
+select is(pg_temp.hook('evt-autre', 'payment.succeeded', pg_temp.ref('b1'), 'prov-x', 2000, 'XOF', null, 'autre') ->> 'reason', 'provider_mismatch', 'autre prestataire : ignoré');
 select is(pg_temp.pay_status(pg_temp.ref('b1')) || '/' || pg_temp.sub_status('60000000-0000-0000-0000-000000000001') || '/' || pg_temp.rest_state('60000000-0000-0000-0000-000000000001'),
   'pending/pending/pending_payment/false', 'aucun rejet n''active ni le paiement, ni l''abonnement, ni le restaurant');
 select is((select count(*)::int from public.audit_logs where action = 'payment.reject' and request_id = 'req-essai'), 4, 'chaque rejet est consigné dans l''audit');
@@ -194,7 +194,7 @@ select is((select j ->> 'outcome' from st where k = 'c1'), 'confirmed', 'le webh
 select is((select j ->> 'restaurant_activated' from st where k = 'c1'), 'true', 'le premier paiement active le restaurant');
 select is((select status || '/' || provider_reference || '/' || (confirmed_at is not null) from public.payments where internal_reference = pg_temp.ref('b1')),
   'succeeded/prov-s1/true', 'paiement : confirmé, référence du prestataire et date de confirmation');
-select ok((select status = 'active' and amount_minor = 3000 and currency_code = 'XOF' and started_at is not null
+select ok((select status = 'active' and amount_minor = 2000 and currency_code = 'XOF' and started_at is not null
              and last_payment_at is not null and payment_status = 'succeeded' and transaction_reference = 'prov-s1'
              and expires_at > now() + interval '27 days' and expires_at < now() + interval '32 days'
            from public.subscriptions where restaurant_id = '60000000-0000-0000-0000-000000000001'),
@@ -218,7 +218,7 @@ select is((select expires_at from public.subscriptions where restaurant_id = '60
   (select (j ->> 'v')::timestamptz from st where k = 'exp1'), 'l''échéance n''a pas bougé');
 select is((select count(*)::int from public.payment_transactions where payment_id = (select id from public.payments where internal_reference = pg_temp.ref('b1'))), 1,
   'aucune opération en double');
-select is(pg_temp.hook('evt-f-tardif', 'payment.failed', pg_temp.ref('b1'), null, 3000, 'XOF', 'timeout') ->> 'reason', 'stale_event', 'un échec tardif sur un paiement confirmé est ignoré');
+select is(pg_temp.hook('evt-f-tardif', 'payment.failed', pg_temp.ref('b1'), null, 2000, 'XOF', 'timeout') ->> 'reason', 'stale_event', 'un échec tardif sur un paiement confirmé est ignoré');
 select is(pg_temp.pay_status(pg_temp.ref('b1')), 'succeeded', 'le paiement confirmé reste confirmé');
 select is((select count(*)::int from public.webhook_events where not signature_verified), 0, 'tout événement conservé a une signature vérifiée');
 
@@ -239,7 +239,7 @@ select is(pg_temp.sub_status('60000000-0000-0000-0000-000000000001'), 'active', 
 -- ---------------------------------------------------------------------------------------------------------
 select pg_temp.mk(2);
 select pg_temp.put('b2', pg_temp.begin_pay('60000000-0000-0000-0000-000000000002'));
-select is(pg_temp.hook('evt-f2', 'payment.failed', pg_temp.ref('b2'), null, 3000, 'XOF', 'insufficient_funds') ->> 'outcome', 'failed', 'échec : enregistré');
+select is(pg_temp.hook('evt-f2', 'payment.failed', pg_temp.ref('b2'), null, 2000, 'XOF', 'insufficient_funds') ->> 'outcome', 'failed', 'échec : enregistré');
 select is((select status || '/' || failure_code from public.payments where internal_reference = pg_temp.ref('b2')), 'failed/insufficient_funds',
   'le paiement échoué porte le code d''échec');
 select is(pg_temp.sub_status('60000000-0000-0000-0000-000000000002'), 'payment_failed', 'un premier paiement échoué : abonnement en échec de paiement');
@@ -311,7 +311,7 @@ select is((select after_state ->> 'needs_review' from public.audit_logs where ac
 select is(pg_temp.begin_pay('60000000-0000-0000-0000-000000000006') ->> 'code', 'subscription_not_payable', 'un abonnement suspendu ne se paie pas');
 
 -- ---------------------------------------------------------------------------------------------------------
--- Remboursements (sur le paiement b1, 3000 XOF, confirmé)
+-- Remboursements (sur le paiement b1, 2000 XOF, confirmé)
 -- ---------------------------------------------------------------------------------------------------------
 select is(pg_temp.hook('evt-rf1', 'refund.succeeded', pg_temp.ref('b1'), 'rf-1', 1000) ->> 'outcome', 'refunded', 'remboursement partiel : enregistré');
 select is(pg_temp.pay_status(pg_temp.ref('b1')), 'partially_refunded', 'paiement : partiellement remboursé');
@@ -323,7 +323,7 @@ select is(pg_temp.hook('evt-rf1', 'refund.succeeded', pg_temp.ref('b1'), 'rf-1',
 select is(pg_temp.hook('evt-rf1b', 'refund.succeeded', pg_temp.ref('b1'), 'rf-1', 1000) ->> 'outcome', 'refunded', 'un autre événement pour le même remboursement : aucun effet');
 select is((select count(*)::int from public.refunds where payment_id = (select id from public.payments where internal_reference = pg_temp.ref('b1'))), 1,
   'toujours un seul remboursement');
-select is(pg_temp.hook('evt-rf2', 'refund.succeeded', pg_temp.ref('b1'), 'rf-2', 2000) ->> 'outcome', 'refunded', 'second remboursement : enregistré');
+select is(pg_temp.hook('evt-rf2', 'refund.succeeded', pg_temp.ref('b1'), 'rf-2', 1000) ->> 'outcome', 'refunded', 'second remboursement : enregistré');
 select is(pg_temp.pay_status(pg_temp.ref('b1')), 'refunded', 'paiement : remboursé en totalité');
 select is(pg_temp.hook('evt-rf3', 'refund.succeeded', pg_temp.ref('b1'), 'rf-3', 500) ->> 'reason', 'refund_exceeds_payment', 'un remboursement au-delà du montant payé est refusé');
 select is(pg_temp.hook('evt-rf4', 'refund.failed', pg_temp.ref('b1'), 'rf-inconnu', 500) ->> 'reason', 'unknown_refund', 'échec d''un remboursement inconnu : ignoré');

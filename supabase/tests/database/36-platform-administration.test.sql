@@ -259,14 +259,14 @@ select is(pg_temp.call('d1', $$select public.admin_create_price_version('restaur
 select is(pg_temp.call('d1', $$select public.admin_create_price_version('restaurant_base', 'XOF', 3500)::text$$)::jsonb ->> 'ok',
   'true', 'nouvelle version créée');
 select is(
-  (select count(*)::int from public.pricing_plans where id = (select id from old_plan) and effective_to is not null and amount_minor = 3000),
+  (select count(*)::int from public.pricing_plans where id = (select id from old_plan) and effective_to is not null and amount_minor = 2000),
   1, 'l''ancienne version est close, son montant inchangé');
 select results_eq(
   $$select s.amount_minor, s.pricing_plan_id, s.expires_at from public.subscriptions as s where s.restaurant_id = '36000000-0000-0000-0000-000000000001'$$,
   'select amount_minor, pricing_plan_id, expires_at from before_price',
   'l''abonnement existant garde son montant, son tarif et son échéance');
 select is(
-  (select amount_minor::int from public.payments where restaurant_id = '36000000-0000-0000-0000-000000000001'), 3000,
+  (select amount_minor::int from public.payments where restaurant_id = '36000000-0000-0000-0000-000000000001'), 2000,
   'le paiement déjà ouvert garde son montant');
 select is(pg_temp.logged('pricing_plan.create'), 1, 'la nouvelle version est journalisée');
 select is(pg_temp.logged('pricing_plan.update'), 1, 'la clôture de l''ancienne aussi');

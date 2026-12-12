@@ -113,7 +113,7 @@ select results_eq(
      from public.pricing_plans where plan_code = 'restaurant_base' order by currency_code $$,
   $$ values ('CDF'::text, 780000::bigint, 1, true), ('GHS', 4000, 1, true), ('GNF', 30000, 1, true), ('KES', 44000, 1, true),
             ('MWK', 590000, 1, true), ('NGN', 450000, 1, true), ('RWF', 5000, 1, true), ('TZS', 890000, 1, true),
-            ('UGX', 14000, 1, true), ('XAF', 2000, 1, true), ('XOF', 2000, 1, true), ('ZMW', 7000, 1, true) $,
+            ('UGX', 14000, 1, true), ('XAF', 2000, 1, true), ('XOF', 2000, 1, true), ('ZMW', 7000, 1, true) $$,
   'le tarif de base : 2 000 en XOF et XAF et l''équivalent arrondi dans les dix autres devises, pour un mois, actif'
 );
 select is(
