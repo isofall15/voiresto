@@ -518,7 +518,7 @@ test.describe('gestion par l’administration : actions', () => {
     await confirmWith(page, { reason: 'Paiement débité deux fois', double: true });
     await expect(page.getByText('Demande de remboursement envoyée.')).toBeVisible();
     const refunds = await db.from('refunds').select('status, amount_minor, reason').eq('payment_id', payment.id);
-    expect(refunds.data).toEqual([{ status: 'pending', amount_minor: 3000, reason: 'Paiement débité deux fois' }]);
+    expect(refunds.data).toEqual([{ status: 'pending', amount_minor: 2000, reason: 'Paiement débité deux fois' }]);
     expect(await auditOf(payment.id, 'refund.request')).toHaveLength(1);
     // Une demande est en attente : aucune seconde demande n'est proposée.
     await page.reload();

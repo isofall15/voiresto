@@ -453,7 +453,7 @@ select is(pg_temp.payable(11), 'ok', 'paiement d''essai créé');
 select public.process_payment_webhook(
   p_provider_code => 'mock', p_event_id => 'evt-35-ok', p_event_type => 'payment.succeeded',
   p_internal_reference => (select internal_reference from public.payments where restaurant_id = pg_temp.rid(11)),
-  p_payload => '{}'::jsonb, p_provider_reference => 'prov-35', p_amount_minor => 3000, p_currency_code => 'XOF');
+  p_payload => '{}'::jsonb, p_provider_reference => 'prov-35', p_amount_minor => 2000, p_currency_code => 'XOF');
 create function pg_temp.pay() returns uuid language sql security definer as $fn$
   select id from public.payments where restaurant_id = pg_temp.rid(11);
 $fn$;
@@ -462,7 +462,7 @@ select is((select status::text from public.payments where id = pg_temp.pay()), '
 select is(pg_temp.act('d1', $$public.admin_begin_refund(pg_temp.pay(), 'ab')$$), 'err:22023', 'remboursement sans motif refusé');
 create temp table refund_request as
   select pg_temp.call('d1', $$select public.admin_begin_refund(pg_temp.pay(), 'Double paiement')::text$$)::jsonb as j;
-select is((select (j ->> 'ok') || '/' || (j ->> 'amount_minor') || '/' || (j ->> 'provider_reference') from refund_request), 'true/3000/prov-35',
+select is((select (j ->> 'ok') || '/' || (j ->> 'amount_minor') || '/' || (j ->> 'provider_reference') from refund_request), 'true/2000/prov-35',
   'demande enregistrée : tout le montant');
 select is(pg_temp.act('d1', $$public.admin_begin_refund(pg_temp.pay(), 'Double paiement')$$), 'refund_in_progress', 'jamais deux demandes à la fois');
 select is(pg_temp.act('d1', format($q$public.admin_record_refund_reference(%L, 'rf-35')$q$, (select j ->> 'refund_id' from refund_request))), 'ok',
@@ -470,7 +470,7 @@ select is(pg_temp.act('d1', format($q$public.admin_record_refund_reference(%L, '
 select is(public.process_payment_webhook(
   p_provider_code => 'mock', p_event_id => 'evt-35-rf', p_event_type => 'refund.succeeded',
   p_internal_reference => (select internal_reference from public.payments where id = pg_temp.pay()),
-  p_payload => '{}'::jsonb, p_provider_reference => 'rf-35', p_amount_minor => 3000, p_currency_code => 'XOF') ->> 'outcome',
+  p_payload => '{}'::jsonb, p_provider_reference => 'rf-35', p_amount_minor => 2000, p_currency_code => 'XOF') ->> 'outcome',
   'refunded', 'le webhook confirme le remboursement');
 select is((select status::text from public.payments where id = pg_temp.pay()), 'refunded', 'paiement remboursé');
 select is(pg_temp.act('d1', $$public.admin_begin_refund(pg_temp.pay(), 'Double paiement')$$), 'not_refundable', 'rien à rembourser deux fois');
