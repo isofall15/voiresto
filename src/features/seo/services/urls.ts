@@ -8,7 +8,14 @@ import { defaultLocale, type Locale } from '@/i18n/config';
  * page publique est donc écrit ici SANS la langue.
  */
 
-export type PublicPath = '' | '/search' | `/restaurants/${string}` | `/restaurants/${string}/menus`;
+export type PublicPath =
+  | ''
+  | '/search'
+  | '/privacy'
+  | '/terms'
+  | '/legal-notice'
+  | `/restaurants/${string}`
+  | `/restaurants/${string}/menus`;
 
 /** Clé « hreflang » de la version proposée à un visiteur dont la langue n'a pas de version. */
 export const DEFAULT_ALTERNATE = 'x-default';

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { SignUpScreen } from '@/features/auth/components/SignUpScreen';
+import { SignUpLegalNote } from '@/features/legal/components/SignUpLegalNote';
 import { isSupportedLocale } from '@/i18n/config';
 import { requireLocale, type LocaleParams } from '@/i18n/request-locale';
 
@@ -22,5 +23,5 @@ export const dynamicParams = false;
 // Page d'inscription : la page ne fait qu'assembler la fonctionnalité (aucune logique métier ici).
 export default async function SignUpPage({ params }: LocaleParams) {
   const locale = await requireLocale(params);
-  return <SignUpScreen locale={locale} />;
+  return <SignUpScreen locale={locale} legalNote={<SignUpLegalNote />} />;
 }
