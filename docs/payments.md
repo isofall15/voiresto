@@ -121,7 +121,7 @@ La spécification OpenAPI **complète** est publiée à <https://docs.saspay.me/
 2. **Un paiement d'essai qui échoue**, pour voir `transaction.failed` / `transaction.cancelled` réels (l'adaptateur les traduit d'après la documentation du catalogue d'événements, sans exemple vu).
 3. **La vraie signature.** Les en-têtes d'une livraison ne figurent pas dans le journal de SasPay. Déployer cette version sur un **aperçu Vercel**, repointer l'adresse du webhook sandbox vers `https://<aperçu>/api/webhooks/payments/saaspay`, renseigner `PAYMENT_PROVIDERS=saaspay`, `SAASPAY_API_KEY`, `SAASPAY_WEBHOOK_SECRET` dans l'aperçu, puis faire un paiement d'essai : un 200 dans `GET /webhook-logs/` prouve la signature.
 4. **Couverture de production.** Relire `GET /pricing/my-rates/` avec la clé `sk_live_` (lecture seule) et comparer à `SAASPAY_COVERAGE` (17 pays vus dans le compte sandbox).
-5. **Confidentialité.** Ajouter à la politique de confidentialité que le nom et l'e-mail du restaurateur sont transmis à SasPay pour le paiement (l'avis dans l'interface est livré).
+5. **Confidentialité : fait le 13/12/2026.** La politique de confidentialité (page `/privacy`) dit que le nom et l'e-mail du restaurateur sont transmis à SasPay pour le paiement ; l'avis dans l'interface est livré.
 6. **Production.** `SAASPAY_ENVIRONMENT=production`, clé `sk_live_…` et secret de webhook du webhook **de production** ; révoquer les deux anciennes clés `sk_live_` de test si elles ne servent plus.
 
 ## 2. Vue d'ensemble

@@ -35,6 +35,25 @@ export async function Footer() {
             </li>
           </ul>
         </nav>
+        <nav aria-label={nav('legal')}>
+          <ul className="flex flex-wrap gap-x-6">
+            <li>
+              <Link href="/privacy" prefetch={false} className={linkClasses}>
+                {nav('privacy')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms" prefetch={false} className={linkClasses}>
+                {nav('terms')}
+              </Link>
+            </li>
+            <li>
+              <Link href="/legal-notice" prefetch={false} className={linkClasses}>
+                {nav('legalNotice')}
+              </Link>
+            </li>
+          </ul>
+        </nav>
         <p className="text-sm">{common('copyright', { year: new Date().getFullYear() })}</p>
       </Container>
     </footer>

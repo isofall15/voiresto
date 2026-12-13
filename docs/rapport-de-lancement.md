@@ -6,11 +6,11 @@
 
 ## 1. En bref
 
-**Le site est prêt à s'ouvrir au public, sans paiement réel, sous trois conditions restantes.**
+**Le site est prêt à s'ouvrir au public, sans paiement réel, sous deux conditions restantes** (la condition 3 est remplie depuis le 13/12/2026).
 
 1. ~~Fusionner les demandes 20 et 21~~ : **fait le 11/12/2026**, textes corrigés en production (section 11).
 2. Recoller les trois modèles d'e-mail dans les consoles Supabase (préproduction, puis production).
-3. Décider des pages légales (confidentialité, conditions) : **elles n'existent pas** (section 6, risque R1).
+3. ~~Décider des pages légales~~ : **fait le 13/12/2026**, pages « Confidentialité », « Conditions d'utilisation » et « Mentions légales » écrites (section 6, risque R1).
 4. Faire l'essai sur un vrai téléphone (WhatsApp, installation, vitesse) : je ne peux pas le faire depuis ce poste.
 
 | Ce qui est établi | Résultat |
@@ -176,8 +176,8 @@ Aucun n'est critique. Rangés du plus important au moins important.
 
 | N° | Gravité | Risque | Mesure |
 | --- | --- | --- | --- |
-| R1 | Élevée avant ouverture | **Aucune page de politique de confidentialité ni de conditions d'utilisation** n'existe sur le site, alors qu'il collecte des adresses e-mail et des positions. SasPay en demande aussi la mention | Décision du propriétaire : fournir les textes (je n'invente aucun texte juridique) ; je les intégrerai dans les cinq langues, avec leurs tests |
-| R2 | Élevée pour les paiements | Paiements réels non ouverts. Six points restent à régler ([payments.md](payments.md) §1.3), dont le premier est **bloquant** : SasPay facture des frais au payeur malgré le réglage « déduit » (3 158 payés pour 3 000 lors de l'essai). Les autres : essai d'un paiement échoué, essai de la signature réelle du webhook sur un aperçu Vercel, couverture des pays avec la clé de production, mention dans la politique de confidentialité, clés de production. Pas de remboursement prévu par SasPay | Ouvrir le site **sans paiement**, avec les offres gratuites de l'administration, et ouvrir les paiements pays par pays quand ces points sont réglés |
+| R1 | Moyenne | **Pages légales écrites le 13/12/2026** (confidentialité, conditions, mentions légales, cinq langues), à partir des informations du propriétaire, qui les a validées. Elles n'ont été relues **ni par un juriste, ni par des personnes parlant les autres langues**. Les démarches auprès de la Commission des données personnelles du Sénégal (CDP) restent à faire : déclaration du site et autorisation de transfert des données hors du pays | Le propriétaire fait les démarches auprès de la CDP et, s'il le peut, fait relire les textes par un juriste |
+| R2 | Élevée pour les paiements | Paiements réels non ouverts. Six points restent à régler ([payments.md](payments.md) §1.3), dont le premier est **bloquant** : SasPay facture des frais au payeur malgré le réglage « déduit » (3 158 payés pour 3 000 lors de l'essai). Les autres : essai d'un paiement échoué, essai de la signature réelle du webhook sur un aperçu Vercel, couverture des pays avec la clé de production, mention dans la politique de confidentialité (faite le 13/12/2026), clés de production. Pas de remboursement prévu par SasPay | Ouvrir le site **sans paiement**, avec les offres gratuites de l'administration, et ouvrir les paiements pays par pays quand ces points sont réglés |
 | R3 | Moyenne | Textes en arabe et en portugais relus par l'assistant seulement | Faire relire par une personne dont c'est la langue |
 | R4 | Moyenne | Pas d'enregistrement SPF sur le domaine ; DMARC en observation seulement | Ajouter SPF (Brevo), puis resserrer DMARC après quelques semaines de mesures |
 | R5 | Faible | `'unsafe-inline'` pour les scripts des pages publiques (choix imposé par le rendu statique) | À revoir quand Next.js stabilisera l'intégrité des sous-ressources |
@@ -227,7 +227,8 @@ Je ne peux pas faire ces gestes depuis ce poste (consoles) ou ils demandent ta d
 **Avant l'ouverture au public**
 
 - ☐ **Recoller les trois modèles d'e-mail** (`supabase/templates/confirmation.html`, `recovery.html`, `password_changed_notification.html`) dans les consoles Supabase : d'abord la préproduction, puis la production ([runbooks/email.md](runbooks/email.md) §3). Sans ce geste, les e-mails gardent l'ancien texte.
-- ☐ **Pages légales** : fournir la politique de confidentialité et les conditions d'utilisation (R1).
+- ☑ **Pages légales** : informations fournies et textes validés le 13/12/2026 (R1).
+- ☐ **CDP** : déclarer le site et demander l'autorisation de transférer des données hors du Sénégal (R1).
 - ☐ **Essai sur un vrai téléphone** : ouvrir le site, installer l'application, passer en mode avion, toucher le bouton WhatsApp d'un restaurant.
 - ☐ **Relire les variables de Vercel** (16 en production) et la liste des réglages Supabase de production (jeton à 900 secondes, confirmation du téléphone, TOTP, limites de débit).
 - ☐ **Plafonds de dépenses** : confirmer ce que chaque service fait au dépassement ([runbooks/quotas.md](runbooks/quotas.md)).

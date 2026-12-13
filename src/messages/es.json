@@ -12,7 +12,11 @@
     "openMenu": "Abrir el menú",
     "mobile": "Navegación del menú",
     "footer": "Enlaces del pie de página",
-    "quickSearch": "Ir a la búsqueda"
+    "quickSearch": "Ir a la búsqueda",
+    "legal": "Información legal",
+    "legalNotice": "Aviso legal",
+    "privacy": "Privacidad",
+    "terms": "Condiciones de uso"
   },
   "home": {
     "title": "Voiresto",
@@ -1614,6 +1618,145 @@
       "title": "No tiene conexión",
       "hint": "Compruebe su conexión. Los restaurantes que ya ha consultado siguen visibles abajo.",
       "retry": "Reintentar"
+    }
+  },
+  "legal": {
+    "common": {
+      "updated": "Última actualización: {date}",
+      "contact": "Escríbanos:"
+    },
+    "signUpNote": "Al crear una cuenta, usted acepta las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy>.",
+    "privacy": {
+      "title": "Política de privacidad",
+      "description": "Qué datos recoge Voiresto, por qué, y cómo corregirlos o pedir que se borren.",
+      "intro": "Esta página indica qué datos recoge Voiresto, por qué, y cómo consultarlos, corregirlos o pedir que se borren.",
+      "controller": {
+        "title": "Quién es responsable de sus datos",
+        "p1": "Voiresto está editado por {name}, {address}, {country}. Para cualquier pregunta sobre sus datos: {email}."
+      },
+      "visitors": {
+        "title": "Si busca un restaurante, sin cuenta",
+        "position": "Su posición solo se pide cuando toca «Cerca de mí». Sirve para encontrar los restaurantes cercanos. Se redondea, se guarda 24 horas en su dispositivo y nosotros no la registramos. Puede borrarla con «Olvidar mi posición».",
+        "recent": "Las páginas de restaurantes que ha consultado se guardan en su dispositivo, para volver a verlas sin conexión.",
+        "protection": "Para limitar los abusos, su dirección IP se convierte en un código que se guarda poco tiempo. Voiresto nunca la registra en claro.",
+        "logs": "Nuestros proveedores de alojamiento llevan registros técnicos, que pueden contener su dirección IP, según sus propias reglas."
+      },
+      "owners": {
+        "title": "Si tiene una cuenta de restaurador",
+        "account": "Su cuenta: nombre, dirección de correo, teléfono (opcional) y contraseña. No podemos leer su contraseña.",
+        "restaurant": "Su restaurante: nombre, número para llamadas y WhatsApp, dirección, posición GPS, fotos, menús y horarios. Esta información es pública cuando su restaurante es visible.",
+        "payments": "Sus pagos: importe, moneda, fecha, estado y referencia. Para crear un pago, su nombre y su correo se envían a SasPay. El número de teléfono o la tarjeta con que paga se introducen en SasPay y sus socios: Voiresto no los conserva.",
+        "security": "La seguridad: las acciones sensibles, como iniciar sesión o pagar, se anotan con el identificador de su cuenta y un código derivado de su dirección IP.",
+        "emails": "Los mensajes: le enviamos correos para verificar su dirección, cambiar su contraseña y recordarle el fin de su suscripción."
+      },
+      "cookies": {
+        "title": "Las cookies",
+        "p1": "Voiresto solo usa las cookies necesarias: su sesión, el idioma elegido, la verificación de su dirección y el cambio de contraseña.",
+        "p2": "Ninguna cookie publicitaria y ninguna medición de audiencia."
+      },
+      "recipients": {
+        "title": "Quién recibe estos datos",
+        "intro": "No vendemos sus datos. Se confían a los servicios que hacen funcionar Voiresto:",
+        "supabase": "Supabase: base de datos, cuentas y fotos (servidores en Irlanda).",
+        "vercel": "Vercel: alojamiento del sitio.",
+        "upstash": "Upstash: protección contra los abusos.",
+        "brevo": "Brevo: envío de correos.",
+        "saspay": "SasPay, editado por Payix LLC, y sus socios de pago: pago de la suscripción.",
+        "github": "GitHub: conservación de nuestras copias de seguridad cifradas.",
+        "turnstile": "Cloudflare: puede aparecer una verificación contra robots en la página «Contraseña olvidada».",
+        "whatsapp": "Cuando escribe a un restaurante, la conversación tiene lugar en WhatsApp, según las reglas de ese servicio.",
+        "abroad": "Estos servicios se encuentran fuera de Senegal: sus datos se tratan, por tanto, en el extranjero."
+      },
+      "retention": {
+        "title": "Cuánto tiempo los guardamos",
+        "account": "La cuenta y el restaurante: mientras exista la cuenta. Si lo pide, se borran o se hacen anónimos.",
+        "payments": "Los pagos: se conservan para la contabilidad, incluso después de cerrar la cuenta.",
+        "backups": "Las copias de seguridad cifradas: hasta 12 meses. Un dato borrado puede permanecer en ellas durante ese tiempo.",
+        "device": "En su dispositivo: la posición 24 horas, las páginas consultadas 30 días como máximo."
+      },
+      "rights": {
+        "title": "Sus derechos",
+        "p1": "Puede pedir consultar, corregir o borrar sus datos, u oponerse a su uso.",
+        "p2": "Para ello, escriba a {email}.",
+        "p3": "La ley n.º 2008-12 de Senegal protege estos derechos. También puede acudir a la Commission de protection des données personnelles (CDP): www.cdp.sn."
+      }
+    },
+    "terms": {
+      "title": "Condiciones de uso",
+      "description": "Las reglas para usar Voiresto y para la suscripción de los restauradores.",
+      "intro": "Al usar Voiresto, usted acepta las reglas siguientes.",
+      "service": {
+        "title": "Qué hace Voiresto",
+        "p1": "Voiresto es un directorio: ayuda a encontrar restaurantes, ver sus menús y horarios, y contactarlos. La búsqueda es gratuita para los visitantes.",
+        "p2": "Voiresto no vende comidas y no toma pedidos ni reservas. La comida se paga directamente al restaurante."
+      },
+      "account": {
+        "title": "Su cuenta de restaurador",
+        "p1": "Usted da información exacta y la mantiene al día. Guarda su contraseña en secreto. Solo inscribe los restaurantes que tiene derecho a representar."
+      },
+      "subscription": {
+        "title": "La suscripción",
+        "duration": "Un pago abre un mes de suscripción para un restaurante.",
+        "price": "El precio, en su moneda, se muestra antes del pago. Los gastos de pago se suman a este precio y corren de su cuenta.",
+        "visible": "Su restaurante es visible después del pago de la suscripción.",
+        "renewal": "No hay cargo automático: usted decide renovar. Se le envían recordatorios antes del final.",
+        "end": "Sin renovación, su restaurante deja de aparecer en la búsqueda, pero conserva el acceso a su espacio."
+      },
+      "refunds": {
+        "title": "Reembolsos",
+        "p1": "Las cantidades pagadas no se reembolsan, salvo cuando la ley lo exija."
+      },
+      "content": {
+        "title": "Sus fotos y textos",
+        "p1": "Siguen siendo suyos. Usted garantiza que tiene derecho a publicarlos.",
+        "p2": "Autoriza a Voiresto a mostrarlos en el sitio y en las vistas previas compartidas, para presentar su restaurante."
+      },
+      "moderation": {
+        "title": "Verificación y suspensión",
+        "p1": "Un restaurante es visible de inmediato y luego se verifica. Voiresto puede ocultar un restaurante o suspender una cuenta cuya información sea falsa, engañosa o contraria a la ley."
+      },
+      "sponsored": {
+        "title": "Promoción y publicidad",
+        "p1": "Un restaurante promocionado lleva la marca «Patrocinado». La publicidad se señala como tal."
+      },
+      "liability": {
+        "title": "Responsabilidad",
+        "p1": "Los menús y horarios los indican los restaurantes: en caso de duda, compruébelo con ellos. Voiresto puede no estar disponible en algunos momentos."
+      },
+      "law": {
+        "title": "Derecho aplicable y contacto",
+        "p1": "Estas condiciones se rigen por el derecho senegalés.",
+        "p2": "¿Una pregunta o un desacuerdo? Escriba primero a {email}."
+      }
+    },
+    "legalNotice": {
+      "title": "Aviso legal",
+      "description": "Quién edita y aloja el sitio Voiresto.",
+      "intro": "He aquí quién edita y aloja este sitio.",
+      "publisher": {
+        "title": "Editor",
+        "p1": "El sitio www.voiresto.com está editado por {name}, {address}, {country}.",
+        "p2": "Director de la publicación: {name}. Contacto: {email}."
+      },
+      "hosting": {
+        "title": "Alojamiento",
+        "vercel": "Sitio: Vercel Inc. (vercel.com).",
+        "supabase": "Base de datos y fotos: Supabase (supabase.com), servidores en Irlanda.",
+        "brevo": "Correos: Brevo (brevo.com)."
+      },
+      "payment": {
+        "title": "Pago",
+        "p1": "El pago de la suscripción pasa por SasPay (saspay.me), editado por Payix LLC, y por sus socios de pago."
+      },
+      "property": {
+        "title": "Propiedad",
+        "p1": "El nombre Voiresto, el logotipo y los textos del sitio pertenecen al editor. Las fotos y textos de los restaurantes pertenecen a sus autores."
+      },
+      "geodata": {
+        "title": "Datos geográficos",
+        "p1": "Las divisiones administrativas de los países (regiones, departamentos y otras subdivisiones) proceden de los conjuntos «COD-AB» publicados por la OCHA (Naciones Unidas) en data.humdata.org, con licencia Creative Commons Attribution 3.0 IGO. Voiresto las ha adaptado para la búsqueda.",
+        "p2": "Algunos de estos conjuntos reutilizan datos de otros productores, por ejemplo GADM y GAUL. Texto de la licencia: creativecommons.org/licenses/by/3.0/igo."
+      }
     }
   }
 }

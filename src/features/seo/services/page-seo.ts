@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { LEGAL_PATHS, type LegalDocumentId } from '@/features/legal/documents';
 import type { PublicRestaurantSnapshot } from '@/features/public-pages/types/public-pages';
 import { locationText } from '@/features/public-pages/services/location-text';
 import type { Locale } from '@/i18n/config';
@@ -25,6 +26,22 @@ export async function homeSeo(locale: Locale): Promise<Metadata> {
 
 export async function searchSeo(locale: Locale): Promise<Metadata> {
   return staticPageSeo(locale, 'search', '/search');
+}
+
+/** Métadonnées d'une page légale : titre et description traduits, adresse canonique et variantes de langue. */
+export async function legalSeo(locale: Locale, document: LegalDocumentId): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: `legal.${document}` });
+  const images = await getTranslations({ locale, namespace: 'seo' });
+  const origin = publicOrigin();
+  return pageMetadata({
+    origin,
+    locale,
+    locales: await getEnabledLocales(),
+    path: LEGAL_PATHS[document],
+    title: t('title'),
+    description: t('description'),
+    image: { url: defaultImageUrl(origin), alt: images('imageAlt') },
+  });
 }
 
 async function staticPageSeo(locale: Locale, page: 'home' | 'search', path: '' | '/search'): Promise<Metadata> {
